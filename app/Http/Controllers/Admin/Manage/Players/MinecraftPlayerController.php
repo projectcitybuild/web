@@ -90,7 +90,7 @@ class MinecraftPlayerController extends WebController
             'uuid' => ['required', new MinecraftUUIDRule],
             'alias' => ['required', 'string'],
             'nickname' => 'nullable',
-            'account_id' => ['nullable', 'exists:accounts'],
+            'account_id' => ['nullable', 'exists:accounts,id'],
         ]);
 
         $uuid = MinecraftUUID::tryParse($validated['uuid']);
@@ -138,7 +138,7 @@ class MinecraftPlayerController extends WebController
             'uuid' => ['required', new MinecraftUUIDRule],
             'alias' => ['required', 'string'],
             'nickname' => 'nullable',
-            'account_id' => ['nullable', 'exists:accounts'],
+            'account_id' => ['nullable', 'exists:accounts,id'],
         ]);
 
         $uuid = MinecraftUUID::tryParse($validated['uuid']);

@@ -15,6 +15,7 @@ class PublicProfileController
     {
         $player = MinecraftPlayer::query()
             ->with([
+                'account.roles',
                 'account.badges' => function (Relation $query): void {
                     $query->where('list_hidden', false);
                 },
@@ -68,13 +69,18 @@ class PublicProfileController
 
         return view('front.pages.profile', [
             'player' => $player,
+            'roles' => $player->account?->roles ?? collect(),
             'badges' => $player->account?->badges ?? collect(),
             'activityWeeks' => $activityWeeks,
             'activeDayCount' => $activeDates->count(),
+            'accountAgeInDays' => $player->created_at?->diffInDays(now()),
             'playerStats' => [
                 'sessions' => number_format((int) $player->sessions),
                 'playTime' => number_format(intdiv((int) $player->play_time, 3600)).' hrs',
                 'afkTime' => number_format(intdiv((int) $player->afk_time, 3600)).' hrs',
+                'playerKills' => number_format((int) $player->player_kills),
+                'mobKills' => number_format((int) $player->mob_kills),
+                'deaths' => number_format((int) $player->deaths),
                 'blocksPlaced' => number_format((int) $player->blocks_placed),
                 'blocksDestroyed' => number_format((int) $player->blocks_destroyed),
                 'blocksTravelled' => number_format((int) $player->blocks_travelled),

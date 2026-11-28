@@ -91,6 +91,23 @@ it('shows zero votes for a player without vote history', function () {
         );
 });
 
+it('updates a player linked to an account', function () {
+    $manager = $this->createStaffAccountWithPermissions([WebManagePermission::PLAYERS_EDIT->value]);
+    $account = Account::factory()->create();
+    $player = MinecraftPlayer::factory()->create();
+
+    $this->actingAs($manager)
+        ->put(route('manage.players.update', $player), [
+            'uuid' => $player->uuid,
+            'alias' => $player->alias,
+            'nickname' => null,
+            'account_id' => $account->id,
+        ])
+        ->assertRedirect(route('manage.players.show', $player));
+
+    expect($player->fresh()->account_id)->toBe($account->id);
+});
+
 it('lists sessions belonging to the requested player', function () {
     $manager = $this->createStaffAccountWithPermissions([WebManagePermission::PLAYERS_VIEW->value]);
     $player = MinecraftPlayer::factory()->create();
