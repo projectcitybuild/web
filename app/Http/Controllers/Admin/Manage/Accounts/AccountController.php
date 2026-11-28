@@ -140,6 +140,7 @@ class AccountController extends WebController
                 Rule::unique(Account::tableName(), 'username'),
             ],
             'password' => [Password::defaults()],
+            'created_at' => ['required', 'date'],
         ]);
 
         $account = $createUnactivatedAccount->execute(
@@ -148,6 +149,8 @@ class AccountController extends WebController
             password: $validated['password'],
             sendActivationEmail: false,
         );
+        $account->created_at = $validated['created_at'];
+        $account->save();
 
         return to_route('manage.accounts.show', $account)
             ->with(['success' => 'Account created successfully.']);
@@ -180,13 +183,21 @@ class AccountController extends WebController
                     ->ignore($account),
             ],
             'password' => ['nullable', Password::defaults()],
+            'created_at' => ['required', 'date'],
         ]);
 
-        if ($request->has('password')) {
+        if (isset($validated['password'])) {
             $validated['password'] = Hash::make($validated['password']);
+        } else {
+            unset($validated['password']);
         }
 
-        $account->update($validated);
+        $createdAt = $validated['created_at'];
+        unset($validated['created_at']);
+
+        $account->fill($validated);
+        $account->created_at = $createdAt;
+        $account->save();
 
         return to_route('manage.accounts.show', $account)
             ->with(['success' => 'Account updated successfully.']);

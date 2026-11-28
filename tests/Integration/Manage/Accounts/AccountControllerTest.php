@@ -211,3 +211,39 @@ it('renders account edit data through the account DTO', function () {
             ->where('account.username', $account->username)
         );
 });
+
+it('updates an account creation date without changing a blank password', function () {
+    $manager = $this->createStaffAccountWithPermissions([WebManagePermission::ACCOUNTS_EDIT->value]);
+    $account = Account::factory()->create(['password' => 'existing-password-hash']);
+
+    $this->actingAs($manager)
+        ->put(route('manage.accounts.update', $account), [
+            'email' => $account->email,
+            'username' => $account->username,
+            'password' => null,
+            'created_at' => '2025-01-02T03:04:05.000Z',
+        ])
+        ->assertRedirect(route('manage.accounts.show', $account));
+
+    $updatedAccount = $account->fresh();
+
+    expect($updatedAccount->created_at->format('Y-m-d H:i:s'))->toBe('2025-01-02 03:04:05');
+    expect($updatedAccount->password)->toBe('existing-password-hash');
+});
+
+it('creates an account with the submitted creation date', function () {
+    $manager = $this->createStaffAccountWithPermissions([WebManagePermission::ACCOUNTS_EDIT->value]);
+
+    $response = $this->actingAs($manager)
+        ->post(route('manage.accounts.store'), [
+            'email' => 'created@example.test',
+            'username' => 'created-account',
+            'password' => 'Safe-Passphrase-309!',
+            'created_at' => '2025-01-02T03:04:05.000Z',
+        ]);
+
+    $account = Account::where('email', 'created@example.test')->firstOrFail();
+
+    $response->assertRedirect(route('manage.accounts.show', $account));
+    expect($account->created_at->format('Y-m-d H:i:s'))->toBe('2025-01-02 03:04:05');
+});
