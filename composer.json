@@ -13,6 +13,7 @@
         "bacon/bacon-qr-code": "^3.1",
         "dedoc/scramble": "^0.13.53",
         "doctrine/dbal": "^4.5.1",
+        "geoip2/geoip2": "^3.5",
         "guzzlehttp/guzzle": "^8.5.0",
         "inertiajs/inertia-laravel": "^3.0",
         "laravel/cashier": "^16.11.0",
