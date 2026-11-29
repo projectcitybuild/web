@@ -277,12 +277,14 @@
                             </div>
                             <div class="flex items-center gap-2">
                                 <span
-                                    class="rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-gray-200"
+                                    class="rounded-full px-3 py-1.5 text-xs font-medium text-gray-200"
                                     aria-label="{{ $activeDayCount }} {{ \Illuminate\Support\Str::plural('day', $activeDayCount) }} with recorded sessions in the past year"
                                 >
                                     Past year
                                 </span>
-                                <span class="text-xs text-gray-400">{{ number_format($activeDayCount) }} {{ \Illuminate\Support\Str::plural('day', $activeDayCount) }}</span>
+                                <span class="text-xs text-gray-400">
+                                    {{ number_format($activeDayCount) }} {{ \Illuminate\Support\Str::plural('day', $activeDayCount) }}
+                                </span>
                             </div>
                         </div>
 
@@ -333,7 +335,7 @@
                         </div>
 
                         <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4 text-[11px] text-gray-400">
-                            <span>Historical activity is currently being updated. More data will be available soon.</span>
+                            <span>Only sessions at least 30 seconds long are counted.</span>
                             <span class="flex items-center gap-2" aria-label="Legend: no connection, connected">
                                 <span>No session</span>
                                 <span class="size-3 rounded-[3px] bg-white/10" aria-hidden="true"></span>

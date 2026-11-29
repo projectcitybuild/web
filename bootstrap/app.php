@@ -43,6 +43,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
         apiPrefix: '', // Removes /api prefix
     )
+    ->withCommands()
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->replace(
             search: TrustProxies::class,
