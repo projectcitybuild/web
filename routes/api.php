@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\v3\Server\MinecraftConnectionEndController;
 use App\Http\Controllers\Api\v3\Server\MinecraftOpAuditController;
 use App\Http\Controllers\Api\v3\Server\MinecraftOpElevationController;
 use App\Http\Controllers\Api\v3\Server\MinecraftPlayerKillController;
+use App\Http\Controllers\Api\v3\Server\MinecraftPlayerNicknameChangeController;
 use App\Http\Controllers\Api\v3\Server\MinecraftPlayerWorldTimeController;
 use App\Http\Controllers\Api\v3\Server\MinecraftRegisterController;
 use App\Http\Controllers\Api\v3\Server\MinecraftStatsController;
@@ -55,6 +56,7 @@ Route::domain(config('app.api_url'))->group(function () {
                 Route::post('stats', [MinecraftStatsController::class, 'store']);
                 Route::post('stats/kills', [MinecraftPlayerKillController::class, 'store']);
                 Route::post('stats/world-times', [MinecraftPlayerWorldTimeController::class, 'store']);
+                Route::post('players/nickname-changes', [MinecraftPlayerNicknameChangeController::class, 'store']);
                 Route::post('votes', [MinecraftVoteController::class, 'store']);
                 Route::post('pim/op/grant', [MinecraftOpElevationController::class, 'grant']);
                 Route::post('pim/op/revoke', [MinecraftOpElevationController::class, 'revoke']);
