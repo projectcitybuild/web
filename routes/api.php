@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\v3\Analytics\PlayerCountryAnalyticsController;
 use App\Http\Controllers\Api\v3\Bans\PlayerBanController;
 use App\Http\Controllers\Api\v3\Builds\MinecraftBuildController;
 use App\Http\Controllers\Api\v3\Builds\MinecraftBuildNameController;
@@ -46,6 +47,11 @@ Route::domain(config('app.api_url'))->group(function () {
                     ->where('discordUserId', '[0-9]{17,20}')
                     ->name('users.roles');
             });
+
+        Route::prefix('analytics')->name('analytics.')->group(function () {
+            Route::get('player-countries', PlayerCountryAnalyticsController::class)
+                ->name('player-countries');
+        });
 
         Route::prefix('server')
             ->middleware('require-server-token')

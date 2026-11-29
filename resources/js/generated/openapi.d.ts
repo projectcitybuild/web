@@ -388,6 +388,22 @@ export interface paths {
         patch: operations["v3.players.mail.unread"];
         trace?: never;
     };
+    "/v3/server/players/nickname-changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["minecraftPlayerNicknameChange.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/server/stats/world-times": {
         parameters: {
             query?: never;
@@ -543,6 +559,22 @@ export interface paths {
         put: operations["playerBan.update"];
         post?: never;
         delete: operations["playerBan.delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v3/analytics/player-countries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v3.analytics.player-countries"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1854,6 +1886,32 @@ export interface operations {
             404: components["responses"]["ModelNotFoundException"];
         };
     };
+    "minecraftPlayerNicknameChange.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    uuid: string;
+                    new_nickname?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "minecraftPlayerWorldTime.store": {
         parameters: {
             query?: never;
@@ -2349,6 +2407,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": string[];
+                };
+            };
+        };
+    };
+    "v3.analytics.player-countries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        period_days: 90;
+                        total_players: number;
+                        players_with_country: number;
+                        earliest_activity_date: unknown;
+                        countries: {
+                            country_code: string;
+                            players: number;
+                        }[];
+                    };
                 };
             };
         };

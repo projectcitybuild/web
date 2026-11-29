@@ -2176,6 +2176,47 @@
                 }
             }
         },
+        "/v3/server/players/nickname-changes": {
+            "post": {
+                "operationId": "minecraftPlayerNicknameChange.store",
+                "tags": [
+                    "MinecraftPlayerNicknameChange"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "uuid": {
+                                        "type": "string"
+                                    },
+                                    "new_nickname": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 191
+                                    }
+                                },
+                                "required": [
+                                    "uuid"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/v3/server/stats/world-times": {
             "post": {
                 "operationId": "minecraftPlayerWorldTime.store",
@@ -3230,6 +3271,67 @@
                         }
                     }
                 }
+            }
+        },
+        "/v3/analytics/player-countries": {
+            "get": {
+                "operationId": "v3.analytics.player-countries",
+                "tags": [
+                    "PlayerCountryAnalytics"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "period_days": {
+                                            "type": "integer",
+                                            "const": 90
+                                        },
+                                        "total_players": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                        },
+                                        "players_with_country": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                        },
+                                        "earliest_activity_date": {},
+                                        "countries": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "country_code": {
+                                                        "type": "string"
+                                                    },
+                                                    "players": {
+                                                        "type": "integer"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "country_code",
+                                                    "players"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "period_days",
+                                        "total_players",
+                                        "players_with_country",
+                                        "earliest_activity_date",
+                                        "countries"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": []
             }
         }
     },

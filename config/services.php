@@ -42,6 +42,13 @@ return [
         'api_version' => env('INSTAGRAM_GRAPH_API_VERSION', 'v27.0'),
     ],
 
+    'geoip' => [
+        'country_database' => env(
+            'GEOIP_COUNTRY_DATABASE',
+            storage_path('app/geoip/GeoLite2-Country.mmdb'),
+        ),
+    ],
+
     'stripe' => [
         'model' => Account::class,
         'key' => env('STRIPE_KEY'),

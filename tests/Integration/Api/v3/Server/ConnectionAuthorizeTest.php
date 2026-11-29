@@ -1,6 +1,7 @@
 <?php
 
 use App\Core\Domains\MinecraftUUID\Data\MinecraftUUID;
+use App\Domains\Analytics\Services\GeoIpCountryLookup;
 use App\Models\Account;
 use App\Models\Badge;
 use App\Models\Donation;
@@ -13,7 +14,10 @@ use App\Models\MinecraftPlayerIp;
 use App\Models\PlayerOpElevation;
 use App\Models\Role;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Testing\Fluent\AssertableJson;
+use Mockery;
 
 it('requires server token', function () {
     $this->postJson('http://api.localhost/v3/server/connection/authorize')
@@ -461,6 +465,132 @@ describe('ip tracking', function () {
                 'created_at' => $prev,
                 'updated_at' => $next,
             ]);
+        });
+    });
+
+    describe('country activity recording', function () {
+        it('does not resolve invalid, private, or reserved IP addresses', function () {
+            config([
+                'services.geoip.country_database' => storage_path('framework/testing/missing-country-database.mmdb'),
+            ]);
+            $countryLookup = new GeoIpCountryLookup;
+
+            expect($countryLookup->lookup('invalid'))->toBeNull();
+            expect($countryLookup->lookup('127.0.0.1'))->toBeNull();
+            expect($countryLookup->lookup('192.168.1.10'))->toBeNull();
+            expect($countryLookup->lookup('::1'))->toBeNull();
+        });
+
+        it('increments daily country activity while preserving IP connection tracking', function () {
+            $player = MinecraftPlayer::factory()->create();
+            $countryLookup = Mockery::mock(GeoIpCountryLookup::class);
+            $countryLookup->shouldReceive('lookup')
+                ->with('8.8.8.8')
+                ->twice()
+                ->andReturn('US');
+            $countryLookup->shouldReceive('lookup')
+                ->with('1.1.1.1')
+                ->once()
+                ->andReturn('CA');
+            $this->app->instance(GeoIpCountryLookup::class, $countryLookup);
+
+            $this->freezeTime(function ($now) use ($player) {
+                $firstDate = $now->copy()->setTimezone('UTC')->toDateString();
+
+                $this->withServerToken()
+                    ->postJson('http://api.localhost/v3/server/connection/authorize', [
+                        'uuid' => $player->uuid,
+                        'ip' => '8.8.8.8',
+                    ])
+                    ->assertOk();
+                $this->withServerToken()
+                    ->postJson('http://api.localhost/v3/server/connection/authorize', [
+                        'uuid' => $player->uuid,
+                        'ip' => '8.8.8.8',
+                    ])
+                    ->assertOk();
+
+                $this->travel(1)->day();
+                $secondDate = now('UTC')->toDateString();
+                $this->withServerToken()
+                    ->postJson('http://api.localhost/v3/server/connection/authorize', [
+                        'uuid' => $player->uuid,
+                        'ip' => '1.1.1.1',
+                    ])
+                    ->assertOk();
+
+                $this->assertDatabaseHas('minecraft_player_country_activity', [
+                    'player_id' => $player->id,
+                    'country_code' => 'US',
+                    'activity_date' => $firstDate,
+                    'connections' => 2,
+                ]);
+                $this->assertDatabaseHas('minecraft_player_country_activity', [
+                    'player_id' => $player->id,
+                    'country_code' => 'CA',
+                    'activity_date' => $secondDate,
+                    'connections' => 1,
+                ]);
+                $this->assertDatabaseHas(MinecraftPlayerIp::tableName(), [
+                    'player_id' => $player->id,
+                    'ip' => '8.8.8.8',
+                    'times_connected' => 2,
+                ]);
+                $this->assertDatabaseHas(MinecraftPlayerIp::tableName(), [
+                    'player_id' => $player->id,
+                    'ip' => '1.1.1.1',
+                    'times_connected' => 1,
+                ]);
+                expect(DB::table('minecraft_player_country_activity')->count())->toBe(2);
+            });
+        });
+
+        it('skips country activity when an IP has no resolvable country', function () {
+            $player = MinecraftPlayer::factory()->create();
+            $countryLookup = Mockery::mock(GeoIpCountryLookup::class);
+            $countryLookup->shouldReceive('lookup')
+                ->with('9.9.9.9')
+                ->once()
+                ->andReturnNull();
+            $this->app->instance(GeoIpCountryLookup::class, $countryLookup);
+
+            $this->withServerToken()
+                ->postJson('http://api.localhost/v3/server/connection/authorize', [
+                    'uuid' => $player->uuid,
+                    'ip' => '9.9.9.9',
+                ])
+                ->assertOk();
+
+            $this->assertDatabaseHas(MinecraftPlayerIp::tableName(), [
+                'player_id' => $player->id,
+                'ip' => '9.9.9.9',
+                'times_connected' => 1,
+            ]);
+            expect(DB::table('minecraft_player_country_activity')->count())->toBe(0);
+        });
+
+        it('does not fail authentication when the local GeoIP database is unavailable', function () {
+            config([
+                'services.geoip.country_database' => storage_path('framework/testing/missing-country-database.mmdb'),
+            ]);
+            Log::spy();
+
+            $player = MinecraftPlayer::factory()->create();
+
+            $this->withServerToken()
+                ->postJson('http://api.localhost/v3/server/connection/authorize', [
+                    'uuid' => $player->uuid,
+                    'ip' => '8.8.8.8',
+                ])
+                ->assertOk();
+
+            $this->assertDatabaseHas(MinecraftPlayerIp::tableName(), [
+                'player_id' => $player->id,
+                'ip' => '8.8.8.8',
+                'times_connected' => 1,
+            ]);
+            expect(DB::table('minecraft_player_country_activity')->count())->toBe(0);
+            Log::shouldHaveReceived('warning')->once();
         });
     });
 });

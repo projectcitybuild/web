@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\v3\Server;
 
 use App\Core\Domains\MinecraftUUID\Data\MinecraftUUID;
 use App\Core\Domains\MinecraftUUID\Rules\MinecraftUUIDRule;
+use App\Domains\Analytics\Services\GeoIpCountryLookup;
 use App\Domains\Badges\UseCases\GetBadges;
 use App\Domains\Bans\Services\IPBanService;
 use App\Domains\Bans\Services\PlayerBanService;
@@ -15,6 +16,8 @@ use App\Models\PlayerOpElevation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 final class MinecraftConnectionAuthController extends ApiController
 {
@@ -23,6 +26,7 @@ final class MinecraftConnectionAuthController extends ApiController
         private readonly PlayerBanService $playerBanService,
         private readonly IPBanService $ipBanService,
         private readonly GetBadges $getBadges,
+        private readonly GeoIpCountryLookup $geoIpCountryLookup,
     ) {}
 
     public function __invoke(Request $request): JsonResponse
@@ -69,6 +73,37 @@ final class MinecraftConnectionAuthController extends ApiController
                     'updated_at',
                 ],
             );
+
+            try {
+                $countryCode = $this->geoIpCountryLookup->lookup($ip);
+
+                if ($countryCode !== null) {
+                    $activityDate = $now->copy()->setTimezone('UTC')->toDateString();
+
+                    DB::table('minecraft_player_country_activity')->upsert(
+                        values: [
+                            [
+                                'player_id' => $player->id,
+                                'country_code' => $countryCode,
+                                'activity_date' => $activityDate,
+                                'connections' => 1,
+                                'created_at' => $now,
+                                'updated_at' => $now,
+                            ],
+                        ],
+                        uniqueBy: ['player_id', 'country_code', 'activity_date'],
+                        update: [
+                            'connections' => DB::raw('connections + 1'),
+                            'updated_at',
+                        ],
+                    );
+                }
+            } catch (Throwable $exception) {
+                Log::warning('Player country activity could not be recorded.', [
+                    'player_id' => $player->id,
+                    'exception' => $exception::class,
+                ]);
+            }
         }
 
         return response()->json([
