@@ -53,8 +53,8 @@
                 </div>
             </header>
 
-            <div class="grid gap-6 lg:grid-cols-[minmax(16rem,0.8fr)_minmax(0,1.8fr)]">
-                <aside class="space-y-6">
+            <div class="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-[minmax(16rem,0.8fr)_minmax(0,1.8fr)]">
+                <aside class="min-w-0 space-y-6">
                     <section aria-labelledby="account-age-heading" class="relative isolate overflow-hidden rounded-2xl border border-amber-200/30 bg-gradient-to-br from-amber-300/15 via-slate-950/85 to-slate-950/70 p-5 shadow-xl shadow-amber-950/20 backdrop-blur-lg sm:p-6">
                         <div aria-hidden="true" class="absolute -right-8 -top-10 size-40 rounded-full bg-amber-300/15 blur-3xl"></div>
                         <div class="relative">
