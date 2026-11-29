@@ -22,7 +22,7 @@ use Symfony\Component\Console\Helper\ProgressBar;
 final class ImportPlanData extends Command
 {
     private const MAX_TIMESTAMP_MILLISECONDS = 253402300799999;
-    private const IMPORT_MARKER_TTL_DAYS = 30;
+    private const IMPORT_MARKER_TTL_DAYS = 90;
 
     /**
      * Plan world ID => Minecraft world UUID. Add each real UUID before importing world times.

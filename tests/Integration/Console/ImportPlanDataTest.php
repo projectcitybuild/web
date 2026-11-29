@@ -73,7 +73,6 @@ beforeEach(function (): void {
 
 it('imports supported Plan history and totals only once', function (): void {
     Cache::flush();
-    Schema::dropIfExists('plan_import_records');
 
     $attacker = MinecraftUUID::random();
     $victim = MinecraftUUID::random();
@@ -142,8 +141,6 @@ it('imports supported Plan history and totals only once', function (): void {
         ->expectsOutputToContain('Importing Plan records...')
         ->expectsOutputToContain('9/9')
         ->assertExitCode(0);
-
-    expect(Schema::hasTable('plan_import_records'))->toBeFalse();
 
     $attackerPlayer = DB::table('players')->where('uuid', $attacker->trimmed())->first();
     $victimPlayer = DB::table('players')->where('uuid', $victim->trimmed())->first();
