@@ -9,6 +9,7 @@ use Illuminate\Console\Command;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Ramsey\Uuid\Uuid;
@@ -20,6 +21,7 @@ use Symfony\Component\Console\Helper\ProgressBar;
 final class ImportPlanData extends Command
 {
     private const MAX_TIMESTAMP_MILLISECONDS = 253402300799999;
+    private const IMPORT_MARKER_TTL_DAYS = 30;
 
     /**
      * Plan world ID => Minecraft world UUID. Add each real UUID before importing world times.
@@ -123,12 +125,6 @@ final class ImportPlanData extends Command
 
                 return self::FAILURE;
             }
-        }
-
-        if (! Schema::hasTable('plan_import_records')) {
-            $this->error('Run the application migrations before importing Plan data.');
-
-            return self::FAILURE;
         }
 
         $totalRecords = $source->table('plan_users')->count() * 2;
@@ -249,7 +245,7 @@ final class ImportPlanData extends Command
                 ]);
                 $playerIds = $this->playerIdsForUuids($target, $uuids->filter()->unique()->values()->all());
                 $sourceIds = $sessions->map(fn (object $session): string => (string) $session->id)->all();
-                $importedIds = $this->alreadyImported($target, 'plan_sessions', $sourceIds);
+                $importedIds = $this->alreadyImported('plan_sessions', $sourceIds);
                 $records = [];
                 $markers = [];
 
@@ -315,7 +311,7 @@ final class ImportPlanData extends Command
 
                 $playerIds = $this->playerIdsForUuids($target, array_values(array_filter($uuids)));
                 $sourceIds = $kills->map(fn (object $kill): string => (string) $kill->id)->all();
-                $importedIds = $this->alreadyImported($target, 'plan_kills', $sourceIds);
+                $importedIds = $this->alreadyImported('plan_kills', $sourceIds);
                 $records = [];
                 $markers = [];
 
@@ -375,7 +371,7 @@ final class ImportPlanData extends Command
                     ->all();
                 $playerIds = $this->playerIdsForUuids($target, $uuids);
                 $sourceIds = $nicknames->map(fn (object $nickname): string => (string) $nickname->id)->all();
-                $importedIds = $this->alreadyImported($target, 'plan_nicknames', $sourceIds);
+                $importedIds = $this->alreadyImported('plan_nicknames', $sourceIds);
                 $records = [];
                 $markers = [];
 
@@ -441,7 +437,7 @@ final class ImportPlanData extends Command
                 ]);
                 $playerIds = $this->playerIdsForUuids($target, $uuids->filter()->unique()->values()->all());
                 $sourceIds = $worldTimes->map(fn (object $worldTime): string => (string) $worldTime->id)->all();
-                $importedIds = $this->alreadyImported($target, 'plan_world_times', $sourceIds);
+                $importedIds = $this->alreadyImported('plan_world_times', $sourceIds);
                 $groupedTimes = [];
                 $markers = [];
 
@@ -511,7 +507,7 @@ final class ImportPlanData extends Command
                     return;
                 }
 
-                $target->transaction(function () use ($target, $groupedTimes, $markers): void {
+                $target->transaction(function () use ($target, $groupedTimes): void {
                     foreach ($groupedTimes as $worldTime) {
                         $current = $target->table('minecraft_player_world_times')
                             ->where('player_id', $worldTime['player_id'])
@@ -542,9 +538,9 @@ final class ImportPlanData extends Command
                         }
                     }
 
-                    $target->table('plan_import_records')->insert($markers);
                 });
 
+                $this->markImported($markers);
                 $this->counts['world_times_imported'] += count($markers);
                 $progressBar?->advance($worldTimes->count());
             }, 'id');
@@ -552,7 +548,7 @@ final class ImportPlanData extends Command
 
     private function importVotes(Connection $source, Connection $target, int $chunkSize, ?ProgressBar $progressBar): void
     {
-        $importedAt = Carbon::now('UTC');
+        $importedAt = Carbon::parse('2022-05-31', 'UTC');
         $votedAt = $importedAt->toDateTimeString();
         $sourceTimestamp = $importedAt->getTimestampMs();
 
@@ -567,7 +563,7 @@ final class ImportPlanData extends Command
                     ->all();
                 $playerIdsByName = $this->playerIdsForVoteNames($source, $target, $names);
                 $sourceIds = $voteAggregates->map(fn (object $vote): string => (string) $vote->id)->all();
-                $importedIds = $this->alreadyImported($target, 'plan_votes', $sourceIds);
+                $importedIds = $this->alreadyImported('plan_votes', $sourceIds);
 
                 foreach ($voteAggregates as $vote) {
                     if (in_array((string) $vote->id, $importedIds, true)) {
@@ -611,7 +607,7 @@ final class ImportPlanData extends Command
                                     'source_service' => $vote->service,
                                     'source_vote_count' => $voteCount,
                                     'vote_number' => $voteNumber,
-                                    'timestamp_note' => 'Plan supplied no individual vote timestamp; import time is used.',
+                                    'timestamp_note' => 'Plan supplied no individual vote timestamp; 2022-05-31 is used.',
                                 ], JSON_THROW_ON_ERROR),
                                 'created_at' => $votedAt,
                                 'updated_at' => $votedAt,
@@ -627,11 +623,11 @@ final class ImportPlanData extends Command
                             $target->table('minecraft_votes')->insert($records);
                         }
 
-                        $target->table('plan_import_records')->insert([
-                            $this->marker('plan_votes', (string) $vote->id),
-                        ]);
                     });
 
+                    $this->markImported([
+                        $this->marker('plan_votes', (string) $vote->id),
+                    ]);
                     $this->counts['votes_imported'] += $voteCount;
                 }
 
@@ -703,7 +699,7 @@ final class ImportPlanData extends Command
                 $usersById = $users
                     ->mapWithKeys(fn (object $user): array => [$user->id => $this->normalizeUuid((string) $user->uuid)]);
                 $sourceIds = $users->map(fn (object $user): string => (string) $user->id)->all();
-                $importedIds = $this->alreadyImported($target, 'plan_user_stats', $sourceIds);
+                $importedIds = $this->alreadyImported('plan_user_stats', $sourceIds);
                 $pendingUsers = $users->filter(fn (object $user): bool => ! in_array((string) $user->id, $importedIds, true));
 
                 if ($pendingUsers->isEmpty()) {
@@ -790,7 +786,7 @@ final class ImportPlanData extends Command
                         }
                     }
 
-                    $target->transaction(function () use ($target, $playerId, $additions, $user, $uuid): void {
+                    $target->transaction(function () use ($target, $playerId, $additions, $uuid): void {
                         $current = $target->table('players')
                             ->where('id', $playerId)
                             ->lockForUpdate()
@@ -814,11 +810,11 @@ final class ImportPlanData extends Command
                             }
                         }
 
-                        $target->table('plan_import_records')->insert([
-                            $this->marker('plan_user_stats', (string) $user->id),
-                        ]);
                     });
 
+                    $this->markImported([
+                        $this->marker('plan_user_stats', (string) $user->id),
+                    ]);
                     $this->counts['player_totals_imported']++;
                 }
 
@@ -849,22 +845,27 @@ final class ImportPlanData extends Command
      * @param  array<int, string>  $sourceIds
      * @return array<int, string>
      */
-    private function alreadyImported(Connection $target, string $sourceTable, array $sourceIds): array
+    private function alreadyImported(string $sourceTable, array $sourceIds): array
     {
         if ($sourceIds === []) {
             return [];
         }
 
-        return $target->table('plan_import_records')
-            ->where('source_table', $sourceTable)
-            ->whereIn('source_id', $sourceIds)
-            ->pluck('source_id')
-            ->all();
+        $cacheKeys = array_map(
+            fn (string $sourceId): string => $this->marker($sourceTable, $sourceId),
+            $sourceIds,
+        );
+        $cachedMarkers = Cache::many($cacheKeys);
+
+        return array_values(array_filter(
+            $sourceIds,
+            fn (string $sourceId): bool => ($cachedMarkers[$this->marker($sourceTable, $sourceId)] ?? null) !== null,
+        ));
     }
 
     /**
      * @param  array<int, array<string, mixed>>  $records
-     * @param  array<int, array<string, mixed>>  $markers
+     * @param  array<int, string>  $markers
      */
     private function insertRecords(Connection $target, string $targetTable, array $records, array $markers): void
     {
@@ -872,23 +873,30 @@ final class ImportPlanData extends Command
             return;
         }
 
-        $target->transaction(function () use ($target, $targetTable, $records, $markers): void {
+        $target->transaction(function () use ($target, $targetTable, $records): void {
             $target->table($targetTable)->insert($records);
-            $target->table('plan_import_records')->insert($markers);
         });
+
+        $this->markImported($markers);
     }
 
-    /**
-     * @return array<string, string>
-     */
-    private function marker(string $sourceTable, string $sourceId): array
+    private function markImported(array $markers): void
     {
-        return [
-            'source_table' => $sourceTable,
-            'source_id' => $sourceId,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ];
+        if ($markers === []) {
+            return;
+        }
+
+        if (! Cache::putMany(
+            array_fill_keys($markers, true),
+            now()->addDays(self::IMPORT_MARKER_TTL_DAYS),
+        )) {
+            throw new RuntimeException('Unable to cache Plan import markers.');
+        }
+    }
+
+    private function marker(string $sourceTable, string $sourceId): string
+    {
+        return "plan-import:{$sourceTable}:{$sourceId}";
     }
 
     private function normalizeUuid(string $uuid): ?string

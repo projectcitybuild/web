@@ -3,6 +3,7 @@
 use App\Core\Domains\MinecraftUUID\Data\MinecraftUUID;
 use App\Models\MinecraftPlayer;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -70,6 +71,9 @@ beforeEach(function (): void {
 });
 
 it('imports supported Plan history and totals only once', function (): void {
+    Cache::flush();
+    Schema::dropIfExists('plan_import_records');
+
     $attacker = MinecraftUUID::random();
     $victim = MinecraftUUID::random();
     MinecraftPlayer::factory()->create([
@@ -138,6 +142,8 @@ it('imports supported Plan history and totals only once', function (): void {
         ->expectsOutputToContain('9/9')
         ->assertExitCode(0);
 
+    expect(Schema::hasTable('plan_import_records'))->toBeFalse();
+
     $attackerPlayer = DB::table('players')->where('uuid', $attacker->trimmed())->first();
     $victimPlayer = DB::table('players')->where('uuid', $victim->trimmed())->first();
     $legacyVotes = DB::table('minecraft_votes')
@@ -156,7 +162,9 @@ it('imports supported Plan history and totals only once', function (): void {
         ->and($legacyVotes)->toHaveCount(3)
         ->and($legacyVotes->pluck('service_name')->unique()->all())->toBe(['legacy'])
         ->and($legacyVotes->pluck('event_id')->unique())->toHaveCount(3)
-        ->and(DB::table('minecraft_player_world_times')->count())->toBe(0);
+        ->and($legacyVotes->pluck('voted_at')->unique()->all())->toBe(['2022-05-31 00:00:00'])
+        ->and($legacyVotes->pluck('source_timestamp')->unique()->all())->toBe([1653955200000])
+        ->and(DB::table('minecraft_player_world_times')->count())->toBe(1);
 
     $this->assertDatabaseHas('minecraft_player_sessions', [
         'player_id' => $attackerPlayer->id,
@@ -185,7 +193,7 @@ it('imports supported Plan history and totals only once', function (): void {
         ->and(DB::table('minecraft_player_kills')->count())->toBe(1)
         ->and(DB::table('minecraft_player_nickname_changes')->count())->toBe(1)
         ->and(DB::table('minecraft_votes')->count())->toBe(3)
-        ->and(DB::table('minecraft_player_world_times')->count())->toBe(0)
+        ->and(DB::table('minecraft_player_world_times')->count())->toBe(1)
         ->and($attackerPlayer->sessions)->toBe(6)
         ->and($attackerPlayer->play_time)->toBe(160)
         ->and($attackerPlayer->player_kills)->toBe(7);
