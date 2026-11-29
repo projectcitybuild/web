@@ -6,6 +6,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Laravel\Telescope\Telescope;
 
 beforeEach(function (): void {
     config([
@@ -200,11 +201,15 @@ it('imports supported Plan history and totals only once', function (): void {
 });
 
 it('reports when there are no Plan records to process', function (): void {
+    Telescope::$shouldRecord = true;
+
     $this->artisan('plan:import', [
         '--source' => 'plan_import_testing',
     ])
         ->expectsOutputToContain('No Plan records to process.')
         ->assertExitCode(0);
+
+    expect(Telescope::isRecording())->toBeFalse();
 });
 
 it('rejects unsafe Plan database names', function (): void {

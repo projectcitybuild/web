@@ -12,11 +12,12 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Laravel\Telescope\Telescope;
 use Ramsey\Uuid\Uuid;
 use RuntimeException;
 use Symfony\Component\Console\Helper\ProgressBar;
 
-#[Signature('plan:import {--source=plan_import} {--chunk=500}')]
+#[Signature('plan:import {--source=plan_import} {--chunk=100}')]
 #[Description('Import supported Plan player history and statistics')]
 final class ImportPlanData extends Command
 {
@@ -75,6 +76,10 @@ final class ImportPlanData extends Command
 
     public function handle(): int
     {
+        if (class_exists(Telescope::class)) {
+            Telescope::stopRecording();
+        }
+
         $sourceName = (string) $this->option('source');
         $chunkSize = (int) $this->option('chunk');
         $sourceConfig = config("database.connections.{$sourceName}");
