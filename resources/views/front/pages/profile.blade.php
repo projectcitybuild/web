@@ -55,25 +55,10 @@
 
             <div class="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-[minmax(16rem,0.8fr)_minmax(0,1.8fr)]">
                 <aside class="min-w-0 space-y-6">
-                    <section aria-labelledby="account-age-heading" class="relative isolate overflow-hidden rounded-2xl border border-amber-200/30 bg-gradient-to-br from-amber-300/15 via-slate-950/85 to-slate-950/70 p-5 shadow-xl shadow-amber-950/20 backdrop-blur-lg sm:p-6">
-                        <div aria-hidden="true" class="absolute -right-8 -top-10 size-40 rounded-full bg-amber-300/15 blur-3xl"></div>
-                        <div class="relative">
-                            <p class="text-xs font-semibold uppercase tracking-[0.18em] text-amber-200/80">Player milestone</p>
-                            <h2 id="account-age-heading" class="mt-1 text-lg font-bold text-white">Account age</h2>
-                            @if ($accountAgeInDays !== null)
-                                <div class="mt-5 flex items-end gap-3">
-                                    <span class="text-6xl font-black leading-none tracking-tight text-amber-100 tabular-nums">{{ number_format($accountAgeInDays) }}</span>
-                                    <span class="pb-1 text-sm font-semibold text-amber-100/80">days<br>on the server</span>
-                                </div>
-                                <p class="mt-4 text-xs text-gray-300">
-                                    Since {{ $player->created_at->format('F j, Y') }}
-                                    <span class="text-amber-100/80">({{ $player->created_at->diffForHumans() }})</span>
-                                </p>
-                            @else
-                                <p class="mt-5 text-sm text-gray-300">Account age not recorded.</p>
-                            @endif
-                        </div>
-                    </section>
+                    <x-front::account-age-card
+                        :account-age-in-days="$accountAgeInDays"
+                        :created-at="$player->created_at"
+                    />
 
                     <section class="rounded-2xl border border-white/10 bg-slate-950/60 p-5 shadow-xl shadow-black/20 backdrop-blur-lg sm:p-6">
                         <p class="text-xs font-semibold uppercase tracking-[0.18em] text-amber-200/80">Recent activity</p>
