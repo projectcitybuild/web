@@ -2176,6 +2176,47 @@
                 }
             }
         },
+        "/v3/server/players/nickname-changes": {
+            "post": {
+                "operationId": "minecraftPlayerNicknameChange.store",
+                "tags": [
+                    "MinecraftPlayerNicknameChange"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "uuid": {
+                                        "type": "string"
+                                    },
+                                    "new_nickname": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 191
+                                    }
+                                },
+                                "required": [
+                                    "uuid"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/v3/server/stats/world-times": {
             "post": {
                 "operationId": "minecraftPlayerWorldTime.store",
