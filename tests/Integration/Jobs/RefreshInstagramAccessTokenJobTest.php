@@ -79,8 +79,8 @@ it('refreshes legacy encrypted Instagram credentials without using them for medi
 
     app(InstagramAuth::class)->refreshAccessToken();
 
-    Http::assertSent(fn (Request $request): bool => $request->header('Authorization') === ['Bearer instagram-legacy-token']
-        && ! str_contains($request->url(), 'instagram-legacy-token'));
+    Http::assertSent(fn (Request $request): bool => $request['access_token'] === 'instagram-legacy-token'
+        && $request->header('Authorization') === []);
     expect(Cache::get('instagram.access-token.987654321')['expiresAt'])->toBeGreaterThan(now()->timestamp);
 });
 

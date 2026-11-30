@@ -205,8 +205,8 @@ test('homepage shows the latest Instagram photo posts', function () {
     Http::assertSent(fn (Request $request): bool => $request->method() === 'GET'
         && parse_url($request->url(), PHP_URL_HOST) === 'graph.instagram.com'
         && parse_url($request->url(), PHP_URL_PATH) === '/v27.0/987654321/media'
-        && $request->header('Authorization') === ['Bearer instagram-test-token']
-        && ! str_contains($request->url(), 'instagram-test-token')
+        && $request['access_token'] === 'instagram-test-token'
+        && $request->header('Authorization') === []
         && str_contains($request['fields'], 'children{alt_text,media_type,media_url}')
         && ! str_contains($request['fields'], 'caption'));
 });
@@ -235,11 +235,11 @@ test('Instagram access token job refreshes the token used by media fetches', fun
 
     Http::assertSent(fn (Request $request): bool => parse_url($request->url(), PHP_URL_PATH) === '/refresh_access_token'
         && $request['grant_type'] === 'ig_refresh_token'
-        && $request->header('Authorization') === ['Bearer instagram-test-token']
-        && ! str_contains($request->url(), 'instagram-test-token'));
+        && $request['access_token'] === 'instagram-test-token'
+        && $request->header('Authorization') === []);
     Http::assertSent(fn (Request $request): bool => parse_url($request->url(), PHP_URL_PATH) === '/v27.0/987654321/media'
-        && $request->header('Authorization') === ['Bearer instagram-refreshed-token']
-        && ! str_contains($request->url(), 'instagram-refreshed-token'));
+        && $request['access_token'] === 'instagram-refreshed-token'
+        && $request->header('Authorization') === []);
 });
 
 test('homepage does not fetch Instagram when no cached posts are available', function () {

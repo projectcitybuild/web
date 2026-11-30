@@ -13,8 +13,10 @@ final class InstagramApiClient
     {
         $response = $this->get(
             'https://graph.instagram.com/refresh_access_token',
-            ['grant_type' => 'ig_refresh_token'],
-            $accessToken,
+            [
+                'grant_type' => 'ig_refresh_token',
+                'access_token' => $accessToken,
+            ],
         );
 
         $refreshedAccessToken = $response->json('access_token');
@@ -44,6 +46,7 @@ final class InstagramApiClient
         $query = [
             'fields' => 'alt_text,media_type,media_url,permalink,timestamp,children{alt_text,media_type,media_url}',
             'limit' => 50,
+            'access_token' => $accessToken,
         ];
 
         if ($after !== null) {
@@ -53,7 +56,6 @@ final class InstagramApiClient
         $response = $this->get(
             'https://graph.instagram.com/'.$apiVersion.'/'.$userId.'/media',
             $query,
-            $accessToken,
         );
         $mediaResponse = $response->json();
 
@@ -67,11 +69,10 @@ final class InstagramApiClient
     /**
      * @param  array<string, int|string>  $query
      */
-    private function get(string $url, array $query, string $accessToken): Response
+    private function get(string $url, array $query): Response
     {
         try {
-            $response = Http::withToken($accessToken)
-                ->connectTimeout(3)
+            $response = Http::connectTimeout(3)
                 ->timeout(5)
                 ->get($url, $query);
         } catch (ConnectionException) {
