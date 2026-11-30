@@ -78,7 +78,7 @@ class PublicProfileController
 
         return view('front.pages.profile', [
             'player' => $player,
-            'roles' => $player->account?->roles ?? collect(),
+            'roles' => $player->account?->roles?->sortBy('name')->values() ?? collect(),
             'badges' => $player->account?->badges ?? collect(),
             'activityWeeks' => $activityWeeks,
             'activeDayCount' => $activeDates->count(),
