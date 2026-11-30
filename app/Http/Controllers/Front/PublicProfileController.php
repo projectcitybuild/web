@@ -67,13 +67,23 @@ class PublicProfileController
             $weekStart->addWeek();
         }
 
+        $playerCreatedAt = $player->created_at;
+        $accountCreatedAt = $player->account?->created_at;
+        $accountAgeCreatedAt = match (true) {
+            $playerCreatedAt === null => $accountCreatedAt,
+            $accountCreatedAt === null => $playerCreatedAt,
+            $accountCreatedAt->lessThan($playerCreatedAt) => $accountCreatedAt,
+            default => $playerCreatedAt,
+        };
+
         return view('front.pages.profile', [
             'player' => $player,
             'roles' => $player->account?->roles ?? collect(),
             'badges' => $player->account?->badges ?? collect(),
             'activityWeeks' => $activityWeeks,
             'activeDayCount' => $activeDates->count(),
-            'accountAgeInDays' => $player->created_at?->diffInDays(now()),
+            'accountAgeInDays' => $accountAgeCreatedAt?->diffInDays(now()),
+            'accountAgeCreatedAt' => $accountAgeCreatedAt,
             'playerStats' => [
                 'sessions' => number_format((int) $player->sessions),
                 'playTime' => number_format(intdiv((int) $player->play_time, 3600)).' hrs',

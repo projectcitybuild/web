@@ -90,6 +90,21 @@ test('public player profile is available without a linked account', function () 
         ->assertSee('No public badges yet.');
 });
 
+test('public player profile uses the older linked account creation date for age', function () {
+    $this->travelTo('2026-05-10 12:00:00');
+
+    $account = Account::factory()->create([
+        'created_at' => '2010-01-01 12:00:00',
+    ]);
+    $player = MinecraftPlayer::factory()->for($account)->create([
+        'created_at' => '2018-01-01 12:00:00',
+    ]);
+
+    $this->get(route('front.profile.show', $player->uuid))
+        ->assertOk()
+        ->assertSee('Since January 1, 2010');
+});
+
 test('public player profile returns not found for an unknown UUID', function () {
     $this->get(route('front.profile.show', '00000000000000000000000000000000'))
         ->assertNotFound();

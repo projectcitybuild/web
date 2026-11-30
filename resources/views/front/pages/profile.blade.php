@@ -57,7 +57,7 @@
                 <aside class="min-w-0 space-y-6">
                     <x-front::account-age-card
                         :account-age-in-days="$accountAgeInDays"
-                        :created-at="$player->created_at"
+                        :created-at="$accountAgeCreatedAt"
                     />
 
                     <section class="rounded-2xl border border-white/10 bg-slate-950/60 p-5 shadow-xl shadow-black/20 backdrop-blur-lg sm:p-6">
