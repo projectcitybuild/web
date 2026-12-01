@@ -108,6 +108,25 @@ declare global {
                 error_message: string | null
             }
         }
+        'audit/CommandExecutions/CommandExecutionList': {
+            sort: string | null
+            direction: 'asc' | 'desc' | null
+            indexUrl: string
+            filters: {
+                search: string
+                actor_type: string
+                outcome: string
+            }
+            executions: {
+                data: Array<App.Http.Data.AdminCommandExecutionData & { player: string | null }>
+                current_page: number
+                total: number
+                from: number | null
+                to: number | null
+                last_page: number
+                links: Array<{ url: string | null; label: string; active: boolean }>
+            }
+        }
         'manage/Accounts/AccountShow': {
             account: App.Http.Data.AdminAccountData
         }

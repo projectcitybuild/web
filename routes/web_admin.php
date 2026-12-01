@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\Auditing\ActivityController;
 use App\Http\Controllers\Admin\Auditing\BackgroundJobController;
+use App\Http\Controllers\Admin\Auditing\CommandExecutionController;
 use App\Http\Controllers\Admin\Auditing\PlayerOpElevationController;
 use App\Http\Controllers\Admin\Manage\Accounts\AccountActivateController;
 use App\Http\Controllers\Admin\Manage\Accounts\AccountApproveEmailChangeController;
@@ -267,6 +268,9 @@ Route::name('auditing.')
 
         Route::get('op-elevations', [PlayerOpElevationController::class, 'index'])
             ->name('op-elevations.index');
+
+        Route::get('command-executions', [CommandExecutionController::class, 'index'])
+            ->name('command-executions.index');
 
         Route::get('op-elevations/{elevation}', [PlayerOpElevationController::class, 'show'])
             ->whereNumber('elevation')

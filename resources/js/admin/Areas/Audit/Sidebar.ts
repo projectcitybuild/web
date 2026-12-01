@@ -11,6 +11,11 @@ export const sidebarMenu: SidebarSection[] = [
                 icon: 'auditLogs',
             },
             {
+                title: 'Command Usage',
+                route: Routes.audit.commandExecutions,
+                icon: 'prompt',
+            },
+            {
                 title: 'OP Elevations',
                 route: '/audit/op-elevations',
                 icon: 'hourglass',
