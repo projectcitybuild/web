@@ -12,7 +12,6 @@ class MinecraftVote extends Model
 
     protected $table = 'minecraft_votes';
     protected $fillable = [
-        'server_id',
         'player_id',
         'event_id',
         'service_name',
@@ -24,11 +23,6 @@ class MinecraftVote extends Model
     protected $casts = [
         'voted_at' => 'datetime',
     ];
-
-    public function server(): BelongsTo
-    {
-        return $this->belongsTo(Server::class);
-    }
 
     public function player(): BelongsTo
     {

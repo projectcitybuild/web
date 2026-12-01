@@ -5,7 +5,8 @@ namespace App\Http\Controllers\Api\v3\Server;
 use App\Core\Domains\MinecraftUUID\Data\MinecraftUUID;
 use App\Core\Domains\MinecraftUUID\Rules\MinecraftUUIDRule;
 use App\Domains\MinecraftStats\Data\PlayerStatIncrement;
-use App\Domains\MinecraftStats\Jobs\IncrementPlayerStatsJob;
+use App\Domains\MinecraftStats\Jobs\IncrementPlayerStatsBatchJob;
+use App\Http\Middleware\RequireServerToken;
 use App\Http\Requests\Api\v3\Server\StoreMinecraftStatsRequest;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Validator;
@@ -20,8 +21,7 @@ class MinecraftStatsController
         $uuidValidator = Validator::make(array_keys($players), ['*' => new MinecraftUUIDRule]);
         $uuidValidator->validate();
 
-        $jobs = [];
-
+        $increments = [];
         foreach ($request->playerStats() as $uuid => $stats) {
             $increment = new PlayerStatIncrement(
                 afkTime: $stats->afk_time instanceof Optional ? 0 : $stats->afk_time,
@@ -33,10 +33,20 @@ class MinecraftStatsController
                 playerKills: $stats->player_kills instanceof Optional ? 0 : $stats->player_kills,
             );
             if ($increment->isNonZero()) {
-                $jobs[] = new IncrementPlayerStatsJob(new MinecraftUUID($uuid), $increment);
+                $increments[(new MinecraftUUID($uuid))->trimmed()] = $increment;
             }
         }
 
-        Bus::bulk($jobs);
+        $payload = ['players' => $players];
+        $increments = collect($increments)->sortKeys()->all();
+
+        Bus::dispatch(new IncrementPlayerStatsBatchJob(
+            serverId: (int) $request->attributes->get(RequireServerToken::SERVER_ID_ATTRIBUTE),
+            eventId: $request->validated('event_id'),
+            payload: $payload,
+            increments: $increments,
+        ));
+
+        return response()->json([]);
     }
 }

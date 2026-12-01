@@ -181,6 +181,35 @@ it('counts repeated event UUIDs as duplicates', function () {
     $this->assertDatabaseCount(CommandExecution::class, 1);
 });
 
+it('rejects a command event ID reused with different content', function () {
+    $event = [
+        'id' => Str::uuid()->toString(),
+        'player_uuid' => null,
+        'elevation_id' => null,
+        'actor_type' => 'player',
+        'command_root' => 'say',
+        'command_input' => 'say original',
+        'was_op' => false,
+        'outcome' => 'success',
+        'created_at' => now()->toIso8601String(),
+    ];
+
+    $this->withServerToken()
+        ->postJson('http://api.localhost/v3/server/audit/command-executions', [
+            'events' => [$event],
+        ])
+        ->assertOk();
+
+    $event['command_input'] = 'say changed';
+    $this->withServerToken()
+        ->postJson('http://api.localhost/v3/server/audit/command-executions', [
+            'events' => [$event],
+        ])
+        ->assertStatus(409);
+
+    $this->assertDatabaseCount(CommandExecution::class, 1);
+});
+
 it('rejects an unknown elevation reference', function () {
     $player = MinecraftPlayer::factory()->create();
 

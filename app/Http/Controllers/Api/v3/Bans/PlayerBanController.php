@@ -8,21 +8,47 @@ use App\Domains\Bans\Data\CreatePlayerBan;
 use App\Domains\Bans\Data\UnbanType;
 use App\Domains\Bans\Data\UpdatePlayerBan;
 use App\Domains\Bans\Services\PlayerBanService;
+use App\Domains\ServerEvents\Services\ServerEventIdempotency;
 use App\Http\Controllers\ApiController;
 use App\Http\Data\MinecraftPlayerBanData;
+use App\Http\Middleware\RequireServerToken;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
 final class PlayerBanController extends ApiController
 {
     public function __construct(
         private readonly PlayerBanService $playerBanService,
+        private readonly ServerEventIdempotency $serverEventIdempotency,
     ) {}
 
     public function store(Request $request)
     {
-        $validated = collect($request->validate([
+        $event = $request->validate([
+            'event_id' => ['required', 'uuid'],
+            'event_type' => ['required', Rule::in(['ban.create'])],
+            'payload' => ['required', 'array'],
+        ]);
+        $payload = Validator::make($event['payload'], $this->storeRules())->validate();
+        $serverId = (int) $request->attributes->get(RequireServerToken::SERVER_ID_ATTRIBUTE);
+
+        return $this->serverEventIdempotency->execute(
+            serverId: $serverId,
+            eventType: $event['event_type'],
+            eventId: $event['event_id'],
+            payload: $event['payload'],
+            operation: fn (): array => $this->storeBan($payload),
+        );
+    }
+
+    /**
+     * @return array<string, array<int, mixed>|string>
+     */
+    private function storeRules(): array
+    {
+        return [
             'banned_uuid' => ['required', new MinecraftUUIDRule],
             'banned_alias' => ['required', 'string'],
             'banner_uuid' => ['nullable', new MinecraftUUIDRule],
@@ -35,7 +61,16 @@ final class PlayerBanController extends ApiController
             'unbanner_uuid' => ['nullable', new MinecraftUUIDRule],
             'unbanner_alias' => ['nullable', 'string'],
             'unban_type' => ['nullable', Rule::in(UnbanType::values())],
-        ]));
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function storeBan(array $data): array
+    {
+        $validated = collect($data);
 
         return MinecraftPlayerBanData::fromModel($this->playerBanService->store(
             new CreatePlayerBan(

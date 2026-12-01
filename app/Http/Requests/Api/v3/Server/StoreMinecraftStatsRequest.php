@@ -15,6 +15,9 @@ final class StoreMinecraftStatsRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'event_id' => ['required', 'uuid'],
+            'event_type' => ['required', 'string', 'in:minecraft.player_stats'],
+            'payload' => ['required', 'array:players'],
             /**
              * @var array<string, MinecraftPlayerStatsData>
              */
@@ -34,6 +37,17 @@ final class StoreMinecraftStatsRequest extends FormRequest
             /** @ignoreParam */
             'players.*.player_kills' => ['sometimes', 'integer', 'gte:0'],
         ];
+    }
+
+    public function validationData(): array
+    {
+        $data = parent::validationData();
+
+        if (is_array($data['payload'] ?? null)) {
+            return array_merge($data, $data['payload']);
+        }
+
+        return $data;
     }
 
     /**

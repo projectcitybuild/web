@@ -15,6 +15,9 @@ final class StoreMinecraftPlayerWorldTimesRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'event_id' => ['required', 'uuid'],
+            'event_type' => ['required', 'string', 'in:minecraft.player_world_time'],
+            'payload' => ['required', 'array:increments'],
             'increments' => ['required', 'array', 'min:1', 'max:100'],
             'increments.*' => ['required', 'array:player_uuid,world_uuid,game_mode,duration_seconds'],
             /** @var string
@@ -28,5 +31,16 @@ final class StoreMinecraftPlayerWorldTimesRequest extends FormRequest
              */
             'increments.*.duration_seconds' => ['required', 'integer', 'min:1', 'max:2592000'],
         ];
+    }
+
+    public function validationData(): array
+    {
+        $data = parent::validationData();
+
+        if (is_array($data['payload'] ?? null)) {
+            return array_merge($data, $data['payload']);
+        }
+
+        return $data;
     }
 }

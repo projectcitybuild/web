@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api\v3\Server;
 
 use App\Core\Domains\MinecraftUUID\Data\MinecraftUUID;
+use App\Domains\ServerEvents\Services\ServerEventIdempotency;
+use App\Http\Middleware\RequireServerToken;
 use App\Http\Requests\Api\v3\Server\StoreMinecraftPlayerWorldTimesRequest;
 use App\Models\MinecraftPlayer;
 use App\Models\MinecraftPlayerWorldTime;
@@ -11,8 +13,10 @@ use Illuminate\Validation\ValidationException;
 
 class MinecraftPlayerWorldTimeController
 {
-    public function store(StoreMinecraftPlayerWorldTimesRequest $request)
-    {
+    public function store(
+        StoreMinecraftPlayerWorldTimesRequest $request,
+        ServerEventIdempotency $idempotency,
+    ) {
         $validated = $request->validated();
 
         $playerUuids = collect($validated['increments'])
@@ -31,7 +35,7 @@ class MinecraftPlayerWorldTimeController
             ]);
         }
 
-        DB::transaction(function () use ($validated, $players) {
+        $applyIncrements = function () use ($validated, $players): void {
             $playerIds = collect($validated['increments'])
                 ->map(fn (array $increment) => $players->get(
                     (new MinecraftUUID($increment['player_uuid']))->trimmed()
@@ -57,8 +61,18 @@ class MinecraftPlayerWorldTimeController
                 $counter = "{$increment['game_mode']}_time";
                 $worldTime->increment($counter, (int) $increment['duration_seconds']);
             }
-        });
+        };
 
-        return response()->noContent();
+        return $idempotency->execute(
+            serverId: (int) $request->attributes->get(RequireServerToken::SERVER_ID_ATTRIBUTE),
+            eventType: 'minecraft.player_world_time',
+            eventId: $request->validated('event_id'),
+            payload: ['increments' => $validated['increments']],
+            operation: function () use ($applyIncrements) {
+                DB::transaction($applyIncrements);
+
+                return response()->json([], 204);
+            },
+        );
     }
 }

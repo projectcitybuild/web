@@ -3,6 +3,8 @@
 use App\Models\MinecraftPlayer;
 use App\Models\MinecraftPlayerKill;
 use App\Models\MinecraftPlayerWorldTime;
+use App\Models\ServerToken;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 describe('player kill ingestion', function () {
@@ -11,30 +13,45 @@ describe('player kill ingestion', function () {
             ->assertUnauthorized();
     });
 
+    it('requires an event envelope', function () {
+        $this->withServerToken()
+            ->postJson('http://api.localhost/v3/server/stats/kills', [
+                'kills' => [[
+                    'event_id' => (string) Str::uuid(),
+                    'attacker_uuid' => (string) Str::uuid(),
+                    'victim_uuid' => (string) Str::uuid(),
+                    'killed_at' => now()->toIso8601String(),
+                ]],
+            ])
+            ->assertInvalid(['event_id', 'event_type', 'payload']);
+    });
+
     it('stores authorized kills with and without a weapon', function () {
         $attacker = MinecraftPlayer::factory()->create();
         $victim = MinecraftPlayer::factory()->create();
         $killedAt = now()->subMinute();
 
-        $this->withServerToken()
-            ->postJson('http://api.localhost/v3/server/stats/kills', [
-                'kills' => [
-                    [
-                        'event_id' => (string) Str::uuid(),
-                        'attacker_uuid' => $attacker->uuid,
-                        'victim_uuid' => $victim->uuid,
-                        'weapon' => 'minecraft:diamond_sword',
-                        'killed_at' => $killedAt->toIso8601String(),
-                    ],
-                    [
-                        'event_id' => (string) Str::uuid(),
-                        'attacker_uuid' => $attacker->uuid,
-                        'victim_uuid' => $victim->uuid,
-                        'killed_at' => $killedAt->toIso8601String(),
-                    ],
-                ],
-            ])
-            ->assertNoContent();
+        foreach ([
+            [
+                'attacker_uuid' => $attacker->uuid,
+                'victim_uuid' => $victim->uuid,
+                'weapon' => 'minecraft:diamond_sword',
+                'killed_at' => $killedAt->toIso8601String(),
+            ],
+            [
+                'attacker_uuid' => $attacker->uuid,
+                'victim_uuid' => $victim->uuid,
+                'killed_at' => $killedAt->toIso8601String(),
+            ],
+        ] as $payload) {
+            $this->withServerToken()
+                ->postJson('http://api.localhost/v3/server/stats/kills', [
+                    'event_id' => (string) Str::uuid(),
+                    'event_type' => 'minecraft.player_kill',
+                    'payload' => $payload,
+                ])
+                ->assertNoContent();
+        }
 
         expect(MinecraftPlayerKill::query()->count())->toBe(2);
         $storedKill = MinecraftPlayerKill::query()->first();
@@ -51,26 +68,24 @@ describe('player kill ingestion', function () {
 
         $this->withServerToken()
             ->postJson('http://api.localhost/v3/server/stats/kills', [
-                'kills' => [
-                    [
-                        'event_id' => (string) Str::uuid(),
-                        'attacker_uuid' => 'invalid',
-                        'victim_uuid' => $victim->uuid,
-                        'killed_at' => 'not-a-timestamp',
-                    ],
+                'event_id' => (string) Str::uuid(),
+                'event_type' => 'minecraft.player_kill',
+                'payload' => [
+                    'attacker_uuid' => 'invalid',
+                    'victim_uuid' => $victim->uuid,
+                    'killed_at' => 'not-a-timestamp',
                 ],
             ])
             ->assertUnprocessable();
 
         $this->withServerToken()
             ->postJson('http://api.localhost/v3/server/stats/kills', [
-                'kills' => [
-                    [
-                        'event_id' => (string) Str::uuid(),
-                        'attacker_uuid' => $attacker->uuid,
-                        'victim_uuid' => Str::uuid()->toString(),
-                        'killed_at' => now()->toIso8601String(),
-                    ],
+                'event_id' => (string) Str::uuid(),
+                'event_type' => 'minecraft.player_kill',
+                'payload' => [
+                    'attacker_uuid' => $attacker->uuid,
+                    'victim_uuid' => Str::uuid()->toString(),
+                    'killed_at' => now()->toIso8601String(),
                 ],
             ])
             ->assertUnprocessable();
@@ -84,14 +99,13 @@ describe('player kill ingestion', function () {
 
         $this->withServerToken()
             ->postJson('http://api.localhost/v3/server/stats/kills', [
-                'kills' => [
-                    [
-                        'event_id' => (string) Str::uuid(),
-                        'attacker_uuid' => $attacker->uuid,
-                        'victim_uuid' => $victim->uuid,
-                        'weapon' => str_repeat('x', 101),
-                        'killed_at' => now()->toIso8601String(),
-                    ],
+                'event_id' => (string) Str::uuid(),
+                'event_type' => 'minecraft.player_kill',
+                'payload' => [
+                    'attacker_uuid' => $attacker->uuid,
+                    'victim_uuid' => $victim->uuid,
+                    'weapon' => str_repeat('x', 101),
+                    'killed_at' => now()->toIso8601String(),
                 ],
             ])
             ->assertUnprocessable();
@@ -99,28 +113,25 @@ describe('player kill ingestion', function () {
         expect(MinecraftPlayerKill::query()->count())->toBe(0);
     });
 
-    it('does not insert valid kill events when another batch item is malformed', function () {
-        $attacker = MinecraftPlayer::factory()->create();
-        $victim = MinecraftPlayer::factory()->create();
-
+    it('does not accept legacy kill batches', function () {
         $this->withServerToken()
             ->postJson('http://api.localhost/v3/server/stats/kills', [
                 'kills' => [
                     [
                         'event_id' => (string) Str::uuid(),
-                        'attacker_uuid' => $attacker->uuid,
-                        'victim_uuid' => $victim->uuid,
+                        'attacker_uuid' => (string) Str::uuid(),
+                        'victim_uuid' => (string) Str::uuid(),
                         'killed_at' => now()->toIso8601String(),
                     ],
                     [
                         'event_id' => (string) Str::uuid(),
-                        'attacker_uuid' => $attacker->uuid,
-                        'victim_uuid' => $victim->uuid,
-                        'killed_at' => 'invalid timestamp',
+                        'attacker_uuid' => (string) Str::uuid(),
+                        'victim_uuid' => (string) Str::uuid(),
+                        'killed_at' => now()->toIso8601String(),
                     ],
                 ],
             ])
-            ->assertUnprocessable();
+            ->assertInvalid(['event_id', 'event_type', 'payload']);
 
         expect(MinecraftPlayerKill::query()->count())->toBe(0);
     });
@@ -129,19 +140,20 @@ describe('player kill ingestion', function () {
         $attacker = MinecraftPlayer::factory()->create();
         $victim = MinecraftPlayer::factory()->create();
         $eventId = (string) Str::uuid();
-        $payload = [
-            'kills' => [[
-                'event_id' => $eventId,
+        $event = [
+            'event_id' => $eventId,
+            'event_type' => 'minecraft.player_kill',
+            'payload' => [
                 'attacker_uuid' => $attacker->uuid,
                 'victim_uuid' => $victim->uuid,
                 'weapon' => null,
                 'killed_at' => now()->toIso8601String(),
-            ]],
+            ],
         ];
 
-        $this->withServerToken()->postJson('http://api.localhost/v3/server/stats/kills', $payload)
+        $this->withServerToken()->postJson('http://api.localhost/v3/server/stats/kills', $event)
             ->assertNoContent();
-        $this->withServerToken()->postJson('http://api.localhost/v3/server/stats/kills', $payload)
+        $this->withServerToken()->postJson('http://api.localhost/v3/server/stats/kills', $event)
             ->assertNoContent();
 
         expect(MinecraftPlayerKill::query()->where('event_id', $eventId)->count())->toBe(1);
@@ -168,11 +180,15 @@ describe('player world-time ingestion', function () {
 
         $this->withServerToken()
             ->postJson('http://api.localhost/v3/server/stats/world-times', [
-                'increments' => [
-                    ['player_uuid' => $player->uuid, 'world_uuid' => $worldUuid, 'game_mode' => 'survival', 'duration_seconds' => 5],
-                    ['player_uuid' => $player->uuid, 'world_uuid' => $worldUuid, 'game_mode' => 'creative', 'duration_seconds' => 6],
-                    ['player_uuid' => $player->uuid, 'world_uuid' => $worldUuid, 'game_mode' => 'adventure', 'duration_seconds' => 7],
-                    ['player_uuid' => $player->uuid, 'world_uuid' => $worldUuid, 'game_mode' => 'spectator', 'duration_seconds' => 8],
+                'event_id' => (string) Str::uuid(),
+                'event_type' => 'minecraft.player_world_time',
+                'payload' => [
+                    'increments' => [
+                        ['player_uuid' => $player->uuid, 'world_uuid' => $worldUuid, 'game_mode' => 'survival', 'duration_seconds' => 5],
+                        ['player_uuid' => $player->uuid, 'world_uuid' => $worldUuid, 'game_mode' => 'creative', 'duration_seconds' => 6],
+                        ['player_uuid' => $player->uuid, 'world_uuid' => $worldUuid, 'game_mode' => 'adventure', 'duration_seconds' => 7],
+                        ['player_uuid' => $player->uuid, 'world_uuid' => $worldUuid, 'game_mode' => 'spectator', 'duration_seconds' => 8],
+                    ],
                 ],
             ])
             ->assertNoContent();
@@ -190,6 +206,88 @@ describe('player world-time ingestion', function () {
         ]);
     });
 
+    it('requires an event envelope', function () {
+        $player = MinecraftPlayer::factory()->create();
+
+        $this->withServerToken()
+            ->postJson('http://api.localhost/v3/server/stats/world-times', [
+                'increments' => [[
+                    'player_uuid' => $player->uuid,
+                    'world_uuid' => (string) Str::uuid(),
+                    'game_mode' => 'survival',
+                    'duration_seconds' => 5,
+                ]],
+            ])
+            ->assertInvalid(['event_id', 'event_type', 'payload']);
+    });
+
+    it('does not apply the same world-time event twice', function () {
+        $player = MinecraftPlayer::factory()->create();
+        $worldUuid = (string) Str::uuid();
+        $eventId = (string) Str::uuid();
+        $serverToken = ServerToken::factory()->create();
+        $payload = [
+            'increments' => [[
+                'player_uuid' => $player->uuid,
+                'world_uuid' => $worldUuid,
+                'game_mode' => 'survival',
+                'duration_seconds' => 5,
+            ]],
+        ];
+        $envelope = [
+            'event_id' => $eventId,
+            'event_type' => 'minecraft.player_world_time',
+            'payload' => $payload,
+        ];
+
+        $this->withServerToken($serverToken)
+            ->postJson('http://api.localhost/v3/server/stats/world-times', $envelope)
+            ->assertNoContent();
+        $this->withServerToken($serverToken)
+            ->postJson('http://api.localhost/v3/server/stats/world-times', $envelope)
+            ->assertNoContent();
+
+        expect(MinecraftPlayerWorldTime::query()
+            ->where('player_id', $player->id)
+            ->where('world_uuid', $worldUuid)
+            ->value('survival_time'))->toBe(5);
+        expect(DB::table('server_event_receipts')
+            ->where('event_type', 'minecraft.player_world_time')
+            ->where('event_id', $eventId)
+            ->count())->toBe(1);
+    });
+
+    it('rejects a world-time event ID reused with a different payload', function () {
+        $player = MinecraftPlayer::factory()->create();
+        $worldUuid = (string) Str::uuid();
+        $eventId = (string) Str::uuid();
+        $serverToken = ServerToken::factory()->create();
+        $makeEnvelope = fn (int $duration): array => [
+            'event_id' => $eventId,
+            'event_type' => 'minecraft.player_world_time',
+            'payload' => [
+                'increments' => [[
+                    'player_uuid' => $player->uuid,
+                    'world_uuid' => $worldUuid,
+                    'game_mode' => 'survival',
+                    'duration_seconds' => $duration,
+                ]],
+            ],
+        ];
+
+        $this->withServerToken($serverToken)
+            ->postJson('http://api.localhost/v3/server/stats/world-times', $makeEnvelope(5))
+            ->assertNoContent();
+        $this->withServerToken($serverToken)
+            ->postJson('http://api.localhost/v3/server/stats/world-times', $makeEnvelope(6))
+            ->assertStatus(409);
+
+        expect(MinecraftPlayerWorldTime::query()
+            ->where('player_id', $player->id)
+            ->where('world_uuid', $worldUuid)
+            ->value('survival_time'))->toBe(5);
+    });
+
     it('rejects invalid modes, negative durations, and unknown player records', function () {
         $player = MinecraftPlayer::factory()->create();
         $worldUuid = (string) Str::uuid();
@@ -201,7 +299,9 @@ describe('player world-time ingestion', function () {
         ] as $increment) {
             $this->withServerToken()
                 ->postJson('http://api.localhost/v3/server/stats/world-times', [
-                    'increments' => [$increment],
+                    'event_id' => (string) Str::uuid(),
+                    'event_type' => 'minecraft.player_world_time',
+                    'payload' => ['increments' => [$increment]],
                 ])
                 ->assertUnprocessable();
         }
@@ -215,9 +315,13 @@ describe('player world-time ingestion', function () {
 
         $this->withServerToken()
             ->postJson('http://api.localhost/v3/server/stats/world-times', [
-                'increments' => [
-                    ['player_uuid' => $player->uuid, 'world_uuid' => $worldUuid, 'game_mode' => 'survival', 'duration_seconds' => 10],
-                    ['player_uuid' => $player->uuid, 'world_uuid' => 'invalid', 'game_mode' => 'creative', 'duration_seconds' => 20],
+                'event_id' => (string) Str::uuid(),
+                'event_type' => 'minecraft.player_world_time',
+                'payload' => [
+                    'increments' => [
+                        ['player_uuid' => $player->uuid, 'world_uuid' => $worldUuid, 'game_mode' => 'survival', 'duration_seconds' => 10],
+                        ['player_uuid' => $player->uuid, 'world_uuid' => 'invalid', 'game_mode' => 'creative', 'duration_seconds' => 20],
+                    ],
                 ],
             ])
             ->assertUnprocessable();

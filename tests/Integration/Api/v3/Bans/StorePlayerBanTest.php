@@ -4,7 +4,9 @@ namespace Tests\Integration\Api\v2\Bans\StorePlayerBanTest;
 
 use App\Models\GamePlayerBan;
 use App\Models\MinecraftPlayer;
+use App\Models\ServerToken;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Str;
 use Tests\Support\ApiBanRequests;
 
 uses(ApiBanRequests::class);
@@ -14,8 +16,18 @@ beforeEach(function () {
 });
 
 describe('validation', function () {
+    it('requires an event envelope', function () {
+        $this->withServerToken()
+            ->postJson('http://api.localhost/v3/bans/uuid', [
+                'banned_uuid' => fake()->uuid(),
+                'banned_alias' => fake()->userName(),
+                'reason' => fake()->text(),
+            ])
+            ->assertInvalid(['event_id', 'event_type', 'payload']);
+    });
+
     it('fails when fields missing', function () {
-        $this->postBan([])->assertInvalid([
+        $this->postBan(['unexpected' => 'value'])->assertInvalid([
             'banned_uuid',
             'banned_alias',
             'reason',
@@ -134,4 +146,38 @@ it('creates the banner player when they do not exist', function () {
         'uuid' => $banner->uuid,
         'alias' => $banner->alias,
     ]);
+});
+
+it('returns the canonical ban for a repeated event and rejects payload conflicts', function () {
+    $serverToken = ServerToken::factory()->create();
+    $eventId = Str::uuid()->toString();
+    $payload = [
+        'banned_uuid' => fake()->uuid(),
+        'banned_alias' => fake()->userName(),
+        'reason' => 'event idempotency test',
+    ];
+    $event = [
+        'event_id' => $eventId,
+        'event_type' => 'ban.create',
+        'payload' => $payload,
+    ];
+
+    $created = $this->withServerToken($serverToken)
+        ->postJson('http://api.localhost/v3/bans/uuid', $event)
+        ->assertOk();
+
+    $this->withServerToken($serverToken)
+        ->postJson('http://api.localhost/v3/bans/uuid', $event)
+        ->assertOk()
+        ->assertJsonPath('id', $created->json('id'));
+
+    $this->withServerToken($serverToken)
+        ->postJson('http://api.localhost/v3/bans/uuid', [
+            ...$event,
+            'payload' => [...$payload, 'reason' => 'different payload'],
+        ])
+        ->assertConflict();
+
+    $this->assertDatabaseCount(GamePlayerBan::tableName(), 1);
+    $this->assertDatabaseCount('server_event_receipts', 1);
 });

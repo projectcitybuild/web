@@ -7,6 +7,7 @@ use App\Domains\Commands\Data\CommandActorType;
 use App\Domains\Commands\Data\CommandExecutionEventData;
 use App\Domains\Commands\Data\CommandExecutionOutcome;
 use App\Domains\Commands\Services\CommandExecutionIngestionService;
+use App\Http\Middleware\RequireServerToken;
 use Dedoc\Scramble\Attributes\Response as ScrambleResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -61,7 +62,8 @@ final class MinecraftCommandExecutionController
             fn (array $event): CommandExecutionEventData => CommandExecutionEventData::fromValidatedRequest($event),
             $validator->validated()['events'],
         );
-        $result = $ingestionService->ingest($events);
+        $serverId = (int) $request->attributes->get(RequireServerToken::SERVER_ID_ATTRIBUTE);
+        $result = $ingestionService->ingest($events, $serverId);
 
         if ($result['rejected'] > 0) {
             return response()->json([

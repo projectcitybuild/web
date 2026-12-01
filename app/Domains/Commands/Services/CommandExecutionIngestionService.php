@@ -4,6 +4,7 @@ namespace App\Domains\Commands\Services;
 
 use App\Core\Domains\MinecraftUUID\Data\MinecraftUUID;
 use App\Domains\Commands\Data\CommandExecutionEventData;
+use App\Domains\ServerEvents\Services\ServerEventIdempotency;
 use App\Models\CommandExecution;
 use App\Models\MinecraftPlayer;
 use App\Models\PlayerOpElevation;
@@ -11,13 +12,17 @@ use Illuminate\Support\Facades\DB;
 
 class CommandExecutionIngestionService
 {
+    public function __construct(
+        private readonly ServerEventIdempotency $idempotency,
+    ) {}
+
     /**
      * @param  list<CommandExecutionEventData>  $events
      * @return array{accepted: int, duplicated: int, rejected: int, errors: array<string, array<int, string>>}
      */
-    public function ingest(array $events): array
+    public function ingest(array $events, int $serverId): array
     {
-        return DB::transaction(function () use ($events): array {
+        return DB::transaction(function () use ($events, $serverId): array {
             $elevationIds = collect($events)
                 ->pluck('elevationId')
                 ->filter()
@@ -99,7 +104,25 @@ class CommandExecutionIngestionService
                 ];
             }, $events);
 
-            $accepted = CommandExecution::query()->insertOrIgnore($rows);
+            $accepted = 0;
+            foreach ($rows as $row) {
+                $eventId = $row['id'];
+                $payload = $row;
+                unset($payload['id']);
+                $response = $this->idempotency->execute(
+                    serverId: $serverId,
+                    eventType: 'minecraft.command_execution',
+                    eventId: $eventId,
+                    payload: $payload,
+                    operation: fn (): array => [
+                        'inserted' => CommandExecution::query()->insertOrIgnore([$row]),
+                    ],
+                );
+                $result = $response->getData(true);
+                if (! $response->headers->has('X-Server-Event-Replayed')) {
+                    $accepted += (int) ($result['inserted'] ?? 0);
+                }
+            }
 
             return [
                 'accepted' => $accepted,
