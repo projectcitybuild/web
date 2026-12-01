@@ -14,6 +14,7 @@ const onSort = useServerListSorting(() => ({ sort: props.sort, direction: props.
 const fields = [
     { key: 'status', label: 'Status', sortable: false },
     { key: 'player', label: 'Player', sortable: false },
+    { key: 'grantor', label: 'Administrator', sortable: false },
     { key: 'reason', label: 'Reason' },
     { key: 'startedAt', label: 'Started' },
     { key: 'endedAt', label: 'Ended / Expires' },
@@ -64,6 +65,10 @@ function paginationLabel(label: string): string {
                     </Link>
                 </template>
 
+                <template #grantor="{ item }">
+                    {{ item.grantor ?? 'Not recorded' }}
+                </template>
+
                 <template #reason="{ item }">
                     <span class="max-w-md whitespace-normal text-muted">{{ item.reason }}</span>
                 </template>
@@ -82,6 +87,12 @@ function paginationLabel(label: string): string {
 
                 <template #duration="{ item }">
                     {{ duration(item) }}
+                </template>
+
+                <template #actions="{ item }">
+                    <Link :href="item.showUrl" class="font-medium text-primary hover:text-primary-active">
+                        View commands
+                    </Link>
                 </template>
             </DataTable>
 

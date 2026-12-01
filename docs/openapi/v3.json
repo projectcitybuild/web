@@ -666,6 +666,154 @@
                 }
             }
         },
+        "/v3/server/audit/command-executions": {
+            "post": {
+                "operationId": "minecraftCommandExecution.store",
+                "tags": [
+                    "MinecraftCommandExecution"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "events": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string",
+                                                    "format": "uuid"
+                                                },
+                                                "player_uuid": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "elevation_id": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "minimum": 1
+                                                },
+                                                "actor_type": {
+                                                    "$ref": "#/components/schemas/CommandActorType"
+                                                },
+                                                "command_root": {
+                                                    "type": "string",
+                                                    "maxLength": 255
+                                                },
+                                                "command_input": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "maxLength": 16383
+                                                },
+                                                "was_op": {
+                                                    "type": "boolean"
+                                                },
+                                                "outcome": {
+                                                    "$ref": "#/components/schemas/CommandExecutionOutcome"
+                                                },
+                                                "created_at": {
+                                                    "type": "string",
+                                                    "format": "date-time"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "actor_type",
+                                                "command_root",
+                                                "was_op",
+                                                "outcome",
+                                                "created_at"
+                                            ]
+                                        },
+                                        "minItems": 1,
+                                        "maxItems": 500
+                                    }
+                                },
+                                "required": [
+                                    "events"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "accepted": {
+                                            "type": "integer"
+                                        },
+                                        "duplicated": {
+                                            "type": "integer"
+                                        },
+                                        "rejected": {
+                                            "type": "integer"
+                                        },
+                                        "errors": {
+                                            "type": "object",
+                                            "additionalProperties": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "accepted",
+                                        "duplicated",
+                                        "rejected",
+                                        "errors"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The batch was rejected.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "errors": {
+                                            "type": "object",
+                                            "additionalProperties": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "errors"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v3/server/config": {
             "get": {
                 "operationId": "server.minecraftConfig",
@@ -3663,6 +3811,26 @@
                     "updated_at"
                 ],
                 "title": "AdminPaymentData"
+            },
+            "CommandActorType": {
+                "type": "string",
+                "enum": [
+                    "player",
+                    "console",
+                    "command_block",
+                    "rcon",
+                    "unknown"
+                ],
+                "title": "CommandActorType"
+            },
+            "CommandExecutionOutcome": {
+                "type": "string",
+                "enum": [
+                    "success",
+                    "failure",
+                    "unknown"
+                ],
+                "title": "CommandExecutionOutcome"
             },
             "GameIPBan": {
                 "type": "object",

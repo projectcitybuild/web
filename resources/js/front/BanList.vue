@@ -2,7 +2,7 @@
 import type { components } from '../generated/openapi'
 import { onBeforeUnmount, ref, watch } from 'vue'
 
-type Ban = Pick<components['schemas']['GamePlayerBan'], 'id' | 'reason' | 'created_at'> & {
+type Ban = Pick<components['schemas']['MinecraftPlayerBanData'], 'id' | 'reason' | 'created_at'> & {
     name: string,
     uuid: string | null,
     avatar_url: string | null,

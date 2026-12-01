@@ -138,6 +138,10 @@ export const Routes = {
     },
     audit: {
         overview: audit(),
+        opElevations: {
+            list: audit('op-elevations'),
+            show: (id: RouteParameter) => audit(`op-elevations/${id}`),
+        },
         backgroundJobs: {
             throughput: audit('background-jobs'),
             runs: audit('background-jobs/runs'),

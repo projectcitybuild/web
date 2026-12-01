@@ -100,6 +100,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/server/audit/command-executions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["minecraftCommandExecution.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/server/config": {
         parameters: {
             query?: never;
@@ -583,16 +599,121 @@ export interface components {
             is_totp_enabled: boolean;
             terms_accepted: boolean;
         };
-        /** GamePlayerBan */
-        GamePlayerBan: {
+        /** AdminAccountActivationData */
+        AdminAccountActivationData: {
             id: number;
-            banned_player_id: number;
-            banned_alias_at_time: string;
-            banner_player_id: number | null;
-            reason: string | null;
-            additional_info: string | null;
-            /** Format: date-time */
-            expires_at: string | null;
+            account_id: number;
+            created_at: string | null;
+            updated_at: string | null;
+            expires_at: string;
+        };
+        /** AdminAccountBadgeData */
+        AdminAccountBadgeData: {
+            id: number;
+            display_name: string;
+            unicode_icon: string;
+            list_hidden: boolean;
+            created_at: string | null;
+            updated_at: string | null;
+            accounts_count?: number | null;
+            pivot?: components["schemas"]["AdminAccountBadgePivotData"] | null;
+        };
+        /** AdminAccountBadgePivotData */
+        AdminAccountBadgePivotData: {
+            account_id: number;
+            badge_id: number;
+        };
+        /** AdminAccountData */
+        AdminAccountData: {
+            id: number;
+            username: string;
+            email: string;
+            activated: boolean;
+            terms_accepted: number | boolean | null;
+            last_login_at: string | null;
+            is_totp_enabled: boolean;
+            created_at: string | null;
+            updated_at: string | null;
+            roles: components["schemas"]["AdminAccountRoleData"][] | null;
+            badges: components["schemas"]["AdminAccountBadgeData"][] | null;
+            minecraft_account: components["schemas"]["MinecraftPlayerData"][] | null;
+            discord_account?: components["schemas"]["AdminDiscordAccountData"] | null;
+            donations: components["schemas"]["AdminDonationData"][] | null;
+            email_change_requests: components["schemas"]["AdminEmailChangeData"][] | null;
+            activations: components["schemas"]["AdminAccountActivationData"][] | null;
+        };
+        /** AdminAccountRoleData */
+        AdminAccountRoleData: {
+            id: number;
+            name: string;
+            alias: string | null;
+            is_default: boolean;
+            is_admin: boolean;
+            minecraft_name: string | null;
+            minecraft_display_name: string;
+            minecraft_hover_text: string;
+            display_priority: number | null;
+            role_type: string | null;
+            additional_homes: number | null;
+            pivot?: components["schemas"]["AdminAccountRolePivotData"] | null;
+        };
+        /** AdminAccountRolePivotData */
+        AdminAccountRolePivotData: {
+            account_id: number;
+            role_id: number;
+        };
+        /** AdminDiscordAccountData */
+        AdminDiscordAccountData: {
+            provider_user_id: string;
+            username: string | null;
+        };
+        /** AdminDonationData */
+        AdminDonationData: {
+            id: number;
+            account_id: number | null;
+            amount: number;
+            created_at: string | null;
+            updated_at: string | null;
+            account?: components["schemas"]["AdminAccountData"] | null;
+            payment?: components["schemas"]["AdminPaymentData"] | null;
+        };
+        /** AdminEmailChangeData */
+        AdminEmailChangeData: {
+            id: number;
+            account_id: number;
+            token: string;
+            email: string;
+            created_at: string | null;
+            updated_at: string | null;
+            expires_at: string;
+        };
+        /** AdminPaymentData */
+        AdminPaymentData: {
+            payment_id: number;
+            paid_currency: string;
+            paid_unit_amount: number;
+            original_currency: string;
+            original_unit_amount: number;
+            unit_quantity: number;
+            created_at: string | null;
+            updated_at: string | null;
+        };
+        /**
+         * CommandActorType
+         * @enum {string}
+         */
+        CommandActorType: "player" | "console" | "command_block" | "rcon" | "unknown";
+        /**
+         * CommandExecutionOutcome
+         * @enum {string}
+         */
+        CommandExecutionOutcome: "success" | "failure" | "denied" | "error";
+        /** GameIPBan */
+        GameIPBan: {
+            id: number;
+            banner_player_id: number;
+            ip_address: string;
+            reason: string;
             /** Format: date-time */
             created_at: string | null;
             /** Format: date-time */
@@ -600,7 +721,7 @@ export interface components {
             /** Format: date-time */
             unbanned_at: string | null;
             unbanner_player_id: number | null;
-            unban_type: null | components["schemas"]["UnbanType"] | string;
+            unban_type: string | null;
         };
         /**
          * MailCategory
@@ -612,8 +733,8 @@ export interface components {
             id: number;
             player_id: number;
             name: string;
-            description: null;
-            lore: null;
+            description: string | null;
+            lore: string | null;
             votes: number;
             world: string;
             x: number;
@@ -621,21 +742,51 @@ export interface components {
             z: number;
             pitch: string;
             yaw: string;
-            created_at: null;
-            updated_at: null;
-            player?: null;
+            created_at: string | null;
+            updated_at: string | null;
+            player?: components["schemas"]["MinecraftPlayerData"] | null;
         };
         /** MinecraftConfigApiData */
         MinecraftConfigApiData: {
+            id: number | null;
+            config: unknown;
+            version: number | null;
+            created_at: string | null;
+            updated_at: string | null;
+            deleted_at: string | null;
+        };
+        /** MinecraftConnectionAuthData */
+        MinecraftConnectionAuthData: {
+            bans: components["schemas"]["MinecraftConnectionBansData"] | null;
+            player: components["schemas"]["MinecraftConnectionPlayerData"] | null;
+        };
+        /** MinecraftConnectionBadgeData */
+        MinecraftConnectionBadgeData: {
+            display_name: string;
+            unicode_icon: string;
+        };
+        /** MinecraftConnectionBansData */
+        MinecraftConnectionBansData: {
+            uuid: components["schemas"]["MinecraftPlayerBanData"] | null;
+            ip: components["schemas"]["GameIPBan"] | null;
+        };
+        /** MinecraftConnectionPlayerData */
+        MinecraftConnectionPlayerData: {
+            roles: components["schemas"]["MinecraftConnectionRoleData"][];
+            badges: components["schemas"]["MinecraftConnectionBadgeData"][];
+            account: components["schemas"]["Account"] | null;
+            player: components["schemas"]["MinecraftPlayer"];
+            elevation: components["schemas"]["PlayerOpElevation"] | null;
+        };
+        /** MinecraftConnectionRoleData */
+        MinecraftConnectionRoleData: {
             id: number;
-            config: null;
-            version: number;
-            /** Format: date-time */
-            created_at: string;
-            /** Format: date-time */
-            updated_at: string;
-            /** Format: date-time */
-            deleted_at: string;
+            name: string;
+            minecraft_name: string | null;
+            minecraft_hover_text: string | null;
+            minecraft_display_name: string | null;
+            role_type: string | null;
+            display_priority: number | null;
         };
         /** MinecraftHomeData */
         MinecraftHomeData: {
@@ -648,9 +799,9 @@ export interface components {
             z: number;
             pitch: string;
             yaw: string;
-            created_at: null;
-            updated_at: null;
-            player?: null;
+            created_at: string | null;
+            updated_at: string | null;
+            player?: components["schemas"]["MinecraftPlayerData"] | null;
         };
         /** MinecraftPlayer */
         MinecraftPlayer: {
@@ -688,23 +839,38 @@ export interface components {
             mob_kills: number;
             player_kills: number;
         };
+        /** MinecraftPlayerBanData */
+        MinecraftPlayerBanData: {
+            id: number;
+            banned_player_id: number;
+            banned_alias_at_time: string;
+            banner_player_id: number | null;
+            reason: string | null;
+            additional_info: string | null;
+            expires_at: string | null;
+            created_at: string | null;
+            updated_at: string | null;
+            unbanned_at: string | null;
+            unbanner_player_id: number | null;
+            unban_type: string | null;
+        };
         /** MinecraftPlayerData */
         MinecraftPlayerData: {
             id: number;
             uuid: string;
-            alias: string;
-            nickname: string;
+            alias: string | null;
+            nickname: string | null;
             muted: number;
             walk_speed: number;
             fly_speed: number;
-            teleport_mode: components["schemas"]["TeleportMode"];
-            move_mode: components["schemas"]["MoveMode"];
-            last_location_world_uuid: string;
-            last_location_x: number;
-            last_location_y: number;
-            last_location_z: number;
-            last_location_pitch: number;
-            last_location_yaw: number;
+            teleport_mode: components["schemas"]["TeleportMode"] | null;
+            move_mode: components["schemas"]["MoveMode"] | null;
+            last_location_world_uuid: string | null;
+            last_location_x: number | null;
+            last_location_y: number | null;
+            last_location_z: number | null;
+            last_location_pitch: number | null;
+            last_location_yaw: number | null;
             sessions: number;
             votes_count?: number;
             play_time: number;
@@ -715,16 +881,29 @@ export interface components {
             deaths: number;
             mob_kills: number;
             player_kills: number;
-            account_id: number;
-            /** Format: date-time */
-            last_seen_at: string;
-            /** Format: date-time */
-            last_connected_at: string;
-            /** Format: date-time */
-            created_at: string;
-            /** Format: date-time */
-            updated_at: string;
-            account?: null;
+            account_id: number | null;
+            last_seen_at: string | null;
+            last_connected_at: string | null;
+            created_at: string | null;
+            updated_at: string | null;
+            account?: components["schemas"]["AdminAccountData"] | null;
+        };
+        /** MinecraftPlayerStatsData */
+        MinecraftPlayerStatsData: {
+            /** Format: int64 */
+            afk_time?: number;
+            /** Format: int64 */
+            blocks_placed?: number;
+            /** Format: int64 */
+            blocks_destroyed?: number;
+            /** Format: int64 */
+            blocks_travelled?: number;
+            /** Format: int64 */
+            deaths?: number;
+            /** Format: int64 */
+            mob_kills?: number;
+            /** Format: int64 */
+            player_kills?: number;
         };
         /** MinecraftWarpData */
         MinecraftWarpData: {
@@ -736,8 +915,8 @@ export interface components {
             z: number;
             pitch: string;
             yaw: string;
-            created_at: null;
-            updated_at: null;
+            created_at: string | null;
+            updated_at: string | null;
         };
         /**
          * MoveMode
@@ -751,8 +930,8 @@ export interface components {
             sender: string;
             subject: string;
             body: string;
-            read_at: null;
-            received_at: null;
+            read_at: string | null;
+            received_at: string | null;
         };
         /** PlayerMailInboxData */
         PlayerMailInboxData: {
@@ -760,8 +939,8 @@ export interface components {
             category: components["schemas"]["MailCategory"];
             sender: string;
             subject: string;
-            read_at: null;
-            received_at: null;
+            read_at: string | null;
+            received_at: string | null;
         };
         /** PlayerOpElevation */
         PlayerOpElevation: {
@@ -773,16 +952,30 @@ export interface components {
             /** Format: date-time */
             ended_at: string;
         };
+        /** StoreMinecraftPlayerWorldTimesRequest */
+        StoreMinecraftPlayerWorldTimesRequest: {
+            increments: {
+                /** Format: uuid */
+                player_uuid: string;
+                /** Format: uuid */
+                world_uuid: string;
+                /** @enum {string} */
+                game_mode: "survival" | "creative" | "adventure" | "spectator";
+                /** Format: int64 */
+                duration_seconds: number;
+            }[];
+        };
+        /** StoreMinecraftStatsRequest */
+        StoreMinecraftStatsRequest: {
+            players: {
+                [key: string]: components["schemas"]["MinecraftPlayerStatsData"];
+            };
+        };
         /**
          * TeleportMode
          * @enum {string}
          */
         TeleportMode: "off" | "request" | "auto";
-        /**
-         * UnbanType
-         * @enum {string}
-         */
-        UnbanType: "expired" | "manual" | "appealed";
     };
     responses: {
         /** @description Not found */
@@ -792,7 +985,6 @@ export interface components {
             };
             content: {
                 "application/json": {
-                    /** @description Error overview. */
                     message: string;
                 };
             };
@@ -804,9 +996,7 @@ export interface components {
             };
             content: {
                 "application/json": {
-                    /** @description Errors overview. */
                     message: string;
-                    /** @description A detailed description of each field that failed validation. */
                     errors: {
                         [key: string]: string[];
                     };
@@ -1140,6 +1330,64 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "minecraftCommandExecution.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    events: {
+                        /** Format: uuid */
+                        id: string;
+                        player_uuid?: string | null;
+                        elevation_id?: number | null;
+                        actor_type: components["schemas"]["CommandActorType"];
+                        command_root: string;
+                        command_input?: string | null;
+                        was_op: boolean;
+                        outcome?: components["schemas"]["CommandExecutionOutcome"] | null;
+                        /** Format: date-time */
+                        created_at: string;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        accepted: number;
+                        duplicated: number;
+                        rejected: number;
+                        errors: {
+                            [key: string]: string[];
+                        };
+                    };
+                };
+            };
+            /** @description The batch was rejected. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        errors: {
+                            [key: string]: string[];
+                        };
+                    };
+                };
+            };
+        };
+    };
     "server.minecraftConfig": {
         parameters: {
             query?: never;
@@ -1177,24 +1425,13 @@ export interface operations {
             };
         };
         responses: {
+            /** @description `MinecraftConnectionAuthData` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        bans: {
-                            uuid: string;
-                            ip: string;
-                        } | null;
-                        player: {
-                            account: components["schemas"]["Account"] | null;
-                            player: components["schemas"]["MinecraftPlayer"];
-                            roles: string | string[];
-                            badges: string | string[];
-                            elevation: components["schemas"]["PlayerOpElevation"] | null;
-                        };
-                    };
+                    "application/json": components["schemas"]["MinecraftConnectionAuthData"];
                 };
             };
             422: components["responses"]["ValidationException"];
@@ -1404,7 +1641,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["GamePlayerBan"][];
+                    "application/json": components["schemas"]["MinecraftPlayerBanData"][];
                 };
             };
             404: components["responses"]["ModelNotFoundException"];
@@ -1905,16 +2142,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    increments: {
-                        player_uuid: string;
-                        /** Format: uuid */
-                        world_uuid: string;
-                        /** @enum {string} */
-                        game_mode: "survival" | "creative" | "adventure" | "spectator";
-                        duration_seconds: number;
-                    }[];
-                };
+                "application/json": components["schemas"]["StoreMinecraftPlayerWorldTimesRequest"];
             };
         };
         responses: {
@@ -1959,10 +2187,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /**
-                         * @description Error overview.
-                         * @example
-                         */
                         message: string;
                     };
                 };
@@ -2032,17 +2256,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    players: {
-                        afk_time?: number;
-                        blocks_placed?: number;
-                        blocks_destroyed?: number;
-                        blocks_travelled?: number;
-                        deaths?: number;
-                        mob_kills?: number;
-                        player_kills?: number;
-                    }[];
-                };
+                "application/json": components["schemas"]["StoreMinecraftStatsRequest"];
             };
         };
         responses: {
@@ -2071,8 +2285,9 @@ export interface operations {
                     username?: string | null;
                     service_name: string;
                     address: string;
-                    timestamp: number;
                     additional_data?: string | null;
+                    /** Format: int64 */
+                    timestamp: number;
                 };
             };
         };
@@ -2318,13 +2533,14 @@ export interface operations {
             };
         };
         responses: {
-            /** @description `GamePlayerBan` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["GamePlayerBan"];
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             422: components["responses"]["ValidationException"];
@@ -2362,13 +2578,14 @@ export interface operations {
             };
         };
         responses: {
-            /** @description `GamePlayerBan` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["GamePlayerBan"];
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             422: components["responses"]["ValidationException"];

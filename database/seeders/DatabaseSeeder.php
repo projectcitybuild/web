@@ -30,6 +30,7 @@ class DatabaseSeeder extends Seeder
         $this->call(OAuthClientSeeder::class);
         $this->call(AccountSeeder::class);
         $this->call(MinecraftPlayerSeeder::class);
+        $this->call(CommandExecutionSeeder::class);
         $this->call(PlayerSessionSeeder::class);
         $this->call(MinecraftVoteSeeder::class);
         $this->call(GameBanSeeder::class);

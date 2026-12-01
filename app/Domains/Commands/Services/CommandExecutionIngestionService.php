@@ -1,0 +1,91 @@
+<?php
+
+namespace App\Domains\Commands\Services;
+
+use App\Core\Domains\MinecraftUUID\Data\MinecraftUUID;
+use App\Domains\Commands\Data\CommandExecutionEventData;
+use App\Models\CommandExecution;
+use App\Models\PlayerOpElevation;
+use Illuminate\Support\Facades\DB;
+
+class CommandExecutionIngestionService
+{
+    /**
+     * @param  list<CommandExecutionEventData>  $events
+     * @return array{accepted: int, duplicated: int, rejected: int, errors: array<string, array<int, string>>}
+     */
+    public function ingest(array $events): array
+    {
+        return DB::transaction(function () use ($events): array {
+            $elevationIds = collect($events)
+                ->pluck('elevationId')
+                ->filter()
+                ->unique()
+                ->all();
+
+            $elevations = PlayerOpElevation::query()
+                ->with('player:id,uuid')
+                ->whereIn('id', $elevationIds)
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            $errors = [];
+
+            foreach ($events as $index => $event) {
+                if ($event->elevationId === null) {
+                    continue;
+                }
+
+                $elevation = $elevations->get($event->elevationId);
+                $eventPlayerUuid = $event->playerUuid !== null
+                    ? MinecraftUUID::tryParse($event->playerUuid)
+                    : null;
+                $elevationPlayerUuid = $elevation?->player?->uuid !== null
+                    ? MinecraftUUID::tryParse($elevation->player->uuid)
+                    : null;
+
+                if (
+                    $elevation === null ||
+                    $eventPlayerUuid === null ||
+                    $elevationPlayerUuid === null ||
+                    $eventPlayerUuid->trimmed() !== $elevationPlayerUuid->trimmed()
+                ) {
+                    $errors["events.{$index}.elevation_id"][] = 'The elevation must belong to the supplied player UUID.';
+                }
+            }
+
+            if ($errors !== []) {
+                return [
+                    'accepted' => 0,
+                    'duplicated' => 0,
+                    'rejected' => count($events),
+                    'errors' => $errors,
+                ];
+            }
+
+            $rows = array_map(fn (CommandExecutionEventData $event): array => [
+                'id' => $event->id,
+                'player_uuid' => $event->playerUuid !== null
+                    ? (new MinecraftUUID($event->playerUuid))->trimmed()
+                    : null,
+                'elevation_id' => $event->elevationId,
+                'actor_type' => $event->actorType->value,
+                'command_root' => $event->commandRoot,
+                'command_input' => $event->commandInput,
+                'was_op' => $event->wasOp,
+                'outcome' => $event->outcome?->value,
+                'created_at' => $event->createdAt->utc()->toDateTimeString(),
+            ], $events);
+
+            $accepted = CommandExecution::query()->insertOrIgnore($rows);
+
+            return [
+                'accepted' => $accepted,
+                'duplicated' => count($events) - $accepted,
+                'rejected' => 0,
+                'errors' => [],
+            ];
+        });
+    }
+}

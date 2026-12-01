@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphOne;
 use OwenIt\Auditing\Auditable;
 use OwenIt\Auditing\Contracts\Auditable as AuditableContract;
 
@@ -43,6 +45,18 @@ final class PlayerOpElevation extends Model implements AuditableContract, Linkab
             related: MinecraftPlayer::class,
             foreignKey: 'player_id',
         );
+    }
+
+    public function commandExecutions(): HasMany
+    {
+        return $this->hasMany(CommandExecution::class, 'elevation_id');
+    }
+
+    public function creationAudit(): MorphOne
+    {
+        return $this->morphOne(Audit::class, 'auditable')
+            ->where('event', 'created')
+            ->latestOfMany();
     }
 
     public function getActivitySubjectLink(): ?string

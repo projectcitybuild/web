@@ -268,6 +268,10 @@ Route::name('auditing.')
         Route::get('op-elevations', [PlayerOpElevationController::class, 'index'])
             ->name('op-elevations.index');
 
+        Route::get('op-elevations/{elevation}', [PlayerOpElevationController::class, 'show'])
+            ->whereNumber('elevation')
+            ->name('op-elevations.show');
+
         Route::get('background-jobs', [BackgroundJobController::class, 'index'])
             ->name('background-jobs.index');
 

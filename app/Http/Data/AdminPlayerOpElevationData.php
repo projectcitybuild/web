@@ -14,6 +14,8 @@ class AdminPlayerOpElevationData extends Data
         public string $startedAt,
         public string $endedAt,
         public bool $isActive,
+        public ?string $grantor,
+        public string $showUrl,
     ) {}
 
     public static function fromModel(PlayerOpElevation $elevation): self
@@ -25,6 +27,8 @@ class AdminPlayerOpElevationData extends Data
             startedAt: $elevation->started_at->toIso8601String(),
             endedAt: $elevation->ended_at->toIso8601String(),
             isActive: $elevation->ended_at->isFuture(),
+            grantor: $elevation->creationAudit?->user?->username,
+            showUrl: route('auditing.op-elevations.show', $elevation),
         );
     }
 }

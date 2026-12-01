@@ -26,6 +26,21 @@ export const BanAppealStatus = {
     "denied": "denied",
 } as const
 
+export const CommandActorType = {
+    "player": "player",
+    "console": "console",
+    "commandBlock": "command_block",
+    "rcon": "rcon",
+    "unknown": "unknown",
+} as const
+
+export const CommandExecutionOutcome = {
+    "success": "success",
+    "failure": "failure",
+    "denied": "denied",
+    "error": "error",
+} as const
+
 export const EnvironmentLevel = {
     "production": "production",
     "staging": "staging",
@@ -53,13 +68,6 @@ export const MinecraftOpAuditStoreRequestActor = {
     "unknown": "unknown",
 } as const
 
-export const MinecraftPlayerWorldTimeStoreRequestIncrementsItemGame_mode = {
-    "survival": "survival",
-    "creative": "creative",
-    "adventure": "adventure",
-    "spectator": "spectator",
-} as const
-
 export const MoveMode = {
     "walk": "walk",
     "fly": "fly",
@@ -80,6 +88,13 @@ export const PlayerReportStatus = {
 export const PlayerReportVisibility = {
     "standard": "standard",
     "administrators": "administrators",
+} as const
+
+export const StoreMinecraftPlayerWorldTimesRequestIncrementsItemGame_mode = {
+    "survival": "survival",
+    "creative": "creative",
+    "adventure": "adventure",
+    "spectator": "spectator",
 } as const
 
 export const TeleportMode = {

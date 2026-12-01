@@ -48,6 +48,14 @@ declare namespace App {
                 export type BuilderRank = 0 | 1 | 2 | 3;
             }
         }
+        export namespace Commands {
+            export namespace Enums {
+                export type CommandActorType =
+                    "player" | "console" | "command_block" | "rcon" | "unknown";
+                export type CommandExecutionOutcome =
+                    "success" | "failure" | "denied" | "error";
+            }
+        }
         export namespace Permissions {
             export type WebManagePermission =
                 | "web.manage.roles.view"
@@ -243,6 +251,15 @@ declare namespace App {
                 updated_at: string | null;
                 account?: App.Http.Data.AdminAccountData | null;
             };
+            export type AdminCommandExecutionData = {
+                id: string;
+                commandRoot: string;
+                commandInput: string | null;
+                actorType: string;
+                wasOp: boolean;
+                outcome: string | null;
+                createdAt: string;
+            };
             export type AdminDiscordAccountData = {
                 provider_user_id: string;
                 username: string | null;
@@ -330,6 +347,8 @@ declare namespace App {
                 startedAt: string;
                 endedAt: string;
                 isActive: boolean;
+                grantor: string | null;
+                showUrl: string;
             };
             export type AdminPlayerReportData = {
                 id: number;
@@ -457,6 +476,34 @@ declare namespace App {
                 created_at: string;
                 updated_at: string;
             };
+            export type MinecraftConnectionAuthData = {
+                bans: App.Http.Data.MinecraftConnectionBansData | null;
+                player: App.Http.Data.MinecraftConnectionPlayerData | null;
+            };
+            export type MinecraftConnectionBadgeData = {
+                display_name: string;
+                unicode_icon: string;
+            };
+            export type MinecraftConnectionBansData = {
+                uuid: App.Http.Data.MinecraftPlayerBanData | null;
+                ip: undefined | null;
+            };
+            export type MinecraftConnectionPlayerData = {
+                roles: App.Http.Data.MinecraftConnectionRoleData[];
+                badges: App.Http.Data.MinecraftConnectionBadgeData[];
+                account: undefined | null;
+                player: undefined;
+                elevation: undefined | null;
+            };
+            export type MinecraftConnectionRoleData = {
+                id: number;
+                name: string;
+                minecraft_name: string | null;
+                minecraft_hover_text: string | null;
+                minecraft_display_name: string | null;
+                role_type: string | null;
+                display_priority: number | null;
+            };
             export type MinecraftHomeData = {
                 id: number;
                 player_id: number;
@@ -470,6 +517,20 @@ declare namespace App {
                 created_at: string | null;
                 updated_at: string | null;
                 player?: App.Http.Data.MinecraftPlayerData | null;
+            };
+            export type MinecraftPlayerBanData = {
+                id: number;
+                banned_player_id: number;
+                banned_alias_at_time: string;
+                banner_player_id: number | null;
+                reason: string | null;
+                additional_info: string | null;
+                expires_at: string | null;
+                created_at: string | null;
+                updated_at: string | null;
+                unbanned_at: string | null;
+                unbanner_player_id: number | null;
+                unban_type: string | null;
             };
             export type MinecraftPlayerData = {
                 id: number;
@@ -518,6 +579,15 @@ declare namespace App {
                 seconds: number;
                 starts_at: string;
                 ends_at: string;
+            };
+            export type MinecraftPlayerStatsData = {
+                afk_time?: number;
+                blocks_placed?: number;
+                blocks_destroyed?: number;
+                blocks_travelled?: number;
+                deaths?: number;
+                mob_kills?: number;
+                player_kills?: number;
             };
             export type MinecraftWarpData = {
                 id: number;

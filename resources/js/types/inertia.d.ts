@@ -374,6 +374,18 @@ declare global {
                 links: Array<{ url: string | null; label: string; active: boolean }>
             }
         }
+        'audit/OpElevations/OpElevationShow': {
+            elevation: App.Http.Data.AdminPlayerOpElevationData
+            commands: {
+                data: App.Http.Data.AdminCommandExecutionData[]
+                current_page: number
+                total: number
+                from: number | null
+                to: number | null
+                last_page: number
+                links: Array<{ url: string | null; label: string; active: boolean }>
+            }
+        }
         'audit/Activity/AuditList': {
             sort: string | null
             direction: 'asc' | 'desc' | null
