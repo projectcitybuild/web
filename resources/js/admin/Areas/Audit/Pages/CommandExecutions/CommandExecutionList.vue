@@ -30,6 +30,7 @@ const fields = [
     { key: 'commandRoot', label: 'Command' },
     { key: 'commandInput', label: 'Input' },
     { key: 'coordinates', label: 'Coordinates', sortable: false },
+    { key: 'worldUuid', label: 'World UUID', sortable: false },
     { key: 'actorType', label: 'Actor' },
     { key: 'wasOp', label: 'OP' },
     { key: 'outcome', label: 'Outcome' },
@@ -184,11 +185,16 @@ function readableValue(value: string): string {
                 <template #coordinates="{ item }">
                     <div v-if="item.x !== null && item.y !== null && item.z !== null" class="flex flex-col gap-1">
                         <code class="text-xs text-muted">{{ item.x }}, {{ item.y }}, {{ item.z }}</code>
-                        <span v-if="item.worldUuid !== null" class="text-xs text-subtle">{{ item.worldUuid }}</span>
                         <span v-if="item.pitch !== null && item.yaw !== null" class="text-xs text-subtle">
                             Pitch {{ item.pitch }}, yaw {{ item.yaw }}
                         </span>
                     </div>
+                    <span v-else class="text-muted">—</span>
+                </template>
+                <template #worldUuid="{ item }">
+                    <code v-if="item.worldUuid" class="break-all whitespace-normal text-xs text-muted">
+                        {{ item.worldUuid }}
+                    </code>
                     <span v-else class="text-muted">—</span>
                 </template>
                 <template #actorType="{ item }">

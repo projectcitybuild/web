@@ -5,6 +5,7 @@ namespace App\Domains\Commands\Services;
 use App\Core\Domains\MinecraftUUID\Data\MinecraftUUID;
 use App\Domains\Commands\Data\CommandExecutionEventData;
 use App\Models\CommandExecution;
+use App\Models\MinecraftPlayer;
 use App\Models\PlayerOpElevation;
 use Illuminate\Support\Facades\DB;
 
@@ -64,25 +65,39 @@ class CommandExecutionIngestionService
                 ];
             }
 
-            $rows = array_map(fn (CommandExecutionEventData $event): array => [
-                'id' => $event->id,
-                'player_uuid' => $event->playerUuid !== null
+            $playerUuids = collect($events)
+                ->pluck('playerUuid')
+                ->filter()
+                ->map(fn (string $uuid): string => (new MinecraftUUID($uuid))->trimmed())
+                ->unique()
+                ->values();
+            $playerIdsByUuid = MinecraftPlayer::query()
+                ->whereIn('uuid', $playerUuids)
+                ->pluck('id', 'uuid');
+
+            $rows = array_map(function (CommandExecutionEventData $event) use ($playerIdsByUuid): array {
+                $playerUuid = $event->playerUuid !== null
                     ? (new MinecraftUUID($event->playerUuid))->trimmed()
-                    : null,
-                'elevation_id' => $event->elevationId,
-                'world_uuid' => $event->worldUuid,
-                'actor_type' => $event->actorType->value,
-                'command_root' => $event->commandRoot,
-                'command_input' => $event->commandInput,
-                'x' => $event->x,
-                'y' => $event->y,
-                'z' => $event->z,
-                'pitch' => $event->pitch,
-                'yaw' => $event->yaw,
-                'was_op' => $event->wasOp,
-                'outcome' => $event->outcome?->value,
-                'created_at' => $event->createdAt->utc()->toDateTimeString(),
-            ], $events);
+                    : null;
+
+                return [
+                    'id' => $event->id,
+                    'player_id' => $playerUuid !== null ? $playerIdsByUuid->get($playerUuid) : null,
+                    'elevation_id' => $event->elevationId,
+                    'world_uuid' => $event->worldUuid,
+                    'actor_type' => $event->actorType->value,
+                    'command_root' => $event->commandRoot,
+                    'command_input' => $event->commandInput,
+                    'x' => $event->x,
+                    'y' => $event->y,
+                    'z' => $event->z,
+                    'pitch' => $event->pitch,
+                    'yaw' => $event->yaw,
+                    'was_op' => $event->wasOp,
+                    'outcome' => $event->outcome?->value,
+                    'created_at' => $event->createdAt->utc()->toDateTimeString(),
+                ];
+            }, $events);
 
             $accepted = CommandExecution::query()->insertOrIgnore($rows);
 

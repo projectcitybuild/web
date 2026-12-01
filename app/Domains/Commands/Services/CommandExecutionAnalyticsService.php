@@ -21,7 +21,7 @@ class CommandExecutionAnalyticsService
     public function distinctPlayersByCommand(): Collection
     {
         return CommandExecution::query()
-            ->selectRaw('command_root, COUNT(DISTINCT player_uuid) AS distinct_player_count')
+            ->selectRaw('command_root, COUNT(DISTINCT player_id) AS distinct_player_count')
             ->groupBy('command_root')
             ->orderBy('command_root')
             ->toBase()

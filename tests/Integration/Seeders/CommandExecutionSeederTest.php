@@ -26,7 +26,7 @@ it('seeds a varied paginated history once for the latest active elevation', func
     $this->assertDatabaseCount(CommandExecution::class, 55);
     $this->assertDatabaseHas(CommandExecution::class, [
         'elevation_id' => $latestElevation->id,
-        'player_uuid' => $player->uuid,
+        'player_id' => $player->id,
         'command_root' => 'clear',
         'command_input' => null,
         'actor_type' => 'command_block',

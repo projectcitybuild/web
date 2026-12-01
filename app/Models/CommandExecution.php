@@ -18,7 +18,7 @@ final class CommandExecution extends Model
     protected $table = 'command_executions';
     protected $fillable = [
         'id',
-        'player_uuid',
+        'player_id',
         'elevation_id',
         'world_uuid',
         'actor_type',
@@ -53,7 +53,10 @@ final class CommandExecution extends Model
 
     public function player(): BelongsTo
     {
-        return $this->belongsTo(MinecraftPlayer::class, 'player_uuid', 'uuid');
+        return $this->belongsTo(
+            related: MinecraftPlayer::class,
+            foreignKey: 'player_id',
+        );
     }
 
     public function scopeDuringElevation(Builder $query): Builder

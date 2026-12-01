@@ -51,7 +51,6 @@ final class CommandExecutionController extends WebController
                 fn ($query) => $query
                     ->where('command_root', 'like', '%'.$search.'%')
                     ->orWhere('command_input', 'like', '%'.$search.'%')
-                    ->orWhere('player_uuid', 'like', '%'.$search.'%')
                     ->orWhereHas('player', fn ($query) => $query->where('alias', 'like', '%'.$search.'%'))
             ))
             ->when($filters['actor_type'] ?? null, fn ($query, string $actorType) => $query->where('actor_type', $actorType))
@@ -63,7 +62,7 @@ final class CommandExecutionController extends WebController
             ->withQueryString()
             ->through(fn (CommandExecution $execution): array => [
                 ...AdminCommandExecutionData::fromModel($execution)->toArray(),
-                'player' => $execution->player?->alias ?? $execution->player_uuid,
+                'player' => $execution->player?->alias,
             ]);
 
         return $this->inertiaRender('CommandExecutions/CommandExecutionList', [

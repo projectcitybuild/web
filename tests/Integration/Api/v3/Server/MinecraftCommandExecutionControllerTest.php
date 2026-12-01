@@ -50,7 +50,7 @@ it('stores valid events in batches without changing OP security auditing', funct
     $this->assertDatabaseHas(CommandExecution::class, [
         'elevation_id' => $elevation->id,
         'world_uuid' => '123e4567-e89b-12d3-a456-426614174000',
-        'player_uuid' => $player->uuid,
+        'player_id' => $player->id,
         'was_op' => true,
         'outcome' => 'unknown',
         'x' => 123.5,
@@ -59,6 +59,7 @@ it('stores valid events in batches without changing OP security auditing', funct
         'pitch' => 30.0,
         'yaw' => 180.0,
     ]);
+    expect(CommandExecution::query()->where('elevation_id', $elevation->id)->firstOrFail()->player->is($player))->toBeTrue();
     $this->assertDatabaseCount(CommandAudit::class, 0);
     Notification::assertNothingSent();
 });
@@ -140,7 +141,7 @@ it('stores an event with no PIM elevation association', function () {
 
     $this->assertDatabaseHas(CommandExecution::class, [
         'id' => $eventId,
-        'player_uuid' => null,
+        'player_id' => null,
         'elevation_id' => null,
     ]);
 });

@@ -14,14 +14,14 @@ it('aggregates command usage and distinct player counts in the database', functi
     $elevation = PlayerOpElevation::factory()->for($player, 'player')->create();
     $createExecution = function (
         string $commandRoot,
-        ?string $playerUuid,
+        ?int $playerId,
         bool $wasOp,
         ?int $elevationId,
         string $createdAt,
     ): void {
         CommandExecution::create([
             'id' => Str::uuid()->toString(),
-            'player_uuid' => $playerUuid,
+            'player_id' => $playerId,
             'elevation_id' => $elevationId,
             'actor_type' => 'player',
             'command_root' => $commandRoot,
@@ -32,11 +32,11 @@ it('aggregates command usage and distinct player counts in the database', functi
         ]);
     };
 
-    $createExecution('give', $player->uuid, true, $elevation->id, '2026-07-14 10:00:00');
-    $createExecution('give', $player->uuid, true, $elevation->id, '2026-07-14 11:00:00');
-    $createExecution('give', $otherPlayer->uuid, false, null, '2026-07-14 12:00:00');
+    $createExecution('give', $player->id, true, $elevation->id, '2026-07-14 10:00:00');
+    $createExecution('give', $player->id, true, $elevation->id, '2026-07-14 11:00:00');
+    $createExecution('give', $otherPlayer->id, false, null, '2026-07-14 12:00:00');
     $createExecution('say', null, true, null, '2026-07-15 09:00:00');
-    $createExecution('op', $player->uuid, false, null, '2026-07-15 09:30:00');
+    $createExecution('op', $player->id, false, null, '2026-07-15 09:30:00');
 
     $analytics = app(CommandExecutionAnalyticsService::class);
     $totals = $analytics->totalExecutionsByCommand()->keyBy('command_root');

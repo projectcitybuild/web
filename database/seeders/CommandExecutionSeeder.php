@@ -93,7 +93,7 @@ class CommandExecutionSeeder extends Seeder
 
             $executions[] = [
                 'id' => (string) Str::uuid(),
-                'player_uuid' => $elevation->player->uuid,
+                'player_id' => $elevation->player_id,
                 'elevation_id' => $elevation->id,
                 ...$example,
                 'created_at' => $startedAt->copy()->addSeconds($index)->toDateTimeString(),

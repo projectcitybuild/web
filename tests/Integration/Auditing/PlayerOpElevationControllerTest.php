@@ -36,7 +36,7 @@ it('renders grantor details and a paginated command history', function () {
     for ($index = 0; $index < 55; $index++) {
         $commands[] = [
             'id' => Str::uuid()->toString(),
-            'player_uuid' => $player->uuid,
+            'player_id' => $player->id,
             'elevation_id' => $elevation->id,
             'actor_type' => 'player',
             'command_root' => 'say',

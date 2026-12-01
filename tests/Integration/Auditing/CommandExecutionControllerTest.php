@@ -19,17 +19,23 @@ it('filters and sorts command usage for administrators', function () {
     CommandExecution::query()->insert([
         [
             'id' => Str::uuid()->toString(),
-            'player_uuid' => $alphaPlayer->uuid,
+            'player_id' => $alphaPlayer->id,
             'actor_type' => 'player',
             'command_root' => 'zebra',
             'command_input' => 'warp home',
+            'world_uuid' => null,
+            'x' => null,
+            'y' => null,
+            'z' => null,
+            'pitch' => null,
+            'yaw' => null,
             'was_op' => true,
             'outcome' => 'success',
             'created_at' => now()->subMinute()->toDateTimeString(),
         ],
         [
             'id' => Str::uuid()->toString(),
-            'player_uuid' => $alphaPlayer->uuid,
+            'player_id' => $alphaPlayer->id,
             'actor_type' => 'player',
             'command_root' => 'alpha',
             'command_input' => 'world spawn',
@@ -45,20 +51,32 @@ it('filters and sorts command usage for administrators', function () {
         ],
         [
             'id' => Str::uuid()->toString(),
-            'player_uuid' => $zuluPlayer->uuid,
+            'player_id' => $zuluPlayer->id,
             'actor_type' => 'player',
             'command_root' => 'beta',
             'command_input' => 'warp secret',
+            'world_uuid' => null,
+            'x' => null,
+            'y' => null,
+            'z' => null,
+            'pitch' => null,
+            'yaw' => null,
             'was_op' => true,
             'outcome' => 'success',
             'created_at' => now()->subMinutes(3)->toDateTimeString(),
         ],
         [
             'id' => Str::uuid()->toString(),
-            'player_uuid' => null,
+            'player_id' => null,
             'actor_type' => 'console',
             'command_root' => 'gamma',
             'command_input' => 'say hello',
+            'world_uuid' => null,
+            'x' => null,
+            'y' => null,
+            'z' => null,
+            'pitch' => null,
+            'yaw' => null,
             'was_op' => false,
             'outcome' => 'failure',
             'created_at' => now()->subMinutes(4)->toDateTimeString(),
@@ -84,10 +102,10 @@ it('filters and sorts command usage for administrators', function () {
             ->where('executions.data.0.commandRoot', 'alpha')
             ->where('executions.data.0.worldUuid', '123e4567-e89b-12d3-a456-426614174000')
             ->where('executions.data.0.x', 12.5)
-            ->where('executions.data.0.y', 64.0)
+            ->where('executions.data.0.y', 64)
             ->where('executions.data.0.z', -8.25)
-            ->where('executions.data.0.pitch', 30.0)
-            ->where('executions.data.0.yaw', 180.0)
+            ->where('executions.data.0.pitch', 30)
+            ->where('executions.data.0.yaw', 180)
             ->where('executions.data.0.player', 'Alpha Player')
             ->where('executions.data.1.commandRoot', 'zebra')
             ->where('executions.data.1.wasOp', true)
@@ -101,7 +119,7 @@ it('filters command usage by command text', function () {
     CommandExecution::query()->insert([
         [
             'id' => Str::uuid()->toString(),
-            'player_uuid' => $player->uuid,
+            'player_id' => $player->id,
             'actor_type' => 'player',
             'command_root' => 'warp',
             'command_input' => 'warp home',
@@ -111,7 +129,7 @@ it('filters command usage by command text', function () {
         ],
         [
             'id' => Str::uuid()->toString(),
-            'player_uuid' => $player->uuid,
+            'player_id' => $player->id,
             'actor_type' => 'player',
             'command_root' => 'say',
             'command_input' => 'say hello',
