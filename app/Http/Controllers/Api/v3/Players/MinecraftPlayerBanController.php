@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\v3\Players;
 
 use App\Core\Domains\MinecraftUUID\Data\MinecraftUUID;
 use App\Domains\Bans\Services\PlayerBanService;
+use App\Http\Data\MinecraftPlayerBanData;
 use App\Models\GamePlayerBan;
 use Illuminate\Http\Request;
 
@@ -14,7 +15,7 @@ class MinecraftPlayerBanController
     ) {}
 
     /**
-     * @response list<GamePlayerBan>
+     * @response list<MinecraftPlayerBanData>
      */
     public function index(Request $request, MinecraftUUID $uuid)
     {
@@ -25,6 +26,6 @@ class MinecraftPlayerBanController
         return $this->playerBanService->allForUuid(
             playerUuid: $uuid,
             onlyActive: $validated->get('only_active', false),
-        );
+        )->map(fn (GamePlayerBan $ban) => MinecraftPlayerBanData::fromModel($ban)->toArray());
     }
 }

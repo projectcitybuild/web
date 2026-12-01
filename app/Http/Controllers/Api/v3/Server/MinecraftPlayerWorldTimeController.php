@@ -3,25 +3,17 @@
 namespace App\Http\Controllers\Api\v3\Server;
 
 use App\Core\Domains\MinecraftUUID\Data\MinecraftUUID;
-use App\Core\Domains\MinecraftUUID\Rules\MinecraftUUIDRule;
+use App\Http\Requests\Api\v3\Server\StoreMinecraftPlayerWorldTimesRequest;
 use App\Models\MinecraftPlayer;
 use App\Models\MinecraftPlayerWorldTime;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class MinecraftPlayerWorldTimeController
 {
-    public function store(Request $request)
+    public function store(StoreMinecraftPlayerWorldTimesRequest $request)
     {
-        $validated = $request->validate([
-            'increments' => ['required', 'array', 'min:1', 'max:100'],
-            'increments.*' => ['required', 'array:player_uuid,world_uuid,game_mode,duration_seconds'],
-            'increments.*.player_uuid' => ['required', new MinecraftUUIDRule],
-            'increments.*.world_uuid' => ['required', 'uuid'],
-            'increments.*.game_mode' => ['required', 'in:survival,creative,adventure,spectator'],
-            'increments.*.duration_seconds' => ['required', 'integer', 'min:1', 'max:2592000'],
-        ]);
+        $validated = $request->validated();
 
         $playerUuids = collect($validated['increments'])
             ->map(fn (array $increment) => (new MinecraftUUID($increment['player_uuid']))->trimmed())

@@ -9,9 +9,12 @@ use App\Domains\Bans\Services\IPBanService;
 use App\Domains\Bans\Services\PlayerBanService;
 use App\Domains\Roles\Services\PlayerRolesAggregator;
 use App\Http\Controllers\ApiController;
+use App\Http\Data\MinecraftConnectionAuthData;
+use App\Http\Data\MinecraftPlayerBanData;
 use App\Models\MinecraftPlayer;
 use App\Models\MinecraftPlayerIp;
 use App\Models\PlayerOpElevation;
+use Dedoc\Scramble\Attributes\Response as OpenApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -25,6 +28,7 @@ final class MinecraftConnectionAuthController extends ApiController
         private readonly GetBadges $getBadges,
     ) {}
 
+    #[OpenApiResponse(status: 200, type: MinecraftConnectionAuthData::class)]
     public function __invoke(Request $request): JsonResponse
     {
         $validated = collect($request->validate([
@@ -86,7 +90,9 @@ final class MinecraftConnectionAuthController extends ApiController
             return null;
         }
         return [
-            'uuid' => $uuidBan,
+            'uuid' => $uuidBan === null
+                ? null
+                : MinecraftPlayerBanData::fromModel($uuidBan)->toArray(),
             'ip' => $ipBan,
         ];
     }

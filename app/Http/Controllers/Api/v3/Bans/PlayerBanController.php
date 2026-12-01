@@ -9,6 +9,7 @@ use App\Domains\Bans\Data\UnbanType;
 use App\Domains\Bans\Data\UpdatePlayerBan;
 use App\Domains\Bans\Services\PlayerBanService;
 use App\Http\Controllers\ApiController;
+use App\Http\Data\MinecraftPlayerBanData;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
@@ -36,7 +37,7 @@ final class PlayerBanController extends ApiController
             'unban_type' => ['nullable', Rule::in(UnbanType::values())],
         ]));
 
-        return $this->playerBanService->store(
+        return MinecraftPlayerBanData::fromModel($this->playerBanService->store(
             new CreatePlayerBan(
                 bannedUuid: new MinecraftUUID($validated->get('banned_uuid')),
                 bannedAlias: $validated->get('banned_alias'),
@@ -50,7 +51,7 @@ final class PlayerBanController extends ApiController
                 unbannerUuid: optional($validated->get('unbanner_uuid'), fn ($it) => new MinecraftUUID($it)),
                 unbannerAlias: $validated->get('unbanner_alias'),
             ),
-        );
+        ))->toArray();
     }
 
     public function update(Request $request, int $banId)
@@ -70,7 +71,7 @@ final class PlayerBanController extends ApiController
             'unban_type' => ['nullable', Rule::in(UnbanType::values())],
         ]));
 
-        return $this->playerBanService->update(
+        return MinecraftPlayerBanData::fromModel($this->playerBanService->update(
             new UpdatePlayerBan(
                 id: $banId,
                 bannedUuid: new MinecraftUUID($validated->get('banned_uuid')),
@@ -86,7 +87,7 @@ final class PlayerBanController extends ApiController
                 unbannerAlias: $validated->get('unbanner_alias'),
                 unbanType: optional($validated->get('unban_type'), fn ($it) => UnbanType::from($it)),
             ),
-        );
+        ))->toArray();
     }
 
     public function delete(Request $request, int $banId)

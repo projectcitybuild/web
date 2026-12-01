@@ -14,14 +14,24 @@ final class DocsServiceProvider extends ServiceProvider
         Scramble::registerExtension(OpenApiErrorResponseExtension::class);
         Scramble::registerExtension(LaravelDataToSchemaExtension::class);
 
+        Scramble::configure()->withOperationTransformers([
+            OpenApiErrorResponseExtension::class,
+        ]);
+
         Scramble::registerApi('v2', ['info' => ['version' => '2.0']])
             ->routes(function (Route $route) {
                 return Str::startsWith($route->uri, 'api/v2');
             });
+        Scramble::configure('v2')->withOperationTransformers([
+            OpenApiErrorResponseExtension::class,
+        ]);
 
         Scramble::registerApi('v3', ['info' => ['version' => '3.0']])
             ->routes(function (Route $route) {
                 return Str::startsWith($route->uri, 'v3');
             });
+        Scramble::configure('v3')->withOperationTransformers([
+            OpenApiErrorResponseExtension::class,
+        ]);
     }
 }
