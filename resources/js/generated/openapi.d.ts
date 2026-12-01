@@ -1348,6 +1348,12 @@ export interface operations {
                         actor_type: components["schemas"]["CommandActorType"];
                         command_root: string;
                         command_input?: string | null;
+                        world_uuid?: string | null;
+                        x?: number | null;
+                        y?: number | null;
+                        z?: number | null;
+                        pitch?: number | null;
+                        yaw?: number | null;
                         was_op: boolean;
                         outcome?: components["schemas"]["CommandExecutionOutcome"] | null;
                         /** Format: date-time */

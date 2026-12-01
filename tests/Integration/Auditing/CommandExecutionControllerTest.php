@@ -33,6 +33,12 @@ it('filters and sorts command usage for administrators', function () {
             'actor_type' => 'player',
             'command_root' => 'alpha',
             'command_input' => 'world spawn',
+            'world_uuid' => '123e4567-e89b-12d3-a456-426614174000',
+            'x' => 12.5,
+            'y' => 64,
+            'z' => -8.25,
+            'pitch' => 30,
+            'yaw' => 180,
             'was_op' => false,
             'outcome' => 'success',
             'created_at' => now()->subMinutes(2)->toDateTimeString(),
@@ -76,6 +82,12 @@ it('filters and sorts command usage for administrators', function () {
             ->where('direction', 'asc')
             ->has('executions.data', 2)
             ->where('executions.data.0.commandRoot', 'alpha')
+            ->where('executions.data.0.worldUuid', '123e4567-e89b-12d3-a456-426614174000')
+            ->where('executions.data.0.x', 12.5)
+            ->where('executions.data.0.y', 64.0)
+            ->where('executions.data.0.z', -8.25)
+            ->where('executions.data.0.pitch', 30.0)
+            ->where('executions.data.0.yaw', 180.0)
             ->where('executions.data.0.player', 'Alpha Player')
             ->where('executions.data.1.commandRoot', 'zebra')
             ->where('executions.data.1.wasOp', true)

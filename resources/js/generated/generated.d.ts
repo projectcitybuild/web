@@ -255,6 +255,12 @@ declare namespace App {
                 id: string;
                 commandRoot: string;
                 commandInput: string | null;
+                worldUuid: string | null;
+                x: number | null;
+                y: number | null;
+                z: number | null;
+                pitch: number | null;
+                yaw: number | null;
                 actorType: string;
                 wasOp: boolean;
                 outcome: string | null;

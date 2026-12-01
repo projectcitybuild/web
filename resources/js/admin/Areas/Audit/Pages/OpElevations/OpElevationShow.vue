@@ -142,6 +142,21 @@ function outcomeVariant(outcome: string | null): 'success' | 'danger' | 'warning
                                     </Badge>
                                 </dd>
                             </div>
+                            <div
+                                v-if="item.worldUuid !== null || (item.x !== null && item.y !== null && item.z !== null)"
+                                class="flex gap-1.5"
+                            >
+                                <dt class="text-muted">Location:</dt>
+                                <dd class="font-mono text-foreground">
+                                    <span v-if="item.worldUuid !== null">{{ item.worldUuid }}: </span>
+                                    <span v-if="item.x !== null && item.y !== null && item.z !== null">
+                                        {{ item.x }}, {{ item.y }}, {{ item.z }}
+                                    </span>
+                                    <span v-if="item.pitch !== null && item.yaw !== null">
+                                        (pitch {{ item.pitch }}, yaw {{ item.yaw }})
+                                    </span>
+                                </dd>
+                            </div>
                         </dl>
                     </article>
                 </li>

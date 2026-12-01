@@ -29,8 +29,14 @@ it('stores valid events in batches without changing OP security auditing', funct
                 $makeEvent([
                     'player_uuid' => $player->uuid,
                     'elevation_id' => $elevation->id,
+                    'world_uuid' => '123e4567-e89b-12d3-a456-426614174000',
                     'was_op' => true,
                     'outcome' => 'unknown',
+                    'x' => 123.5,
+                    'y' => 64,
+                    'z' => -45.25,
+                    'pitch' => 30,
+                    'yaw' => 180,
                 ]),
                 $makeEvent(),
             ],
@@ -43,9 +49,15 @@ it('stores valid events in batches without changing OP security auditing', funct
     $this->assertDatabaseCount(CommandExecution::class, 2);
     $this->assertDatabaseHas(CommandExecution::class, [
         'elevation_id' => $elevation->id,
+        'world_uuid' => '123e4567-e89b-12d3-a456-426614174000',
         'player_uuid' => $player->uuid,
         'was_op' => true,
         'outcome' => 'unknown',
+        'x' => 123.5,
+        'y' => 64.0,
+        'z' => -45.25,
+        'pitch' => 30.0,
+        'yaw' => 180.0,
     ]);
     $this->assertDatabaseCount(CommandAudit::class, 0);
     Notification::assertNothingSent();
@@ -80,6 +92,9 @@ it('rejects malformed events in the entire batch', function () {
                     'was_op' => 'perhaps',
                     'outcome' => 'ignored',
                     'created_at' => 'not-a-date',
+                    'world_uuid' => 'not-a-uuid',
+                    'x' => 'not-a-coordinate',
+                    'pitch' => 'not-an-angle',
                 ],
             ],
         ])
@@ -95,6 +110,9 @@ it('rejects malformed events in the entire batch', function () {
             'events.1.was_op',
             'events.1.outcome',
             'events.1.created_at',
+            'events.1.world_uuid',
+            'events.1.x',
+            'events.1.pitch',
         ]);
 
     $this->assertDatabaseCount(CommandExecution::class, 0);
