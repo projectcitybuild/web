@@ -756,7 +756,14 @@
                                                     "type": "boolean"
                                                 },
                                                 "outcome": {
-                                                    "$ref": "#/components/schemas/CommandExecutionOutcome"
+                                                    "anyOf": [
+                                                        {
+                                                            "$ref": "#/components/schemas/CommandExecutionOutcome"
+                                                        },
+                                                        {
+                                                            "type": "null"
+                                                        }
+                                                    ]
                                                 },
                                                 "created_at": {
                                                     "type": "string",

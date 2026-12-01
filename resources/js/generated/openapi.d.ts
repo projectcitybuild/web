@@ -707,7 +707,7 @@ export interface components {
          * CommandExecutionOutcome
          * @enum {string}
          */
-        CommandExecutionOutcome: "success" | "failure" | "denied" | "error";
+        CommandExecutionOutcome: "success" | "failure" | "unknown";
         /** GameIPBan */
         GameIPBan: {
             id: number;
@@ -1345,17 +1345,18 @@ export interface operations {
                         id: string;
                         player_uuid?: string | null;
                         elevation_id?: number | null;
+                        /** Format: uuid */
+                        world_uuid?: string | null;
                         actor_type: components["schemas"]["CommandActorType"];
                         command_root: string;
                         command_input?: string | null;
-                        world_uuid?: string | null;
                         x?: number | null;
                         y?: number | null;
                         z?: number | null;
                         pitch?: number | null;
                         yaw?: number | null;
                         was_op: boolean;
-                        outcome?: components["schemas"]["CommandExecutionOutcome"] | null;
+                        outcome: components["schemas"]["CommandExecutionOutcome"] | null;
                         /** Format: date-time */
                         created_at: string;
                     }[];

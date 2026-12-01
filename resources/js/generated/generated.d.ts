@@ -49,11 +49,11 @@ declare namespace App {
             }
         }
         export namespace Commands {
-            export namespace Enums {
+            export namespace Data {
                 export type CommandActorType =
                     "player" | "console" | "command_block" | "rcon" | "unknown";
                 export type CommandExecutionOutcome =
-                    "success" | "failure" | "denied" | "error";
+                    "success" | "failure" | "unknown";
             }
         }
         export namespace Permissions {

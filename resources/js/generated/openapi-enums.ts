@@ -37,8 +37,7 @@ export const CommandActorType = {
 export const CommandExecutionOutcome = {
     "success": "success",
     "failure": "failure",
-    "denied": "denied",
-    "error": "error",
+    "unknown": "unknown",
 } as const
 
 export const EnvironmentLevel = {
