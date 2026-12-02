@@ -2,9 +2,11 @@
 
 namespace Tests\Integration\Api\v2\Bans\StorePlayerBanTest;
 
+use App\Domains\MinecraftEventBus\Events\MinecraftUuidBanned;
 use App\Models\GamePlayerBan;
 use App\Models\MinecraftPlayer;
 use App\Models\ServerToken;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Str;
 use Tests\Support\ApiBanRequests;
@@ -13,6 +15,28 @@ uses(ApiBanRequests::class);
 
 beforeEach(function () {
     Event::fake();
+});
+
+it('dispatches ban notifications only after the transaction commits', function () {
+    $ban = GamePlayerBan::factory()->make();
+
+    DB::beginTransaction();
+    MinecraftUuidBanned::dispatch($ban);
+    Event::assertNotDispatched(MinecraftUuidBanned::class);
+    DB::commit();
+
+    Event::assertDispatched(MinecraftUuidBanned::class);
+});
+
+it('does not dispatch ban notifications when the transaction rolls back', function () {
+    $ban = GamePlayerBan::factory()->make();
+
+    DB::beginTransaction();
+    MinecraftUuidBanned::dispatch($ban);
+    Event::assertNotDispatched(MinecraftUuidBanned::class);
+    DB::rollBack();
+
+    Event::assertNotDispatched(MinecraftUuidBanned::class);
 });
 
 describe('validation', function () {

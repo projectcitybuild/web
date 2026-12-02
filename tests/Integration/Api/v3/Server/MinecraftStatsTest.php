@@ -12,7 +12,6 @@ use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
-use Symfony\Component\HttpKernel\Exception\HttpException;
 
 describe('endpoint', function () {
     beforeEach(function () {
@@ -124,7 +123,7 @@ describe('endpoint', function () {
         expect($job->increments[$uuid->trimmed()])->toEqual($increment);
     });
 
-    it('applies an event increment only once when queued jobs are retried', function () {
+    it('reserves an event before dispatch and applies it only once when retried', function () {
         $uuid = MinecraftUUID::random();
         $eventId = (string) Str::uuid();
         $serverToken = ServerToken::factory()->create();
@@ -136,13 +135,23 @@ describe('endpoint', function () {
         ];
 
         $this->withServerToken($serverToken)->postJson('http://api.localhost/v3/server/stats', $envelope)->assertOk();
-        $this->withServerToken($serverToken)->postJson('http://api.localhost/v3/server/stats', $envelope)->assertOk();
+        $this->withServerToken($serverToken)
+            ->postJson('http://api.localhost/v3/server/stats', $envelope)
+            ->assertStatus(202);
+        $this->assertDatabaseHas('server_event_receipts', [
+            'server_id' => $serverToken->server_id,
+            'event_type' => 'minecraft.player_stats',
+            'event_id' => $eventId,
+        ]);
 
         $jobs = Queue::pushed(IncrementPlayerStatsBatchJob::class);
-        expect($jobs)->toHaveCount(2);
-        foreach ($jobs as $job) {
-            $job->handle(app(ServerEventIdempotency::class));
-        }
+        expect($jobs)->toHaveCount(1);
+        $jobs[0]->handle(app(ServerEventIdempotency::class));
+        $jobs[0]->handle(app(ServerEventIdempotency::class));
+        $this->withServerToken($serverToken)
+            ->postJson('http://api.localhost/v3/server/stats', $envelope)
+            ->assertOk()
+            ->assertHeader('X-Server-Event-Replayed', 'true');
 
         expect(MinecraftPlayer::query()->where('uuid', $uuid->trimmed())->value('deaths'))->toBe(3);
         expect(DB::table('server_event_receipts')
@@ -151,7 +160,7 @@ describe('endpoint', function () {
             ->count())->toBe(1);
     });
 
-    it('rejects a queued stats event ID reused with a different payload', function () {
+    it('rejects a stats event ID payload conflict synchronously', function () {
         $uuid = MinecraftUUID::random();
         $eventId = (string) Str::uuid();
         $serverToken = ServerToken::factory()->create();
@@ -166,14 +175,37 @@ describe('endpoint', function () {
             ->assertOk();
         $this->withServerToken($serverToken)
             ->postJson('http://api.localhost/v3/server/stats', $makeEnvelope(4))
-            ->assertOk();
+            ->assertConflict();
 
         $jobs = Queue::pushed(IncrementPlayerStatsBatchJob::class);
+        expect($jobs)->toHaveCount(1);
         $jobs[0]->handle(app(ServerEventIdempotency::class));
 
-        expect(fn () => $jobs[1]->handle(app(ServerEventIdempotency::class)))
-            ->toThrow(HttpException::class, 'different payload');
         expect(MinecraftPlayer::query()->where('uuid', $uuid->trimmed())->value('deaths'))->toBe(3);
+    });
+
+    it('recovers a reserved stats event when initial queue dispatch is lost', function () {
+        $uuid = MinecraftUUID::random();
+        $serverToken = ServerToken::factory()->create();
+        $eventId = (string) Str::uuid();
+        $payload = ['players' => [$uuid->trimmed() => ['deaths' => 2]]];
+
+        expect(app(ServerEventIdempotency::class)->reserve(
+            serverId: $serverToken->server_id,
+            eventType: 'minecraft.player_stats',
+            eventId: $eventId,
+            payload: $payload,
+        ))->toBeNull();
+
+        DB::table('server_event_receipts')
+            ->where('server_id', $serverToken->server_id)
+            ->where('event_id', $eventId)
+            ->update(['updated_at' => now()->subMinutes(6)]);
+
+        $this->artisan('server-events:recover-stats')->assertSuccessful();
+
+        $job = Queue::pushed(IncrementPlayerStatsBatchJob::class)->sole();
+        expect($job->increments[$uuid->trimmed()]->deaths)->toBe(2);
     });
 
     it('rejects negative and non-integer stat increments', function () {

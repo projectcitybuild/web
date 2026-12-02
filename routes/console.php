@@ -8,11 +8,15 @@ use App\Domains\HealthCheck\HealthCheckReporter;
 use App\Domains\Instagram\InstagramMediaFeed;
 use App\Domains\Instagram\Jobs\RefreshInstagramAccessTokenJob;
 use App\Domains\Instagram\Jobs\RefreshInstagramMediaFeedJob;
+use App\Domains\MinecraftStats\Jobs\IncrementPlayerStatsBatchJob;
 use App\Domains\Permissions\WebManagePermission;
 use App\Models\GamePlayerBan;
 use App\Models\Permission;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schedule;
 use Spatie\Sitemap\SitemapGenerator;
 
 Artisan::command('sitemap:generate', function () {
@@ -85,3 +89,36 @@ Artisan::command('instagram:token:refresh', function () {
 
     $this->info('Instagram access token refresh job queued.');
 })->purpose('Queue an Instagram access token refresh');
+
+Artisan::command('server-events:recover-stats', function () {
+    DB::table('server_event_receipts')
+        ->where('event_type', 'minecraft.player_stats')
+        ->whereNull('response_body')
+        ->whereNotNull('processing_payload')
+        ->where('updated_at', '<=', now()->subMinutes(5))
+        ->orderBy('created_at')
+        ->limit(100)
+        ->get()
+        ->each(function (object $receipt) {
+            $claimed = DB::table('server_event_receipts')
+                ->where('server_id', $receipt->server_id)
+                ->where('event_type', $receipt->event_type)
+                ->where('event_id', $receipt->event_id)
+                ->whereNull('response_body')
+                ->where('updated_at', $receipt->updated_at)
+                ->update(['updated_at' => now()]);
+
+            if ($claimed !== 1) {
+                return;
+            }
+
+            $payload = json_decode($receipt->processing_payload, true, flags: JSON_THROW_ON_ERROR);
+            Bus::dispatch(IncrementPlayerStatsBatchJob::fromReservedPayload(
+                serverId: (int) $receipt->server_id,
+                eventId: $receipt->event_id,
+                payload: $payload,
+            ));
+        });
+})->purpose('Recover reserved stats events that were not processed');
+
+Schedule::command('server-events:recover-stats')->everyMinute()->withoutOverlapping();

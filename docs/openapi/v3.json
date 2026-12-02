@@ -2529,6 +2529,12 @@
                     "200": {
                         "description": ""
                     },
+                    "202": {
+                        "description": "A duplicate event is already reserved and is still being processed."
+                    },
+                    "409": {
+                        "description": "The event ID was already used with a different payload."
+                    },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
                     }
@@ -5024,15 +5030,35 @@
             "StoreMinecraftStatsRequest": {
                 "type": "object",
                 "properties": {
-                    "players": {
+                    "event_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "event_type": {
+                        "type": "string",
+                        "enum": [
+                            "minecraft.player_stats"
+                        ]
+                    },
+                    "payload": {
                         "type": "object",
-                        "additionalProperties": {
-                            "$ref": "#/components/schemas/MinecraftPlayerStatsData"
-                        }
+                        "properties": {
+                            "players": {
+                                "type": "object",
+                                "additionalProperties": {
+                                    "$ref": "#/components/schemas/MinecraftPlayerStatsData"
+                                }
+                            }
+                        },
+                        "required": [
+                            "players"
+                        ]
                     }
                 },
                 "required": [
-                    "players"
+                    "event_id",
+                    "event_type",
+                    "payload"
                 ],
                 "title": "StoreMinecraftStatsRequest"
             },

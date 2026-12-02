@@ -25,7 +25,7 @@ class IncrementPlayerStatsBatchJob implements ShouldQueue
 
     public function handle(ServerEventIdempotency $idempotency): void
     {
-        $idempotency->execute(
+        $idempotency->executeReserved(
             serverId: $this->serverId,
             eventType: 'minecraft.player_stats',
             eventId: $this->eventId,
@@ -34,8 +34,34 @@ class IncrementPlayerStatsBatchJob implements ShouldQueue
                 foreach ($this->increments as $uuid => $increment) {
                     (new IncrementPlayerStatsJob(new MinecraftUUID($uuid), $increment))->handle();
                 }
-                return ['processed' => count($this->increments)];
+
+                return [];
             },
         );
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    public static function fromReservedPayload(
+        int $serverId,
+        string $eventId,
+        array $payload,
+    ): self {
+        $increments = [];
+
+        foreach ($payload['players'] ?? [] as $uuid => $stats) {
+            $increments[(new MinecraftUUID($uuid))->trimmed()] = new PlayerStatIncrement(
+                afkTime: (int) ($stats['afk_time'] ?? 0),
+                blocksPlaced: (int) ($stats['blocks_placed'] ?? 0),
+                blocksDestroyed: (int) ($stats['blocks_destroyed'] ?? 0),
+                blocksTravelled: (int) ($stats['blocks_travelled'] ?? 0),
+                deaths: (int) ($stats['deaths'] ?? 0),
+                mobKills: (int) ($stats['mob_kills'] ?? 0),
+                playerKills: (int) ($stats['player_kills'] ?? 0),
+            );
+        }
+
+        return new self($serverId, $eventId, $payload, $increments);
     }
 }

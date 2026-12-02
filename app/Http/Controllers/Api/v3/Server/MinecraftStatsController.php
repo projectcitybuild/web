@@ -6,6 +6,7 @@ use App\Core\Domains\MinecraftUUID\Data\MinecraftUUID;
 use App\Core\Domains\MinecraftUUID\Rules\MinecraftUUIDRule;
 use App\Domains\MinecraftStats\Data\PlayerStatIncrement;
 use App\Domains\MinecraftStats\Jobs\IncrementPlayerStatsBatchJob;
+use App\Domains\ServerEvents\Services\ServerEventIdempotency;
 use App\Http\Middleware\RequireServerToken;
 use App\Http\Requests\Api\v3\Server\StoreMinecraftStatsRequest;
 use Illuminate\Support\Facades\Bus;
@@ -14,6 +15,10 @@ use Spatie\LaravelData\Optional;
 
 class MinecraftStatsController
 {
+    public function __construct(
+        private readonly ServerEventIdempotency $idempotency,
+    ) {}
+
     public function store(StoreMinecraftStatsRequest $request)
     {
         // Nested array key validation is too finicky to insert above
@@ -40,12 +45,24 @@ class MinecraftStatsController
         $payload = ['players' => $players];
         $increments = collect($increments)->sortKeys()->all();
 
-        Bus::dispatch(new IncrementPlayerStatsBatchJob(
+        $job = new IncrementPlayerStatsBatchJob(
             serverId: (int) $request->attributes->get(RequireServerToken::SERVER_ID_ATTRIBUTE),
             eventId: $request->validated('event_id'),
             payload: $payload,
             increments: $increments,
-        ));
+        );
+        $duplicate = $this->idempotency->reserve(
+            serverId: $job->serverId,
+            eventType: 'minecraft.player_stats',
+            eventId: $job->eventId,
+            payload: $payload,
+        );
+
+        if ($duplicate !== null) {
+            return $duplicate;
+        }
+
+        Bus::dispatch($job);
 
         return response()->json([]);
     }

@@ -50,6 +50,6 @@ class BackgroundJobRun extends Model
 
     public function prunable(): Builder
     {
-        return self::where('created_at', '<=', now()->subMonths(3));
+        return self::where('created_at', '<=', now()->subMonths(1));
     }
 }
