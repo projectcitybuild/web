@@ -139,6 +139,7 @@ describe('player kill ingestion', function () {
     it('does not duplicate a kill when the same event is retried', function () {
         $attacker = MinecraftPlayer::factory()->create();
         $victim = MinecraftPlayer::factory()->create();
+        $serverToken = ServerToken::factory()->create();
         $eventId = (string) Str::uuid();
         $event = [
             'event_id' => $eventId,
@@ -151,9 +152,34 @@ describe('player kill ingestion', function () {
             ],
         ];
 
-        $this->withServerToken()->postJson('http://api.localhost/v3/server/stats/kills', $event)
+        $this->withServerToken($serverToken)->postJson('http://api.localhost/v3/server/stats/kills', $event)
             ->assertNoContent();
-        $this->withServerToken()->postJson('http://api.localhost/v3/server/stats/kills', $event)
+        $this->withServerToken($serverToken)->postJson('http://api.localhost/v3/server/stats/kills', $event)
+            ->assertNoContent();
+
+        expect(MinecraftPlayerKill::query()->where('event_id', $eventId)->count())->toBe(1);
+    });
+
+    it('replays kill events after a referenced player UUID changes', function () {
+        $attacker = MinecraftPlayer::factory()->create();
+        $victim = MinecraftPlayer::factory()->create();
+        $serverToken = ServerToken::factory()->create();
+        $eventId = (string) Str::uuid();
+        $event = [
+            'event_id' => $eventId,
+            'event_type' => 'minecraft.player_kill',
+            'payload' => [
+                'attacker_uuid' => $attacker->uuid,
+                'victim_uuid' => $victim->uuid,
+                'weapon' => null,
+                'killed_at' => now()->toIso8601String(),
+            ],
+        ];
+
+        $this->withServerToken($serverToken)->postJson('http://api.localhost/v3/server/stats/kills', $event)
+            ->assertNoContent();
+        $victim->update(['uuid' => Str::uuid()->toString()]);
+        $this->withServerToken($serverToken)->postJson('http://api.localhost/v3/server/stats/kills', $event)
             ->assertNoContent();
 
         expect(MinecraftPlayerKill::query()->where('event_id', $eventId)->count())->toBe(1);
@@ -255,6 +281,36 @@ describe('player world-time ingestion', function () {
             ->where('event_type', 'minecraft.player_world_time')
             ->where('event_id', $eventId)
             ->count())->toBe(1);
+    });
+
+    it('replays world-time events after the referenced player UUID changes', function () {
+        $player = MinecraftPlayer::factory()->create();
+        $serverToken = ServerToken::factory()->create();
+        $eventId = (string) Str::uuid();
+        $envelope = [
+            'event_id' => $eventId,
+            'event_type' => 'minecraft.player_world_time',
+            'payload' => [
+                'increments' => [[
+                    'player_uuid' => $player->uuid,
+                    'world_uuid' => (string) Str::uuid(),
+                    'game_mode' => 'survival',
+                    'duration_seconds' => 5,
+                ]],
+            ],
+        ];
+
+        $this->withServerToken($serverToken)->postJson('http://api.localhost/v3/server/stats/world-times', $envelope)
+            ->assertNoContent();
+        $player->update(['uuid' => Str::uuid()->toString()]);
+        $this->withServerToken($serverToken)->postJson('http://api.localhost/v3/server/stats/world-times', $envelope)
+            ->assertNoContent();
+
+        expect(DB::table('server_event_receipts')
+            ->where('event_type', 'minecraft.player_world_time')
+            ->where('event_id', $eventId)
+            ->count())->toBe(1);
+        expect(MinecraftPlayerWorldTime::query()->value('survival_time'))->toBe(5);
     });
 
     it('rejects a world-time event ID reused with a different payload', function () {

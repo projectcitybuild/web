@@ -4,11 +4,13 @@ namespace App\Domains\Bans\Services;
 
 use App\Core\Domains\MinecraftUUID\Data\MinecraftUUID;
 use App\Domains\Bans\Data\CreatePlayerBan;
+use App\Domains\Bans\Data\UnbanType;
 use App\Domains\Bans\Data\UpdatePlayerBan;
 use App\Domains\Bans\Exceptions\AlreadyBannedException;
 use App\Domains\MinecraftEventBus\Events\MinecraftUuidBanned;
 use App\Models\GamePlayerBan;
 use App\Models\MinecraftPlayer;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -94,6 +96,50 @@ class PlayerBanService
             Log::info('Updated UUID ban', ['current_ban' => $prevBan, 'updated_ban' => $ban]);
 
             MinecraftUuidBanned::dispatch($ban);
+
+            return $ban;
+        });
+    }
+
+    public function unbanByUuid(
+        MinecraftUUID $bannedUuid,
+        string $bannedAlias,
+        ?MinecraftUUID $unbannerUuid,
+        ?string $unbannerAlias,
+        Carbon $unbannedAt,
+    ): ?GamePlayerBan {
+        return DB::transaction(function () use (
+            $bannedUuid,
+            $bannedAlias,
+            $unbannerUuid,
+            $unbannerAlias,
+            $unbannedAt,
+        ): ?GamePlayerBan {
+            $bannedPlayer = MinecraftPlayer::firstOrCreate($bannedUuid, alias: $bannedAlias);
+            $ban = GamePlayerBan::whereBannedPlayer($bannedPlayer)
+                ->active()
+                ->orderByDesc('id')
+                ->lockForUpdate()
+                ->first();
+
+            if ($ban === null) {
+                return null;
+            }
+
+            $unbannerPlayer = optional(
+                $unbannerUuid,
+                fn ($uuid) => MinecraftPlayer::firstOrCreate($uuid, alias: $unbannerAlias),
+            );
+            $ban->fill([
+                'unbanned_at' => $unbannedAt,
+                'unbanner_player_id' => $unbannerPlayer?->id,
+                'unban_type' => UnbanType::MANUAL->value,
+                'updated_at' => now(),
+            ]);
+            $ban->save();
+            $ban->load('bannedPlayer', 'bannerPlayer', 'unbannerPlayer');
+
+            Log::info('Unbanned UUID', ['ban' => $ban]);
 
             return $ban;
         });

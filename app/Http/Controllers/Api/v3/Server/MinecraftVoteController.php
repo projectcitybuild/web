@@ -9,14 +9,12 @@ use App\Http\Controllers\ApiController;
 use App\Http\Middleware\RequireServerToken;
 use App\Models\MinecraftPlayer;
 use App\Models\MinecraftVote;
-use Dedoc\Scramble\Attributes\BodyParameter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
 final class MinecraftVoteController extends ApiController
 {
-    #[BodyParameter(name: 'timestamp', type: 'int', format: 'int64')]
     public function store(Request $request, ServerEventIdempotency $idempotency): JsonResponse
     {
         $envelope = $request->validate([

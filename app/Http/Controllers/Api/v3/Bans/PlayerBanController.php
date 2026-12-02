@@ -8,6 +8,7 @@ use App\Domains\Bans\Data\CreatePlayerBan;
 use App\Domains\Bans\Data\UnbanType;
 use App\Domains\Bans\Data\UpdatePlayerBan;
 use App\Domains\Bans\Services\PlayerBanService;
+use App\Domains\Bans\Services\ServerBanStateService;
 use App\Domains\ServerEvents\Services\ServerEventIdempotency;
 use App\Http\Controllers\ApiController;
 use App\Http\Data\MinecraftPlayerBanData;
@@ -22,24 +23,44 @@ final class PlayerBanController extends ApiController
     public function __construct(
         private readonly PlayerBanService $playerBanService,
         private readonly ServerEventIdempotency $serverEventIdempotency,
+        private readonly ServerBanStateService $serverBanStateService,
     ) {}
 
     public function store(Request $request)
     {
         $event = $request->validate([
             'event_id' => ['required', 'uuid'],
-            'event_type' => ['required', Rule::in(['ban.create'])],
+            'event_type' => ['required', Rule::in(['ban.create', 'ban.unban'])],
             'payload' => ['required', 'array'],
         ]);
-        $payload = Validator::make($event['payload'], $this->storeRules())->validate();
+        $eventType = $event['event_type'];
+        $payloadRules = $eventType === 'ban.create' ? $this->storeRules() : $this->unbanRules();
+        $payload = Validator::make($event['payload'], $payloadRules)->validate();
+        $versioned = array_key_exists('state_version', $payload);
         $serverId = (int) $request->attributes->get(RequireServerToken::SERVER_ID_ATTRIBUTE);
+
+        if (! in_array($eventType, ['ban.create', 'ban.unban'], true)) {
+            throw new \InvalidArgumentException("Invalid event type: $eventType.");
+        }
+        $isBan = $eventType === 'ban.create';
 
         return $this->serverEventIdempotency->execute(
             serverId: $serverId,
-            eventType: $event['event_type'],
+            eventType: $eventType,
             eventId: $event['event_id'],
             payload: $event['payload'],
-            operation: fn (): array => $this->storeBan($payload),
+            operation: fn (): array => $this->serverBanStateService->apply(
+                serverId: $serverId,
+                bannedUuid: $payload['banned_uuid'],
+                stateVersion: (int) ($payload['state_version'] ?? 0),
+                isBanned: $isBan,
+                eventType: $eventType,
+                payload: $payload,
+                versioned: $versioned,
+                operation: fn (): array => $isBan
+                    ? $this->storeBan($payload)
+                    : $this->unbanBan($payload),
+            ),
         );
     }
 
@@ -61,6 +82,22 @@ final class PlayerBanController extends ApiController
             'unbanner_uuid' => ['nullable', new MinecraftUUIDRule],
             'unbanner_alias' => ['nullable', 'string'],
             'unban_type' => ['nullable', Rule::in(UnbanType::values())],
+            'state_version' => ['sometimes', 'integer', 'min:0'],
+        ];
+    }
+
+    /**
+     * @return array<string, array<int, mixed>|string>
+     */
+    private function unbanRules(): array
+    {
+        return [
+            'banned_uuid' => ['required', new MinecraftUUIDRule],
+            'banned_alias' => ['required', 'string'],
+            'unbanned_at' => ['required', 'date'],
+            'unbanner_uuid' => ['nullable', new MinecraftUUIDRule],
+            'unbanner_alias' => ['nullable', 'string'],
+            'state_version' => ['required', 'integer', 'min:0'],
         ];
     }
 
@@ -87,6 +124,24 @@ final class PlayerBanController extends ApiController
                 unbannerAlias: $validated->get('unbanner_alias'),
             ),
         ))->toArray();
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function unbanBan(array $data): array
+    {
+        $validated = collect($data);
+        $ban = $this->playerBanService->unbanByUuid(
+            bannedUuid: new MinecraftUUID($validated->get('banned_uuid')),
+            bannedAlias: $validated->get('banned_alias'),
+            unbannerUuid: optional($validated->get('unbanner_uuid'), fn ($it) => new MinecraftUUID($it)),
+            unbannerAlias: $validated->get('unbanner_alias'),
+            unbannedAt: Carbon::parse($validated->get('unbanned_at')),
+        );
+
+        return $ban === null ? [] : MinecraftPlayerBanData::fromModel($ban)->toArray();
     }
 
     public function update(Request $request, int $banId)

@@ -67,9 +67,22 @@ export const MinecraftOpAuditStoreRequestActor = {
     "unknown": "unknown",
 } as const
 
+export const MinecraftPlayerKillStoreRequestEvent_type = {
+    "playerKill": "minecraft.player_kill",
+} as const
+
+export const MinecraftVoteStoreRequestEvent_type = {
+    "vote": "minecraft.vote",
+} as const
+
 export const MoveMode = {
     "walk": "walk",
     "fly": "fly",
+} as const
+
+export const PlayerBanStoreRequestEvent_type = {
+    "banCreate": "ban.create",
+    "banUnban": "ban.unban",
 } as const
 
 export const PlayerMailBroadcastStatus = {
@@ -89,11 +102,19 @@ export const PlayerReportVisibility = {
     "administrators": "administrators",
 } as const
 
-export const StoreMinecraftPlayerWorldTimesRequestIncrementsItemGame_mode = {
+export const StoreMinecraftPlayerWorldTimesRequestEvent_type = {
+    "playerWorldTime": "minecraft.player_world_time",
+} as const
+
+export const StoreMinecraftPlayerWorldTimesRequestPayloadIncrementsItemGame_mode = {
     "survival": "survival",
     "creative": "creative",
     "adventure": "adventure",
     "spectator": "spectator",
+} as const
+
+export const StoreMinecraftStatsRequestEvent_type = {
+    "playerStats": "minecraft.player_stats",
 } as const
 
 export const TeleportMode = {

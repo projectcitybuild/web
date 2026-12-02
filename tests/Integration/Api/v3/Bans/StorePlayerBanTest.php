@@ -205,3 +205,116 @@ it('returns the canonical ban for a repeated event and rejects payload conflicts
     $this->assertDatabaseCount(GamePlayerBan::tableName(), 1);
     $this->assertDatabaseCount('server_event_receipts', 1);
 });
+
+it('rejects delayed ban versions after an unban', function () {
+    $serverToken = ServerToken::factory()->create();
+    $banned = MinecraftPlayer::factory()->create();
+    $banPayload = [
+        'banned_uuid' => $banned->uuid,
+        'banned_alias' => $banned->alias,
+        'reason' => 'version one ban',
+        'state_version' => 1,
+        'created_at' => now()->toIso8601String(),
+    ];
+
+    $this->postBanState($serverToken, 'ban.create', $banPayload)->assertOk()
+        ->assertJsonPath('status', 'applied')
+        ->assertJsonPath('state_version', 1);
+
+    $unbanPayload = [
+        'banned_uuid' => $banned->uuid,
+        'banned_alias' => $banned->alias,
+        'unbanned_at' => now()->addSecond()->toIso8601String(),
+        'state_version' => 2,
+    ];
+    $this->postBanState($serverToken, 'ban.unban', $unbanPayload)->assertOk()
+        ->assertJsonPath('status', 'applied')
+        ->assertJsonPath('state_version', 2);
+
+    $this->postBanState($serverToken, 'ban.create', $banPayload)->assertOk()
+        ->assertJsonPath('status', 'stale')
+        ->assertJsonPath('state_version', 2);
+
+    $this->assertDatabaseCount(GamePlayerBan::tableName(), 1);
+    $this->assertDatabaseHas(GamePlayerBan::tableName(), [
+        'banned_player_id' => $banned->id,
+        'unban_type' => 'manual',
+    ]);
+    $this->assertDatabaseHas('server_ban_states', [
+        'server_id' => $serverToken->server_id,
+        'banned_uuid' => strtolower($banned->uuid),
+        'state_version' => 2,
+        'is_banned' => false,
+    ]);
+});
+
+it('allows an unban tombstone to arrive before an older ban', function () {
+    $serverToken = ServerToken::factory()->create();
+    $banned = MinecraftPlayer::factory()->create();
+    $unbanPayload = [
+        'banned_uuid' => $banned->uuid,
+        'banned_alias' => $banned->alias,
+        'unbanned_at' => now()->toIso8601String(),
+        'state_version' => 2,
+    ];
+
+    $this->postBanState($serverToken, 'ban.unban', $unbanPayload)->assertOk()
+        ->assertJsonPath('status', 'applied');
+    $this->postBanState($serverToken, 'ban.create', [
+        'banned_uuid' => $banned->uuid,
+        'banned_alias' => $banned->alias,
+        'reason' => 'delayed ban',
+        'state_version' => 1,
+    ])->assertOk()->assertJsonPath('status', 'stale');
+
+    $this->assertDatabaseCount(GamePlayerBan::tableName(), 0);
+    $this->assertDatabaseHas('server_ban_states', [
+        'server_id' => $serverToken->server_id,
+        'banned_uuid' => strtolower($banned->uuid),
+        'state_version' => 2,
+        'is_banned' => false,
+    ]);
+});
+
+it('treats identical state versions as idempotent and conflicts on different payloads', function () {
+    $serverToken = ServerToken::factory()->create();
+    $payload = [
+        'banned_uuid' => fake()->uuid(),
+        'banned_alias' => fake()->userName(),
+        'reason' => 'version conflict test',
+        'state_version' => 1,
+    ];
+
+    $this->postBanState($serverToken, 'ban.create', $payload)
+        ->assertOk()
+        ->assertJsonPath('status', 'applied');
+    $this->postBanState($serverToken, 'ban.create', $payload)
+        ->assertOk()
+        ->assertJsonPath('status', 'applied');
+    $this->postBanState($serverToken, 'ban.create', [...$payload, 'reason' => 'different'])
+        ->assertConflict();
+
+    $this->assertDatabaseCount(GamePlayerBan::tableName(), 1);
+    $this->assertDatabaseCount('server_ban_states', 1);
+});
+
+it('treats duplicate unbans as idempotent', function () {
+    $serverToken = ServerToken::factory()->create();
+    $banned = MinecraftPlayer::factory()->create();
+    $payload = [
+        'banned_uuid' => $banned->uuid,
+        'banned_alias' => $banned->alias,
+        'unbanned_at' => now()->toIso8601String(),
+        'state_version' => 2,
+    ];
+
+    $this->postBanState($serverToken, 'ban.unban', $payload)
+        ->assertOk()
+        ->assertJsonPath('status', 'applied');
+    $this->postBanState($serverToken, 'ban.unban', $payload)
+        ->assertOk()
+        ->assertJsonPath('status', 'applied');
+
+    $this->assertDatabaseCount(GamePlayerBan::tableName(), 0);
+    $this->assertDatabaseCount('server_ban_states', 1);
+});

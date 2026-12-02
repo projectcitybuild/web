@@ -792,7 +792,7 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "Reports accepted, duplicate, and rejected command events.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -826,6 +826,9 @@
                                 }
                             }
                         }
+                    },
+                    "409": {
+                        "description": "An event ID was already used with a different payload."
                     },
                     "422": {
                         "description": "The batch was rejected.",
@@ -1845,47 +1848,53 @@
                             "schema": {
                                 "type": "object",
                                 "properties": {
-                                    "kills": {
-                                        "type": "array",
-                                        "items": {
-                                            "type": "object",
-                                            "properties": {
-                                                "event_id": {
-                                                    "type": "string",
-                                                    "format": "uuid"
-                                                },
-                                                "attacker_uuid": {
-                                                    "type": "string"
-                                                },
-                                                "victim_uuid": {
-                                                    "type": "string"
-                                                },
-                                                "weapon": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ],
-                                                    "maxLength": 100
-                                                },
-                                                "killed_at": {
-                                                    "type": "string",
-                                                    "format": "date-time"
-                                                }
+                                    "event_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    "event_type": {
+                                        "type": "string",
+                                        "enum": [
+                                            "minecraft.player_kill"
+                                        ],
+                                        "x-enumNames": [
+                                            "PlayerKill"
+                                        ]
+                                    },
+                                    "payload": {
+                                        "type": "object",
+                                        "properties": {
+                                            "attacker_uuid": {
+                                                "type": "string",
+                                                "format": "uuid"
                                             },
-                                            "required": [
-                                                "event_id",
-                                                "attacker_uuid",
-                                                "victim_uuid",
-                                                "killed_at"
-                                            ]
+                                            "victim_uuid": {
+                                                "type": "string",
+                                                "format": "uuid"
+                                            },
+                                            "weapon": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "maxLength": 100
+                                            },
+                                            "killed_at": {
+                                                "type": "string",
+                                                "format": "date-time"
+                                            }
                                         },
-                                        "minItems": 1,
-                                        "maxItems": 100,
-                                        "uniqueItems": true
+                                        "required": [
+                                            "attacker_uuid",
+                                            "victim_uuid",
+                                            "killed_at"
+                                        ]
                                     }
                                 },
                                 "required": [
-                                    "kills"
+                                    "event_id",
+                                    "event_type",
+                                    "payload"
                                 ]
                             }
                         }
@@ -1893,7 +1902,10 @@
                 },
                 "responses": {
                     "204": {
-                        "description": "No content"
+                        "description": "The event was applied or replayed. A replay does not add another kill."
+                    },
+                    "409": {
+                        "description": "The event ID was already used with a different payload."
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
@@ -2342,7 +2354,10 @@
                 },
                 "responses": {
                     "204": {
-                        "description": "No content"
+                        "description": "The event was applied or replayed. A replay does not increment counters again."
+                    },
+                    "409": {
+                        "description": "The event ID was already used with a different payload."
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
@@ -2527,13 +2542,66 @@
                 },
                 "responses": {
                     "200": {
-                        "description": ""
+                        "description": "The reservation was accepted or the stored completed response was replayed.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "string"
+                                            },
+                                            "minItems": 0,
+                                            "maxItems": 0
+                                        },
+                                        {
+                                            "type": "string"
+                                        },
+                                        {
+                                            "type": "null"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
                     },
                     "202": {
-                        "description": "A duplicate event is already reserved and is still being processed."
+                        "description": "An identical event is already being processed.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "const": "processing"
+                                        }
+                                    },
+                                    "required": [
+                                        "status"
+                                    ]
+                                }
+                            }
+                        }
                     },
                     "409": {
-                        "description": "The event ID was already used with a different payload."
+                        "description": "The event ID was already used with a different payload.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
@@ -2558,42 +2626,63 @@
                                         "type": "string",
                                         "format": "uuid"
                                     },
-                                    "player_uuid": {
-                                        "type": "string"
-                                    },
-                                    "username": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ],
-                                        "maxLength": 191
-                                    },
-                                    "service_name": {
+                                    "event_type": {
                                         "type": "string",
-                                        "maxLength": 191
-                                    },
-                                    "address": {
-                                        "type": "string",
-                                        "maxLength": 191
-                                    },
-                                    "additional_data": {
-                                        "type": [
-                                            "string",
-                                            "null"
+                                        "enum": [
+                                            "minecraft.vote"
                                         ],
-                                        "maxLength": 65535
+                                        "x-enumNames": [
+                                            "Vote"
+                                        ]
                                     },
-                                    "timestamp": {
-                                        "type": "integer",
-                                        "format": "int64"
+                                    "payload": {
+                                        "type": "object",
+                                        "properties": {
+                                            "player_uuid": {
+                                                "type": "string",
+                                                "format": "uuid"
+                                            },
+                                            "username": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "maxLength": 191
+                                            },
+                                            "service_name": {
+                                                "type": "string",
+                                                "maxLength": 191
+                                            },
+                                            "address": {
+                                                "type": "string",
+                                                "maxLength": 191
+                                            },
+                                            "timestamp": {
+                                                "type": "integer",
+                                                "format": "int64",
+                                                "minimum": 0,
+                                                "maximum": 253402300799999
+                                            },
+                                            "additional_data": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "maxLength": 65535
+                                            }
+                                        },
+                                        "required": [
+                                            "player_uuid",
+                                            "service_name",
+                                            "address",
+                                            "timestamp"
+                                        ]
                                     }
                                 },
                                 "required": [
                                     "event_id",
-                                    "player_uuid",
-                                    "service_name",
-                                    "address",
-                                    "timestamp"
+                                    "event_type",
+                                    "payload"
                                 ]
                             }
                         }
@@ -2601,29 +2690,43 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "An existing vote was returned or the event response was replayed.",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "anyOf": [
-                                        {
-                                            "type": "string"
-                                        },
-                                        {
-                                            "type": "object",
-                                            "properties": {
-                                                "id": {
-                                                    "type": "integer"
-                                                }
-                                            },
-                                            "required": [
-                                                "id"
-                                            ]
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "integer"
                                         }
+                                    },
+                                    "required": [
+                                        "id"
                                     ]
                                 }
                             }
                         }
+                    },
+                    "201": {
+                        "description": "The vote was created.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "integer"
+                                        }
+                                    },
+                                    "required": [
+                                        "id"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "The event ID was already used with a different payload."
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
@@ -3052,83 +3155,127 @@
                             "schema": {
                                 "type": "object",
                                 "properties": {
-                                    "banned_uuid": {
-                                        "type": "string"
+                                    "event_id": {
+                                        "type": "string",
+                                        "format": "uuid"
                                     },
-                                    "banned_alias": {
-                                        "type": "string"
-                                    },
-                                    "banner_uuid": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ]
-                                    },
-                                    "banner_alias": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ]
-                                    },
-                                    "reason": {
-                                        "type": "string"
-                                    },
-                                    "additional_info": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ]
-                                    },
-                                    "expires_at": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ],
-                                        "format": "date-time"
-                                    },
-                                    "created_at": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ],
-                                        "format": "date-time"
-                                    },
-                                    "unbanned_at": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ],
-                                        "format": "date-time"
-                                    },
-                                    "unbanner_uuid": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ]
-                                    },
-                                    "unbanner_alias": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ]
-                                    },
-                                    "unban_type": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ],
+                                    "event_type": {
+                                        "type": "string",
                                         "enum": [
-                                            "expired",
-                                            "manual",
-                                            "appealed",
-                                            null
+                                            "ban.create",
+                                            "ban.unban"
+                                        ],
+                                        "x-enumNames": [
+                                            "BanCreate",
+                                            "BanUnban"
+                                        ]
+                                    },
+                                    "payload": {
+                                        "oneOf": [
+                                            {
+                                                "type": "object",
+                                                "properties": {
+                                                    "banned_uuid": {
+                                                        "type": "string",
+                                                        "format": "uuid"
+                                                    },
+                                                    "banned_alias": {
+                                                        "type": "string"
+                                                    },
+                                                    "banner_uuid": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "format": "uuid"
+                                                    },
+                                                    "banner_alias": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "reason": {
+                                                        "type": "string"
+                                                    },
+                                                    "additional_info": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "expires_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "format": "date-time"
+                                                    },
+                                                    "created_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "format": "date-time"
+                                                    },
+                                                    "state_version": {
+                                                        "type": "integer",
+                                                        "minimum": 0,
+                                                        "description": "Optional only for legacy ban.create events. Legacy events use version 0."
+                                                    }
+                                                },
+                                                "required": [
+                                                    "banned_uuid",
+                                                    "banned_alias",
+                                                    "reason"
+                                                ]
+                                            },
+                                            {
+                                                "type": "object",
+                                                "properties": {
+                                                    "banned_uuid": {
+                                                        "type": "string",
+                                                        "format": "uuid"
+                                                    },
+                                                    "banned_alias": {
+                                                        "type": "string"
+                                                    },
+                                                    "unbanned_at": {
+                                                        "type": "string",
+                                                        "format": "date-time"
+                                                    },
+                                                    "unbanner_uuid": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "format": "uuid"
+                                                    },
+                                                    "unbanner_alias": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "state_version": {
+                                                        "type": "integer",
+                                                        "minimum": 0
+                                                    }
+                                                },
+                                                "required": [
+                                                    "banned_uuid",
+                                                    "banned_alias",
+                                                    "unbanned_at",
+                                                    "state_version"
+                                                ]
+                                            }
                                         ]
                                     }
                                 },
                                 "required": [
-                                    "banned_uuid",
-                                    "banned_alias",
-                                    "reason"
+                                    "event_id",
+                                    "event_type",
+                                    "payload"
                                 ]
                             }
                         }
@@ -3136,7 +3283,7 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "The state was applied, duplicated, or acknowledged as stale. Legacy ban.create events return the canonical ban response.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -3145,6 +3292,9 @@
                                 }
                             }
                         }
+                    },
+                    "409": {
+                        "description": "The event ID or state version was reused with different content."
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
@@ -4983,47 +5133,71 @@
             "StoreMinecraftPlayerWorldTimesRequest": {
                 "type": "object",
                 "properties": {
-                    "increments": {
-                        "type": "array",
-                        "items": {
-                            "type": "object",
-                            "properties": {
-                                "player_uuid": {
-                                    "type": "string",
-                                    "format": "uuid"
-                                },
-                                "world_uuid": {
-                                    "type": "string",
-                                    "format": "uuid"
-                                },
-                                "game_mode": {
-                                    "type": "string",
-                                    "enum": [
-                                        "survival",
-                                        "creative",
-                                        "adventure",
-                                        "spectator"
+                    "event_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "event_type": {
+                        "type": "string",
+                        "enum": [
+                            "minecraft.player_world_time"
+                        ],
+                        "x-enumNames": [
+                            "PlayerWorldTime"
+                        ]
+                    },
+                    "payload": {
+                        "type": "object",
+                        "properties": {
+                            "increments": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "player_uuid": {
+                                            "type": "string",
+                                            "format": "uuid"
+                                        },
+                                        "world_uuid": {
+                                            "type": "string",
+                                            "format": "uuid"
+                                        },
+                                        "game_mode": {
+                                            "type": "string",
+                                            "enum": [
+                                                "survival",
+                                                "creative",
+                                                "adventure",
+                                                "spectator"
+                                            ]
+                                        },
+                                        "duration_seconds": {
+                                            "type": "integer",
+                                            "format": "int64",
+                                            "minimum": 1,
+                                            "maximum": 2592000
+                                        }
+                                    },
+                                    "required": [
+                                        "player_uuid",
+                                        "world_uuid",
+                                        "game_mode",
+                                        "duration_seconds"
                                     ]
                                 },
-                                "duration_seconds": {
-                                    "type": "integer",
-                                    "format": "int64",
-                                    "minimum": 1
-                                }
-                            },
-                            "required": [
-                                "player_uuid",
-                                "world_uuid",
-                                "game_mode",
-                                "duration_seconds"
-                            ]
+                                "minItems": 1,
+                                "maxItems": 100
+                            }
                         },
-                        "minItems": 1,
-                        "maxItems": 100
+                        "required": [
+                            "increments"
+                        ]
                     }
                 },
                 "required": [
-                    "increments"
+                    "event_id",
+                    "event_type",
+                    "payload"
                 ],
                 "title": "StoreMinecraftPlayerWorldTimesRequest"
             },
@@ -5038,6 +5212,9 @@
                         "type": "string",
                         "enum": [
                             "minecraft.player_stats"
+                        ],
+                        "x-enumNames": [
+                            "PlayerStats"
                         ]
                     },
                     "payload": {

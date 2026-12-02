@@ -36,25 +36,6 @@ class MinecraftPlayerKillController
             'kills.*.killed_at' => ['required', 'date'],
         ])->validate();
 
-        $playerUuids = collect($validated['kills'])
-            ->flatMap(fn (array $kill) => [
-                (new MinecraftUUID($kill['attacker_uuid']))->trimmed(),
-                (new MinecraftUUID($kill['victim_uuid']))->trimmed(),
-            ])
-            ->unique()
-            ->values();
-
-        $players = MinecraftPlayer::query()
-            ->whereIn('uuid', $playerUuids)
-            ->get()
-            ->keyBy('uuid');
-
-        if ($playerUuids->diff($players->keys())->isNotEmpty()) {
-            throw ValidationException::withMessages([
-                'kills' => ['One or more player UUIDs do not exist.'],
-            ]);
-        }
-
         foreach ($validated['kills'] as $index => $kill) {
             if ((new MinecraftUUID($kill['attacker_uuid']))->trimmed() ===
                 (new MinecraftUUID($kill['victim_uuid']))->trimmed()) {
@@ -65,7 +46,7 @@ class MinecraftPlayerKillController
         }
 
         $serverId = (int) $request->attributes->get(RequireServerToken::SERVER_ID_ATTRIBUTE);
-        DB::transaction(function () use ($validated, $players, $idempotency, $serverId) {
+        DB::transaction(function () use ($validated, $idempotency, $serverId) {
             foreach ($validated['kills'] as $kill) {
                 $attackerUuid = (new MinecraftUUID($kill['attacker_uuid']))->trimmed();
                 $victimUuid = (new MinecraftUUID($kill['victim_uuid']))->trimmed();
@@ -77,7 +58,18 @@ class MinecraftPlayerKillController
                     eventType: 'minecraft.player_kill',
                     eventId: $kill['event_id'],
                     payload: $payload,
-                    operation: function () use ($kill, $players, $attackerUuid, $victimUuid): array {
+                    operation: function () use ($kill, $attackerUuid, $victimUuid): array {
+                        $players = MinecraftPlayer::query()
+                            ->whereIn('uuid', [$attackerUuid, $victimUuid])
+                            ->get()
+                            ->keyBy('uuid');
+
+                        if (! $players->has($attackerUuid) || ! $players->has($victimUuid)) {
+                            throw ValidationException::withMessages([
+                                'kills' => ['One or more player UUIDs do not exist.'],
+                            ]);
+                        }
+
                         $existing = MinecraftPlayerKill::query()
                             ->where('event_id', $kill['event_id'])
                             ->first();

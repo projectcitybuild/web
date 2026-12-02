@@ -9,6 +9,7 @@ use App\Models\CommandExecution;
 use App\Models\MinecraftPlayer;
 use App\Models\PlayerOpElevation;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class CommandExecutionIngestionService
 {
@@ -35,40 +36,6 @@ class CommandExecutionIngestionService
                 ->lockForUpdate()
                 ->get()
                 ->keyBy('id');
-
-            $errors = [];
-
-            foreach ($events as $index => $event) {
-                if ($event->elevationId === null) {
-                    continue;
-                }
-
-                $elevation = $elevations->get($event->elevationId);
-                $eventPlayerUuid = $event->playerUuid !== null
-                    ? MinecraftUUID::tryParse($event->playerUuid)
-                    : null;
-                $elevationPlayerUuid = $elevation?->player?->uuid !== null
-                    ? MinecraftUUID::tryParse($elevation->player->uuid)
-                    : null;
-
-                if (
-                    $elevation === null ||
-                    $eventPlayerUuid === null ||
-                    $elevationPlayerUuid === null ||
-                    $eventPlayerUuid->trimmed() !== $elevationPlayerUuid->trimmed()
-                ) {
-                    $errors["events.{$index}.elevation_id"][] = 'The elevation must belong to the supplied player UUID.';
-                }
-            }
-
-            if ($errors !== []) {
-                return [
-                    'accepted' => 0,
-                    'duplicated' => 0,
-                    'rejected' => count($events),
-                    'errors' => $errors,
-                ];
-            }
 
             $playerUuids = collect($events)
                 ->pluck('playerUuid')
@@ -105,19 +72,53 @@ class CommandExecutionIngestionService
             }, $events);
 
             $accepted = 0;
-            foreach ($rows as $row) {
+            $rejected = 0;
+            $errors = [];
+            foreach ($rows as $index => $row) {
+                $event = $events[$index];
                 $eventId = $row['id'];
                 $payload = $row;
                 unset($payload['id']);
-                $response = $this->idempotency->execute(
-                    serverId: $serverId,
-                    eventType: 'minecraft.command_execution',
-                    eventId: $eventId,
-                    payload: $payload,
-                    operation: fn (): array => [
-                        'inserted' => CommandExecution::query()->insertOrIgnore([$row]),
-                    ],
-                );
+                try {
+                    $response = $this->idempotency->execute(
+                        serverId: $serverId,
+                        eventType: 'minecraft.command_execution',
+                        eventId: $eventId,
+                        payload: $payload,
+                        operation: function () use ($event, $elevations, $index, $row): array {
+                            if ($event->elevationId !== null) {
+                                $elevation = $elevations->get($event->elevationId);
+                                $eventPlayerUuid = $event->playerUuid !== null
+                                    ? MinecraftUUID::tryParse($event->playerUuid)
+                                    : null;
+                                $elevationPlayerUuid = $elevation?->player?->uuid !== null
+                                    ? MinecraftUUID::tryParse($elevation->player->uuid)
+                                    : null;
+
+                                if (
+                                    $elevation === null ||
+                                    $eventPlayerUuid === null ||
+                                    $elevationPlayerUuid === null ||
+                                    $eventPlayerUuid->trimmed() !== $elevationPlayerUuid->trimmed()
+                                ) {
+                                    throw ValidationException::withMessages([
+                                        "events.{$index}.elevation_id" => [
+                                            'The elevation must belong to the supplied player UUID.',
+                                        ],
+                                    ]);
+                                }
+                            }
+
+                            return [
+                                'inserted' => CommandExecution::query()->insertOrIgnore([$row]),
+                            ];
+                        },
+                    );
+                } catch (ValidationException $exception) {
+                    $errors = array_merge($errors, $exception->errors());
+                    $rejected++;
+                    continue;
+                }
                 $result = $response->getData(true);
                 if (! $response->headers->has('X-Server-Event-Replayed')) {
                     $accepted += (int) ($result['inserted'] ?? 0);
@@ -126,9 +127,9 @@ class CommandExecutionIngestionService
 
             return [
                 'accepted' => $accepted,
-                'duplicated' => count($events) - $accepted,
-                'rejected' => 0,
-                'errors' => [],
+                'duplicated' => count($events) - $accepted - $rejected,
+                'rejected' => $rejected,
+                'errors' => $errors,
             ];
         });
     }

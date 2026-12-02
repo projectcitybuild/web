@@ -2,6 +2,7 @@
 
 namespace Tests\Support;
 
+use App\Models\ServerToken;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
@@ -15,6 +16,15 @@ trait ApiBanRequests
             'event_id' => Str::uuid()->toString(),
             'event_type' => 'ban.create',
             'payload' => $data,
+        ]);
+    }
+
+    protected function postBanState(ServerToken $serverToken, string $eventType, array $payload): TestResponse
+    {
+        return $this->withServerToken($serverToken)->postJson('http://api.localhost/v3/bans/uuid', [
+            'event_id' => Str::uuid()->toString(),
+            'event_type' => $eventType,
+            'payload' => $payload,
         ]);
     }
 

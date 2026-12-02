@@ -19,23 +19,22 @@ class MinecraftPlayerWorldTimeController
     ) {
         $validated = $request->validated();
 
-        $playerUuids = collect($validated['increments'])
-            ->map(fn (array $increment) => (new MinecraftUUID($increment['player_uuid']))->trimmed())
-            ->unique()
-            ->values();
+        $applyIncrements = function () use ($validated): void {
+            $playerUuids = collect($validated['increments'])
+                ->map(fn (array $increment) => (new MinecraftUUID($increment['player_uuid']))->trimmed())
+                ->unique()
+                ->values();
+            $players = MinecraftPlayer::query()
+                ->whereIn('uuid', $playerUuids)
+                ->get()
+                ->keyBy('uuid');
 
-        $players = MinecraftPlayer::query()
-            ->whereIn('uuid', $playerUuids)
-            ->get()
-            ->keyBy('uuid');
+            if ($playerUuids->diff($players->keys())->isNotEmpty()) {
+                throw ValidationException::withMessages([
+                    'increments' => ['One or more player UUIDs do not exist.'],
+                ]);
+            }
 
-        if ($playerUuids->diff($players->keys())->isNotEmpty()) {
-            throw ValidationException::withMessages([
-                'increments' => ['One or more player UUIDs do not exist.'],
-            ]);
-        }
-
-        $applyIncrements = function () use ($validated, $players): void {
             $playerIds = collect($validated['increments'])
                 ->map(fn (array $increment) => $players->get(
                     (new MinecraftUUID($increment['player_uuid']))->trimmed()

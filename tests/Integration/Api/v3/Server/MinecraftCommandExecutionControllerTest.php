@@ -4,6 +4,7 @@ use App\Models\CommandAudit;
 use App\Models\CommandExecution;
 use App\Models\MinecraftPlayer;
 use App\Models\PlayerOpElevation;
+use App\Models\ServerToken;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 
@@ -148,6 +149,7 @@ it('stores an event with no PIM elevation association', function () {
 
 it('counts repeated event UUIDs as duplicates', function () {
     $eventId = Str::uuid()->toString();
+    $serverToken = ServerToken::factory()->create();
     $event = [
         'id' => $eventId,
         'player_uuid' => null,
@@ -160,7 +162,7 @@ it('counts repeated event UUIDs as duplicates', function () {
         'created_at' => now()->toIso8601String(),
     ];
 
-    $this->withServerToken()
+    $this->withServerToken($serverToken)
         ->postJson('http://api.localhost/v3/server/audit/command-executions', [
             'events' => [$event],
         ])
@@ -169,7 +171,7 @@ it('counts repeated event UUIDs as duplicates', function () {
         ->assertJsonPath('duplicated', 0)
         ->assertJsonPath('rejected', 0);
 
-    $this->withServerToken()
+    $this->withServerToken($serverToken)
         ->postJson('http://api.localhost/v3/server/audit/command-executions', [
             'events' => [$event, $event],
         ])
@@ -182,6 +184,7 @@ it('counts repeated event UUIDs as duplicates', function () {
 });
 
 it('rejects a command event ID reused with different content', function () {
+    $serverToken = ServerToken::factory()->create();
     $event = [
         'id' => Str::uuid()->toString(),
         'player_uuid' => null,
@@ -194,14 +197,14 @@ it('rejects a command event ID reused with different content', function () {
         'created_at' => now()->toIso8601String(),
     ];
 
-    $this->withServerToken()
+    $this->withServerToken($serverToken)
         ->postJson('http://api.localhost/v3/server/audit/command-executions', [
             'events' => [$event],
         ])
         ->assertOk();
 
     $event['command_input'] = 'say changed';
-    $this->withServerToken()
+    $this->withServerToken($serverToken)
         ->postJson('http://api.localhost/v3/server/audit/command-executions', [
             'events' => [$event],
         ])
@@ -261,4 +264,37 @@ it('rejects an elevation that belongs to a different player', function () {
         ->assertJsonValidationErrors('events.0.elevation_id');
 
     $this->assertDatabaseCount(CommandExecution::class, 0);
+});
+
+it('replays command events after their elevation changes owner', function () {
+    $player = MinecraftPlayer::factory()->create();
+    $otherPlayer = MinecraftPlayer::factory()->create();
+    $elevation = PlayerOpElevation::factory()->for($player, 'player')->create();
+    $serverToken = ServerToken::factory()->create();
+    $event = [
+        'id' => Str::uuid()->toString(),
+        'player_uuid' => $player->uuid,
+        'elevation_id' => $elevation->id,
+        'actor_type' => 'player',
+        'command_root' => 'say',
+        'command_input' => 'say replay',
+        'was_op' => true,
+        'outcome' => 'success',
+        'created_at' => now()->toIso8601String(),
+    ];
+
+    $this->withServerToken($serverToken)
+        ->postJson('http://api.localhost/v3/server/audit/command-executions', ['events' => [$event]])
+        ->assertOk()
+        ->assertJsonPath('accepted', 1);
+    $elevation->update(['player_id' => $otherPlayer->id]);
+
+    $this->withServerToken($serverToken)
+        ->postJson('http://api.localhost/v3/server/audit/command-executions', ['events' => [$event]])
+        ->assertOk()
+        ->assertJsonPath('accepted', 0)
+        ->assertJsonPath('duplicated', 1)
+        ->assertJsonPath('rejected', 0);
+
+    $this->assertDatabaseCount(CommandExecution::class, 1);
 });
