@@ -238,7 +238,8 @@ it('rejects delayed ban versions after an unban', function () {
 
     $this->postBanState($serverToken, 'ban.create', $banPayload)->assertOk()
         ->assertJsonPath('status', 'stale')
-        ->assertJsonPath('state_version', 2);
+        ->assertJsonPath('state_version', 2)
+        ->assertJsonPath('is_banned', false);
 
     $this->assertDatabaseCount(GamePlayerBan::tableName(), 1);
     $this->assertDatabaseHas(GamePlayerBan::tableName(), [
@@ -270,7 +271,9 @@ it('allows an unban tombstone to arrive before an older ban', function () {
         'banned_alias' => $banned->alias,
         'reason' => 'delayed ban',
         'state_version' => 1,
-    ])->assertOk()->assertJsonPath('status', 'stale');
+    ])->assertOk()
+        ->assertJsonPath('status', 'stale')
+        ->assertJsonPath('is_banned', false);
 
     $this->assertDatabaseCount(GamePlayerBan::tableName(), 0);
     $this->assertDatabaseHas('server_ban_states', [
@@ -356,7 +359,8 @@ it('keeps an admin unban when an older pending ban event arrives', function () {
 
     $this->postBanState($serverToken, 'ban.create', $banPayload)
         ->assertOk()
-        ->assertJsonPath('status', 'stale');
+        ->assertJsonPath('status', 'stale')
+        ->assertJsonPath('is_banned', false);
 
     $this->assertDatabaseHas('server_ban_states', [
         'server_id' => $serverToken->server_id,
@@ -387,7 +391,9 @@ it('keeps an admin ban when an older PCBridge unban event arrives', function () 
         'banned_alias' => $banned->alias,
         'unbanned_at' => now()->toIso8601String(),
         'state_version' => 1,
-    ])->assertOk()->assertJsonPath('status', 'stale');
+    ])->assertOk()
+        ->assertJsonPath('status', 'stale')
+        ->assertJsonPath('is_banned', true);
 
     expect($adminVersion)->toBeGreaterThan(1);
     expect(GamePlayerBan::query()->whereNull('unbanned_at')->exists())->toBeTrue();

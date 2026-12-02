@@ -136,7 +136,11 @@ class ServerBanStateService
             }
 
             if ($stateVersion < $state->state_version) {
-                return ['status' => 'stale', 'state_version' => (int) $state->state_version];
+                return [
+                    'status' => 'stale',
+                    'state_version' => (int) $state->state_version,
+                    'is_banned' => (bool) $state->is_banned,
+                ];
             }
 
             if ($stateVersion === (int) $state->state_version) {
