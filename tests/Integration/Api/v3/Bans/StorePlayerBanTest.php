@@ -2,6 +2,11 @@
 
 namespace Tests\Integration\Api\v2\Bans\StorePlayerBanTest;
 
+use App\Core\Domains\MinecraftUUID\Data\MinecraftUUID;
+use App\Domains\Bans\Data\CreatePlayerBan;
+use App\Domains\Bans\Data\UnbanType;
+use App\Domains\Bans\Data\UpdatePlayerBan;
+use App\Domains\Bans\Services\PlayerBanService;
 use App\Domains\MinecraftEventBus\Events\MinecraftUuidBanned;
 use App\Models\GamePlayerBan;
 use App\Models\MinecraftPlayer;
@@ -317,4 +322,163 @@ it('treats duplicate unbans as idempotent', function () {
 
     $this->assertDatabaseCount(GamePlayerBan::tableName(), 0);
     $this->assertDatabaseCount('server_ban_states', 1);
+});
+
+it('keeps an admin unban when an older pending ban event arrives', function () {
+    $serverToken = ServerToken::factory()->create();
+    $banned = MinecraftPlayer::factory()->create();
+    $banPayload = [
+        'banned_uuid' => $banned->uuid,
+        'banned_alias' => $banned->alias,
+        'reason' => 'pending ban',
+        'created_at' => now()->toIso8601String(),
+        'state_version' => 1,
+    ];
+
+    $this->postBanState($serverToken, 'ban.create', $banPayload)->assertJsonPath('status', 'applied');
+    $ban = GamePlayerBan::query()->firstOrFail();
+
+    app(PlayerBanService::class)->update(new UpdatePlayerBan(
+        id: $ban->id,
+        bannedUuid: new MinecraftUUID($banned->uuid),
+        bannedAlias: $banned->alias,
+        bannerUuid: null,
+        bannerAlias: null,
+        reason: $ban->reason ?? '',
+        additionalInfo: $ban->additional_info,
+        expiresAt: $ban->expires_at,
+        createdAt: $ban->created_at,
+        unbannedAt: now(),
+        unbannerUuid: null,
+        unbannerAlias: null,
+        unbanType: UnbanType::MANUAL,
+    ));
+
+    $this->postBanState($serverToken, 'ban.create', $banPayload)
+        ->assertOk()
+        ->assertJsonPath('status', 'stale');
+
+    $this->assertDatabaseHas('server_ban_states', [
+        'server_id' => $serverToken->server_id,
+        'banned_uuid' => strtolower($banned->uuid),
+        'is_banned' => false,
+    ]);
+    expect(GamePlayerBan::query()->firstOrFail()->unbanned_at)->not->toBeNull();
+});
+
+it('keeps an admin ban when an older PCBridge unban event arrives', function () {
+    $serverToken = ServerToken::factory()->create();
+    $banned = MinecraftPlayer::factory()->create();
+
+    app(PlayerBanService::class)->store(new CreatePlayerBan(
+        bannedUuid: new MinecraftUUID($banned->uuid),
+        bannedAlias: $banned->alias,
+        bannerUuid: null,
+        bannerAlias: null,
+        reason: 'admin ban',
+    ));
+    $adminVersion = DB::table('server_ban_states')
+        ->where('server_id', $serverToken->server_id)
+        ->where('banned_uuid', strtolower($banned->uuid))
+        ->value('state_version');
+
+    $this->postBanState($serverToken, 'ban.unban', [
+        'banned_uuid' => $banned->uuid,
+        'banned_alias' => $banned->alias,
+        'unbanned_at' => now()->toIso8601String(),
+        'state_version' => 1,
+    ])->assertOk()->assertJsonPath('status', 'stale');
+
+    expect($adminVersion)->toBeGreaterThan(1);
+    expect(GamePlayerBan::query()->whereNull('unbanned_at')->exists())->toBeTrue();
+    $this->assertDatabaseHas('server_ban_states', [
+        'server_id' => $serverToken->server_id,
+        'banned_uuid' => strtolower($banned->uuid),
+        'state_version' => $adminVersion,
+        'is_banned' => true,
+    ]);
+});
+
+it('versions API ban updates and keeps tombstones after API deletion', function () {
+    $serverToken = ServerToken::factory()->create();
+    $banned = MinecraftPlayer::factory()->create();
+    $banPayload = [
+        'banned_uuid' => $banned->uuid,
+        'banned_alias' => $banned->alias,
+        'reason' => 'API mutation',
+        'created_at' => now()->toIso8601String(),
+        'state_version' => 1,
+    ];
+
+    $this->postBanState($serverToken, 'ban.create', $banPayload)->assertJsonPath('status', 'applied');
+    $ban = GamePlayerBan::query()->firstOrFail();
+    $this->withServerToken($serverToken)
+        ->put("http://api.localhost/v3/bans/uuid/{$ban->id}", [
+            'banned_uuid' => $banned->uuid,
+            'banned_alias' => $banned->alias,
+            'reason' => 'API unban',
+            'created_at' => now()->toIso8601String(),
+            'unbanned_at' => now()->toIso8601String(),
+            'unban_type' => 'manual',
+        ])
+        ->assertOk();
+
+    $updateVersion = DB::table('server_ban_states')
+        ->where('server_id', $serverToken->server_id)
+        ->where('banned_uuid', strtolower($banned->uuid))
+        ->value('state_version');
+    expect($updateVersion)->toBeGreaterThan(1);
+
+    $this->withServerToken($serverToken)
+        ->deleteJson("http://api.localhost/v3/bans/uuid/{$ban->id}")
+        ->assertOk();
+
+    $deleteVersion = DB::table('server_ban_states')
+        ->where('server_id', $serverToken->server_id)
+        ->where('banned_uuid', strtolower($banned->uuid))
+        ->value('state_version');
+    expect($deleteVersion)->toBeGreaterThan($updateVersion);
+    $this->assertDatabaseHas('server_ban_states', [
+        'server_id' => $serverToken->server_id,
+        'banned_uuid' => strtolower($banned->uuid),
+        'is_banned' => false,
+        'state_version' => $deleteVersion,
+    ]);
+});
+
+it('versions both player states when an API update changes the banned UUID', function () {
+    $serverToken = ServerToken::factory()->create();
+    $banned = MinecraftPlayer::factory()->create();
+    $replacement = MinecraftPlayer::factory()->make();
+    $this->postBanState($serverToken, 'ban.create', [
+        'banned_uuid' => $banned->uuid,
+        'banned_alias' => $banned->alias,
+        'reason' => 'UUID update',
+        'created_at' => now()->toIso8601String(),
+        'state_version' => 1,
+    ])->assertJsonPath('status', 'applied');
+    $ban = GamePlayerBan::query()->firstOrFail();
+
+    $this->withServerToken($serverToken)
+        ->put("http://api.localhost/v3/bans/uuid/{$ban->id}", [
+            'banned_uuid' => $replacement->uuid,
+            'banned_alias' => $replacement->alias,
+            'reason' => 'UUID updated',
+            'created_at' => now()->toIso8601String(),
+        ])
+        ->assertOk();
+
+    $oldState = DB::table('server_ban_states')
+        ->where('server_id', $serverToken->server_id)
+        ->where('banned_uuid', strtolower($banned->uuid))
+        ->first();
+    $newState = DB::table('server_ban_states')
+        ->where('server_id', $serverToken->server_id)
+        ->where('banned_uuid', strtolower($replacement->uuid))
+        ->first();
+
+    expect((bool) $oldState->is_banned)->toBeFalse();
+    expect($oldState->state_version)->toBeGreaterThan(1);
+    expect((bool) $newState->is_banned)->toBeTrue();
+    expect($newState->state_version)->toBeGreaterThan(1);
 });

@@ -14,10 +14,28 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class PlayerBanService
 {
+    public function __construct(
+        private readonly ServerBanStateService $serverBanStateService,
+    ) {}
+
     public function store(CreatePlayerBan $req): GamePlayerBan
+    {
+        return $this->serverBanStateService->applyAdminMutation(
+            [$req->bannedUuid->full()],
+            fn (): GamePlayerBan => $this->create($req),
+        );
+    }
+
+    public function storeFromServerEvent(CreatePlayerBan $req): GamePlayerBan
+    {
+        return $this->create($req);
+    }
+
+    private function create(CreatePlayerBan $req): GamePlayerBan
     {
         return DB::transaction(function () use ($req): GamePlayerBan {
             $bannedPlayer = MinecraftPlayer::firstOrCreate($req->bannedUuid, alias: $req->bannedAlias);
@@ -62,43 +80,63 @@ class PlayerBanService
 
     public function update(UpdatePlayerBan $req): GamePlayerBan
     {
-        return DB::transaction(function () use ($req): GamePlayerBan {
-            $bannedPlayer = MinecraftPlayer::firstOrCreate($req->bannedUuid, alias: $req->bannedAlias);
+        $existingBan = GamePlayerBan::with('bannedPlayer')->findOrFail($req->id);
+        $existingUuid = $this->fullUuid($existingBan->bannedPlayer->uuid);
+        $updatedUuid = strtolower($req->bannedUuid->full());
 
-            $bannerPlayer = optional(
-                $req->bannerUuid,
-                fn ($uuid) => MinecraftPlayer::firstOrCreate($uuid, alias: $req->bannerAlias),
-            );
-            $unbannerPlayer = optional(
-                $req->unbannerUuid,
-                fn ($uuid) => MinecraftPlayer::firstOrCreate($uuid, alias: $req->unbannerAlias),
-            );
+        $operation = function () use ($req, $existingUuid): GamePlayerBan {
+            return DB::transaction(function () use ($req, $existingUuid): GamePlayerBan {
+                $ban = GamePlayerBan::query()
+                    ->whereKey($req->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+                $ban->load('bannedPlayer');
 
-            $ban = GamePlayerBan::findOrFail($req->id);
-            $prevBan = $ban;
+                if ($this->fullUuid($ban->bannedPlayer->uuid) !== $existingUuid) {
+                    throw new HttpException(409, 'The ban changed while it was being updated. Please retry.');
+                }
 
-            $ban->fill([
-                'banned_player_id' => $bannedPlayer->id,
-                'banned_alias_at_time' => $req->bannedAlias,
-                'banner_player_id' => $bannerPlayer?->id,
-                'reason' => $req->reason,
-                'additional_info' => $req->additionalInfo,
-                'expires_at' => $req->expiresAt,
-                'created_at' => $req->createdAt,
-                'updated_at' => now(),
-                'unbanned_at' => $req->unbannedAt,
-                'unbanner_player_id' => $unbannerPlayer?->id,
-                'unban_type' => $req->unbanType?->value,
-            ]);
-            $ban->save();
-            $ban->load('bannedPlayer', 'bannerPlayer', 'unbannerPlayer');
+                $bannedPlayer = MinecraftPlayer::firstOrCreate($req->bannedUuid, alias: $req->bannedAlias);
 
-            Log::info('Updated UUID ban', ['current_ban' => $prevBan, 'updated_ban' => $ban]);
+                $bannerPlayer = optional(
+                    $req->bannerUuid,
+                    fn ($uuid) => MinecraftPlayer::firstOrCreate($uuid, alias: $req->bannerAlias),
+                );
+                $unbannerPlayer = optional(
+                    $req->unbannerUuid,
+                    fn ($uuid) => MinecraftPlayer::firstOrCreate($uuid, alias: $req->unbannerAlias),
+                );
 
-            MinecraftUuidBanned::dispatch($ban);
+                $prevBan = $ban;
 
-            return $ban;
-        });
+                $ban->fill([
+                    'banned_player_id' => $bannedPlayer->id,
+                    'banned_alias_at_time' => $req->bannedAlias,
+                    'banner_player_id' => $bannerPlayer?->id,
+                    'reason' => $req->reason,
+                    'additional_info' => $req->additionalInfo,
+                    'expires_at' => $req->expiresAt,
+                    'created_at' => $req->createdAt,
+                    'updated_at' => now(),
+                    'unbanned_at' => $req->unbannedAt,
+                    'unbanner_player_id' => $unbannerPlayer?->id,
+                    'unban_type' => $req->unbanType?->value,
+                ]);
+                $ban->save();
+                $ban->load('bannedPlayer', 'bannerPlayer', 'unbannerPlayer');
+
+                Log::info('Updated UUID ban', ['current_ban' => $prevBan, 'updated_ban' => $ban]);
+
+                MinecraftUuidBanned::dispatch($ban);
+
+                return $ban;
+            });
+        };
+
+        return $this->serverBanStateService->applyAdminMutation(
+            [$existingUuid, $updatedUuid],
+            $operation,
+        );
     }
 
     public function unbanByUuid(
@@ -145,12 +183,29 @@ class PlayerBanService
         });
     }
 
-    public function delete(int $id)
+    public function delete(int $id): void
     {
-        $ban = GamePlayerBan::findOrFail($id);
-        $ban->delete();
+        $existingBan = GamePlayerBan::with('bannedPlayer')->findOrFail($id);
+        $existingUuid = $this->fullUuid($existingBan->bannedPlayer->uuid);
 
-        Log::info('Deleted UUID ban', ['ban' => $ban]);
+        $operation = function () use ($id, $existingUuid): void {
+            DB::transaction(function () use ($id, $existingUuid): void {
+                $ban = GamePlayerBan::query()
+                    ->whereKey($id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+                $ban->load('bannedPlayer');
+
+                if ($this->fullUuid($ban->bannedPlayer->uuid) !== $existingUuid) {
+                    throw new HttpException(409, 'The ban changed while it was being deleted. Please retry.');
+                }
+
+                $ban->delete();
+                Log::info('Deleted UUID ban', ['ban' => $ban]);
+            });
+        };
+
+        $this->serverBanStateService->applyAdminMutation([$existingUuid], $operation);
     }
 
     public function allForUuid(MinecraftUUID $playerUuid, bool $onlyActive): Collection
@@ -169,5 +224,12 @@ class PlayerBanService
         return GamePlayerBan::whereBannedPlayer($player)
             ->active()
             ->first();
+    }
+
+    private function fullUuid(string|MinecraftUUID $uuid): string
+    {
+        $uuid = $uuid instanceof MinecraftUUID ? $uuid : new MinecraftUUID($uuid);
+
+        return strtolower($uuid->full());
     }
 }

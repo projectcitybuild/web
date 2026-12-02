@@ -870,7 +870,213 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/MinecraftConfigApiData"
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        },
+                                        "config": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "properties": {
+                                                "localization": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "time_zone": {
+                                                            "type": "string"
+                                                        },
+                                                        "locale": {
+                                                            "type": "string"
+                                                        }
+                                                    }
+                                                },
+                                                "chat": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "badge_icon": {
+                                                            "type": "string"
+                                                        },
+                                                        "staff_channel": {
+                                                            "type": "string"
+                                                        }
+                                                    }
+                                                },
+                                                "warps": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "items_per_page": {
+                                                            "type": "integer"
+                                                        }
+                                                    }
+                                                },
+                                                "integrations": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "dynmap_warp_icon_name": {
+                                                            "type": "string"
+                                                        },
+                                                        "dynmap_spawn_icon_name": {
+                                                            "type": "string"
+                                                        }
+                                                    }
+                                                },
+                                                "announcements": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "interval_in_mins": {
+                                                            "type": "integer"
+                                                        },
+                                                        "messages": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "string"
+                                                            }
+                                                        }
+                                                    }
+                                                },
+                                                "messages": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "join": {
+                                                            "type": "string"
+                                                        },
+                                                        "leave": {
+                                                            "type": "string"
+                                                        },
+                                                        "first_time_join": {
+                                                            "type": "string"
+                                                        },
+                                                        "welcome": {
+                                                            "type": "string"
+                                                        }
+                                                    }
+                                                },
+                                                "motd": {
+                                                    "type": "string"
+                                                },
+                                                "tab": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "header": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "footer": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "player": {
+                                                            "type": "string"
+                                                        },
+                                                        "player_column_length": {
+                                                            "type": "integer"
+                                                        }
+                                                    }
+                                                },
+                                                "server_links": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "website": {
+                                                            "type": "string"
+                                                        },
+                                                        "custom": {
+                                                            "type": "object",
+                                                            "additionalProperties": {
+                                                                "type": "string"
+                                                            }
+                                                        }
+                                                    }
+                                                },
+                                                "hub": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "world_id": {
+                                                            "type": "string"
+                                                        },
+                                                        "x": {
+                                                            "type": "number"
+                                                        },
+                                                        "y": {
+                                                            "type": "number"
+                                                        },
+                                                        "z": {
+                                                            "type": "number"
+                                                        },
+                                                        "yaw": {
+                                                            "type": "number"
+                                                        },
+                                                        "pitch": {
+                                                            "type": "number"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "world_id",
+                                                        "x",
+                                                        "y",
+                                                        "z",
+                                                        "yaw",
+                                                        "pitch"
+                                                    ]
+                                                },
+                                                "emojis": {
+                                                    "type": "object",
+                                                    "additionalProperties": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "manage_base_url": {
+                                                    "type": "string"
+                                                },
+                                                "stat_collection_interval_seconds": {
+                                                    "type": "integer"
+                                                }
+                                            }
+                                        },
+                                        "version": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        },
+                                        "created_at": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "updated_at": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "deleted_at": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "config",
+                                        "version",
+                                        "created_at",
+                                        "updated_at",
+                                        "deleted_at"
+                                    ]
                                 }
                             }
                         }
@@ -3192,12 +3398,11 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "`MinecraftPlayerBanData`",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "type": "object",
-                                    "additionalProperties": {}
+                                    "$ref": "#/components/schemas/MinecraftPlayerBanData"
                                 }
                             }
                         }
@@ -3973,51 +4178,6 @@
                     "updated_at"
                 ],
                 "title": "MinecraftBuildData"
-            },
-            "MinecraftConfigApiData": {
-                "type": "object",
-                "properties": {
-                    "id": {
-                        "type": [
-                            "integer",
-                            "null"
-                        ]
-                    },
-                    "config": {},
-                    "version": {
-                        "type": [
-                            "integer",
-                            "null"
-                        ]
-                    },
-                    "created_at": {
-                        "type": [
-                            "string",
-                            "null"
-                        ]
-                    },
-                    "updated_at": {
-                        "type": [
-                            "string",
-                            "null"
-                        ]
-                    },
-                    "deleted_at": {
-                        "type": [
-                            "string",
-                            "null"
-                        ]
-                    }
-                },
-                "required": [
-                    "id",
-                    "config",
-                    "version",
-                    "created_at",
-                    "updated_at",
-                    "deleted_at"
-                ],
-                "title": "MinecraftConfigApiData"
             },
             "MinecraftConnectionAuthData": {
                 "type": "object",

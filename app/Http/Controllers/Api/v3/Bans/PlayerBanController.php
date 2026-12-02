@@ -13,6 +13,7 @@ use App\Domains\ServerEvents\Services\ServerEventIdempotency;
 use App\Http\Controllers\ApiController;
 use App\Http\Data\MinecraftPlayerBanData;
 use App\Http\Middleware\RequireServerToken;
+use Dedoc\Scramble\Attributes\Response as OpenApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Validator;
@@ -109,7 +110,7 @@ final class PlayerBanController extends ApiController
     {
         $validated = collect($data);
 
-        return MinecraftPlayerBanData::fromModel($this->playerBanService->store(
+        return MinecraftPlayerBanData::fromModel($this->playerBanService->storeFromServerEvent(
             new CreatePlayerBan(
                 bannedUuid: new MinecraftUUID($validated->get('banned_uuid')),
                 bannedAlias: $validated->get('banned_alias'),
@@ -144,6 +145,7 @@ final class PlayerBanController extends ApiController
         return $ban === null ? [] : MinecraftPlayerBanData::fromModel($ban)->toArray();
     }
 
+    #[OpenApiResponse(status: 200, type: MinecraftPlayerBanData::class)]
     public function update(Request $request, int $banId)
     {
         $validated = collect($request->validate([

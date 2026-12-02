@@ -746,15 +746,6 @@ export interface components {
             updated_at: string | null;
             player?: components["schemas"]["MinecraftPlayerData"] | null;
         };
-        /** MinecraftConfigApiData */
-        MinecraftConfigApiData: {
-            id: number | null;
-            config: unknown;
-            version: number | null;
-            created_at: string | null;
-            updated_at: string | null;
-            deleted_at: string | null;
-        };
         /** MinecraftConnectionAuthData */
         MinecraftConnectionAuthData: {
             bans: components["schemas"]["MinecraftConnectionBansData"] | null;
@@ -1424,7 +1415,66 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MinecraftConfigApiData"];
+                    "application/json": {
+                        id: number | null;
+                        config: {
+                            localization?: {
+                                time_zone?: string;
+                                locale?: string;
+                            };
+                            chat?: {
+                                badge_icon?: string;
+                                staff_channel?: string;
+                            };
+                            warps?: {
+                                items_per_page?: number;
+                            };
+                            integrations?: {
+                                dynmap_warp_icon_name?: string;
+                                dynmap_spawn_icon_name?: string;
+                            };
+                            announcements?: {
+                                interval_in_mins?: number;
+                                messages?: string[];
+                            };
+                            messages?: {
+                                join?: string;
+                                leave?: string;
+                                first_time_join?: string;
+                                welcome?: string;
+                            };
+                            motd?: string;
+                            tab?: {
+                                header?: string[];
+                                footer?: string[];
+                                player?: string;
+                                player_column_length?: number;
+                            };
+                            server_links?: {
+                                website?: string;
+                                custom?: {
+                                    [key: string]: string;
+                                };
+                            };
+                            hub?: {
+                                world_id: string;
+                                x: number;
+                                y: number;
+                                z: number;
+                                yaw: number;
+                                pitch: number;
+                            } | null;
+                            emojis?: {
+                                [key: string]: string;
+                            };
+                            manage_base_url?: string;
+                            stat_collection_interval_seconds?: number;
+                        } | null;
+                        version: number | null;
+                        created_at: string | null;
+                        updated_at: string | null;
+                        deleted_at: string | null;
+                    };
                 };
             };
         };
@@ -2590,14 +2640,13 @@ export interface operations {
             };
         };
         responses: {
+            /** @description `MinecraftPlayerBanData` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["MinecraftPlayerBanData"];
                 };
             };
             422: components["responses"]["ValidationException"];
