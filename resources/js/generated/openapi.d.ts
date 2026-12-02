@@ -959,17 +959,18 @@ export interface components {
             /** @enum {string} */
             event_type: "minecraft.player_world_time";
             payload: {
-                increments: {
-                    /** Format: uuid */
-                    player_uuid: string;
-                    /** Format: uuid */
-                    world_uuid: string;
-                    /** @enum {string} */
-                    game_mode: "survival" | "creative" | "adventure" | "spectator";
-                    /** Format: int64 */
-                    duration_seconds: number;
-                }[];
+                increments?: string;
             };
+            increments: {
+                /** Format: uuid */
+                player_uuid: string;
+                /** Format: uuid */
+                world_uuid: string;
+                /** @enum {string} */
+                game_mode: "survival" | "creative" | "adventure" | "spectator";
+                /** Format: int64 */
+                duration_seconds: number;
+            }[];
         };
         /** StoreMinecraftStatsRequest */
         StoreMinecraftStatsRequest: {
@@ -978,9 +979,10 @@ export interface components {
             /** @enum {string} */
             event_type: "minecraft.player_stats";
             payload: {
-                players: {
-                    [key: string]: components["schemas"]["MinecraftPlayerStatsData"];
-                };
+                players?: string;
+            };
+            players: {
+                [key: string]: components["schemas"]["MinecraftPlayerStatsData"];
             };
         };
         /**
@@ -1376,7 +1378,6 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Reports accepted, duplicate, and rejected command events. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -1391,13 +1392,6 @@ export interface operations {
                         };
                     };
                 };
-            };
-            /** @description An event ID was already used with a different payload. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
             /** @description The batch was rejected. */
             422: {
@@ -1915,28 +1909,13 @@ export interface operations {
                     event_id: string;
                     /** @enum {string} */
                     event_type: "minecraft.player_kill";
-                    payload: {
-                        /** Format: uuid */
-                        attacker_uuid: string;
-                        /** Format: uuid */
-                        victim_uuid: string;
-                        weapon?: string | null;
-                        /** Format: date-time */
-                        killed_at: string;
-                    };
+                    payload: string[];
                 };
             };
         };
         responses: {
-            /** @description The event was applied or replayed. A replay does not add another kill. */
+            /** @description No content */
             204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description The event ID was already used with a different payload. */
-            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2184,19 +2163,13 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The event was applied or replayed. A replay does not increment counters again. */
-            204: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
-            };
-            /** @description The event ID was already used with a different payload. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
+                content: {
+                    "application/json": string;
                 };
-                content?: never;
             };
             422: components["responses"]["ValidationException"];
         };
@@ -2305,7 +2278,6 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The reservation was accepted or the stored completed response was replayed. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -2314,7 +2286,6 @@ export interface operations {
                     "application/json": string[] | string | null;
                 };
             };
-            /** @description An identical event is already being processed. */
             202: {
                 headers: {
                     [name: string]: unknown;
@@ -2323,17 +2294,6 @@ export interface operations {
                     "application/json": {
                         /** @constant */
                         status: "processing";
-                    };
-                };
-            };
-            /** @description The event ID was already used with a different payload. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
                     };
                 };
             };
@@ -2354,48 +2314,18 @@ export interface operations {
                     event_id: string;
                     /** @enum {string} */
                     event_type: "minecraft.vote";
-                    payload: {
-                        /** Format: uuid */
-                        player_uuid: string;
-                        username?: string | null;
-                        service_name: string;
-                        address: string;
-                        /** Format: int64 */
-                        timestamp: number;
-                        additional_data?: string | null;
-                    };
+                    payload: string[];
                 };
             };
         };
         responses: {
-            /** @description An existing vote was returned or the event response was replayed. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        id: number;
-                    };
+                    "application/json": string;
                 };
-            };
-            /** @description The vote was created. */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        id: number;
-                    };
-                };
-            };
-            /** @description The event ID was already used with a different payload. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
             422: components["responses"]["ValidationException"];
         };
@@ -2612,53 +2542,18 @@ export interface operations {
                     event_id: string;
                     /** @enum {string} */
                     event_type: "ban.create" | "ban.unban";
-                    payload: {
-                        /** Format: uuid */
-                        banned_uuid: string;
-                        banned_alias: string;
-                        /** Format: uuid */
-                        banner_uuid?: string | null;
-                        banner_alias?: string | null;
-                        reason: string;
-                        additional_info?: string | null;
-                        /** Format: date-time */
-                        expires_at?: string | null;
-                        /** Format: date-time */
-                        created_at?: string | null;
-                        /** @description Optional only for legacy ban.create events. Legacy events use version 0. */
-                        state_version?: number;
-                    } | {
-                        /** Format: uuid */
-                        banned_uuid: string;
-                        banned_alias: string;
-                        /** Format: date-time */
-                        unbanned_at: string;
-                        /** Format: uuid */
-                        unbanner_uuid?: string | null;
-                        unbanner_alias?: string | null;
-                        state_version: number;
-                    };
+                    payload: string[];
                 };
             };
         };
         responses: {
-            /** @description The state was applied, duplicated, or acknowledged as stale. Legacy ban.create events return the canonical ban response. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": string;
                 };
-            };
-            /** @description The event ID or state version was reused with different content. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
             422: components["responses"]["ValidationException"];
         };

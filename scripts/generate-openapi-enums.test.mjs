@@ -178,13 +178,13 @@ test('normalizes enum member casing without losing word boundaries', () => {
             schemas: {
                 NamingStyle: {
                     type: 'string',
-                    enum: ['in_progress', 'UPPER_SNAKE_CASE', 'PascalCase', 'camelCase', 'kebab-case', 'XMLHttpRequest'],
+                    enum: ['in_progress', 'UPPER_SNAKE_CASE', 'PascalCase', 'camelCase', 'kebab-case', 'XMLHttpRequest', 'minecraft.player_world_time'],
                 },
             },
         },
     })
 
-    for (const memberName of ['inProgress', 'upperSnakeCase', 'pascalCase', 'camelCase', 'kebabCase', 'xmlHttpRequest']) {
+    for (const memberName of ['inProgress', 'upperSnakeCase', 'pascalCase', 'camelCase', 'kebabCase', 'xmlHttpRequest', 'minecraftPlayerWorldTime']) {
         assert.match(source, new RegExp(`    "${memberName}":`))
     }
 })
@@ -194,7 +194,7 @@ test('reports invalid and colliding normalized enum members', () => {
         ...emptySpec(),
         components: {
             schemas: {
-                InvalidMember: { type: 'string', enum: ['not.valid'] },
+                InvalidMember: { type: 'string', enum: ['not/valid'] },
             },
         },
     }), /contains a case name that is not a valid TypeScript identifier/)

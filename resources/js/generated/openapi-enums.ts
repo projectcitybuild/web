@@ -68,11 +68,11 @@ export const MinecraftOpAuditStoreRequestActor = {
 } as const
 
 export const MinecraftPlayerKillStoreRequestEvent_type = {
-    "playerKill": "minecraft.player_kill",
+    "minecraftPlayerKill": "minecraft.player_kill",
 } as const
 
 export const MinecraftVoteStoreRequestEvent_type = {
-    "vote": "minecraft.vote",
+    "minecraftVote": "minecraft.vote",
 } as const
 
 export const MoveMode = {
@@ -103,10 +103,10 @@ export const PlayerReportVisibility = {
 } as const
 
 export const StoreMinecraftPlayerWorldTimesRequestEvent_type = {
-    "playerWorldTime": "minecraft.player_world_time",
+    "minecraftPlayerWorldTime": "minecraft.player_world_time",
 } as const
 
-export const StoreMinecraftPlayerWorldTimesRequestPayloadIncrementsItemGame_mode = {
+export const StoreMinecraftPlayerWorldTimesRequestIncrementsItemGame_mode = {
     "survival": "survival",
     "creative": "creative",
     "adventure": "adventure",
@@ -114,7 +114,7 @@ export const StoreMinecraftPlayerWorldTimesRequestPayloadIncrementsItemGame_mode
 } as const
 
 export const StoreMinecraftStatsRequestEvent_type = {
-    "playerStats": "minecraft.player_stats",
+    "minecraftPlayerStats": "minecraft.player_stats",
 } as const
 
 export const TeleportMode = {

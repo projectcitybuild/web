@@ -27,6 +27,10 @@ function normalizeMemberName(value) {
         .join('')
 }
 
+function normalizeStringEnumMemberName(value) {
+    return normalizeMemberName(String(value).replace(/\./g, '_'))
+}
+
 function getMemberNames(schema, name, source) {
     const enumNames = schema['x-enumNames']
 
@@ -36,7 +40,7 @@ function getMemberNames(schema, name, source) {
 
     const memberNames = schema.enum.map((value, index) => {
         const caseName = enumNames?.[index]
-        return normalizeMemberName(caseName ?? value)
+        return normalizeStringEnumMemberName(caseName ?? value)
     })
 
     if (!memberNames.every((memberName) => /^[A-Za-z_$][\w$]*$/.test(memberName))) {
