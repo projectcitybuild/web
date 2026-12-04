@@ -37,7 +37,6 @@ final class ProcessSecurityAlertJob implements ShouldQueue
             payload: $this->payload,
             operation: function () use ($securityAlertService): array {
                 $alert = $securityAlertService->createOrGroup(
-                    $this->serverId,
                     SecurityAlertData::fromPayload($this->eventId, $this->payload),
                 );
                 return [

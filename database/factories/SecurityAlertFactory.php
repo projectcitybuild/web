@@ -3,7 +3,6 @@
 namespace Database\Factories;
 
 use App\Models\SecurityAlert;
-use App\Models\Server;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 
@@ -23,7 +22,6 @@ class SecurityAlertFactory extends Factory
 
         return [
             'id' => (string) Str::uuid(),
-            'server_id' => Server::factory(),
             'event_id' => (string) Str::uuid(),
             'type' => 'inventory.invalid_item',
             'detector' => 'watchdog.invalid_item',
@@ -35,7 +33,7 @@ class SecurityAlertFactory extends Factory
             'description' => 'An invalid item was detected.',
             'deduplication_key' => (string) Str::uuid(),
             'active_deduplication_key' => (string) Str::uuid(),
-            'evidence' => ['item' => 'unknown'],
+            'evidence' => ['findings' => []],
             'status' => 'open',
             'assigned_to' => null,
             'occurrence_count' => 1,

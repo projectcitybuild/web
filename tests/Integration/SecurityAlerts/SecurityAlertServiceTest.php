@@ -4,8 +4,8 @@ use App\Domains\SecurityAlerts\Data\SecurityAlertData;
 use App\Domains\SecurityAlerts\Data\SecurityAlertStatus;
 use App\Domains\SecurityAlerts\Notifications\SecurityAlertCreatedNotification;
 use App\Domains\SecurityAlerts\Services\SecurityAlertService;
-use App\Models\Server;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 function internalSecurityAlertData(string $eventId, array $overrides = []): SecurityAlertData
@@ -18,7 +18,11 @@ function internalSecurityAlertData(string $eventId, array $overrides = []): Secu
         'title' => 'Invalid item detected',
         'description' => 'A disallowed item was detected.',
         'deduplication_key' => 'invalid-item:player-123',
-        'evidence' => ['item' => ['material' => 'example:illegal_item']],
+        'evidence' => [
+            'findings' => [
+                ['item_metadata' => ['material' => 'example:illegal_item']],
+            ],
+        ],
         'player' => [
             'uuid' => '123e4567-e89b-12d3-a456-426614174000',
             'name' => 'ExamplePlayer',
@@ -27,50 +31,54 @@ function internalSecurityAlertData(string $eventId, array $overrides = []): Secu
 }
 
 it('allows internal audit analysis to create alerts without calling the HTTP endpoint', function () {
-    $server = Server::factory()->create();
     $eventId = (string) Str::uuid();
 
     $alert = app(SecurityAlertService::class)->createOrGroup(
-        $server->id,
         internalSecurityAlertData($eventId),
     );
 
     $this->assertModelExists($alert);
     expect($alert->event_id)->toBe($eventId);
-    expect($alert->server_id)->toBe($server->id);
+    expect(Schema::hasColumn('security_alerts', 'server_id'))->toBeFalse();
+    expect($alert->getAttributes())->not->toHaveKey('server_id');
 });
 
 it('groups repeated detections while preserving the first event and bounded evidence', function () {
-    $server = Server::factory()->create();
     $service = app(SecurityAlertService::class);
-    $first = $service->createOrGroup($server->id, internalSecurityAlertData((string) Str::uuid()));
+    $first = $service->createOrGroup(internalSecurityAlertData((string) Str::uuid()));
     $latestOccurredAt = '2026-12-02T17:00:00Z';
 
     $grouped = $service->createOrGroup(
-        $server->id,
         internalSecurityAlertData((string) Str::uuid(), [
             'occurred_at' => $latestOccurredAt,
-            'evidence' => ['item' => ['material' => 'different:item']],
+            'evidence' => [
+                'findings' => [
+                    ['item_metadata' => ['material' => 'different:item']],
+                ],
+            ],
         ]),
     );
 
     expect($grouped->id)->toBe($first->id);
     expect($grouped->occurrence_count)->toBe(2);
     expect($grouped->last_seen_at->toIso8601String())->toBe('2026-12-02T17:00:00+00:00');
-    expect($grouped->evidence)->toBe(['item' => ['material' => 'example:illegal_item']]);
+    expect($grouped->evidence)->toBe([
+        'findings' => [
+            ['item_metadata' => ['material' => 'example:illegal_item']],
+        ],
+    ]);
     $this->assertDatabaseCount('security_alerts', 1);
 });
 
 it('does not reopen a closed alert when a new event uses the same deduplication key', function () {
-    $server = Server::factory()->create();
     $service = app(SecurityAlertService::class);
-    $closedAlert = $service->createOrGroup($server->id, internalSecurityAlertData((string) Str::uuid()));
+    $closedAlert = $service->createOrGroup(internalSecurityAlertData((string) Str::uuid()));
     $closedAlert->forceFill([
         'status' => SecurityAlertStatus::CLOSED,
         'active_deduplication_key' => null,
     ])->save();
 
-    $newAlert = $service->createOrGroup($server->id, internalSecurityAlertData((string) Str::uuid()));
+    $newAlert = $service->createOrGroup(internalSecurityAlertData((string) Str::uuid()));
 
     expect($newAlert->id)->not->toBe($closedAlert->id);
     expect($closedAlert->fresh()->status)->toBe(SecurityAlertStatus::CLOSED);
@@ -81,13 +89,12 @@ it('does not reopen a closed alert when a new event uses the same deduplication 
 it('does not send another Discord notification for duplicate or grouped events', function () {
     Notification::fake();
     config(['discord.webhook_security_alert_channel' => 'https://discord.example.test/security-alerts']);
-    $server = Server::factory()->create();
     $service = app(SecurityAlertService::class);
     $eventId = (string) Str::uuid();
-    $alert = $service->createOrGroup($server->id, internalSecurityAlertData($eventId));
+    $alert = $service->createOrGroup(internalSecurityAlertData($eventId));
 
-    $service->createOrGroup($server->id, internalSecurityAlertData($eventId));
-    $service->createOrGroup($server->id, internalSecurityAlertData((string) Str::uuid()));
+    $service->createOrGroup(internalSecurityAlertData($eventId));
+    $service->createOrGroup(internalSecurityAlertData((string) Str::uuid()));
 
     Notification::assertSentToTimes($alert, SecurityAlertCreatedNotification::class, 1);
     $this->assertDatabaseCount('security_alerts', 1);

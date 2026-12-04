@@ -23,7 +23,6 @@ final class SecurityAlert extends Model
     protected $keyType = 'string';
     protected $fillable = [
         'id',
-        'server_id',
         'event_id',
         'type',
         'detector',
@@ -56,11 +55,6 @@ final class SecurityAlert extends Model
         'last_seen_at' => 'immutable_datetime',
         'closed_at' => 'immutable_datetime',
     ];
-
-    public function server(): BelongsTo
-    {
-        return $this->belongsTo(Server::class);
-    }
 
     public function assignee(): BelongsTo
     {

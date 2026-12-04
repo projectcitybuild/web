@@ -15,11 +15,11 @@ class SecurityAlertService
 {
     public const EVENT_TYPE = 'minecraft.security_alert';
 
-    public function createOrGroup(int $serverId, SecurityAlertData $data): SecurityAlert
+    public function createOrGroup(SecurityAlertData $data): SecurityAlert
     {
         try {
             [$alert, $created] = DB::transaction(
-                fn (): array => $this->persist($serverId, $data),
+                fn (): array => $this->persist($data),
                 attempts: 5,
             );
         } catch (QueryException $exception) {
@@ -28,7 +28,6 @@ class SecurityAlertService
             }
 
             $existingEvent = SecurityAlert::query()
-                ->where('server_id', $serverId)
                 ->where('event_id', $data->eventId)
                 ->first();
 
@@ -39,7 +38,7 @@ class SecurityAlertService
             // A concurrent event may have claimed this deduplication key.
             // Retry in a fresh transaction to group with it.
             [$alert, $created] = DB::transaction(
-                fn (): array => $this->persist($serverId, $data),
+                fn (): array => $this->persist($data),
                 attempts: 5,
             );
         }
@@ -63,10 +62,9 @@ class SecurityAlertService
     /**
      * @return array{SecurityAlert, bool}
      */
-    private function persist(int $serverId, SecurityAlertData $data): array
+    private function persist(SecurityAlertData $data): array
     {
         $existingEvent = SecurityAlert::query()
-            ->where('server_id', $serverId)
             ->where('event_id', $data->eventId)
             ->lockForUpdate()
             ->first();
@@ -76,7 +74,6 @@ class SecurityAlertService
         }
 
         $groupedAlert = SecurityAlert::query()
-            ->where('server_id', $serverId)
             ->where('active_deduplication_key', $data->deduplicationKey)
             ->whereIn('status', [
                 SecurityAlertStatus::OPEN->value,
@@ -98,7 +95,6 @@ class SecurityAlertService
         return [
             SecurityAlert::query()->create([
                 'id' => (string) Str::uuid(),
-                'server_id' => $serverId,
                 'event_id' => $data->eventId,
                 'type' => $data->type,
                 'detector' => $data->detector,

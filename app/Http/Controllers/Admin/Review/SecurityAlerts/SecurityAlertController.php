@@ -219,7 +219,6 @@ final class SecurityAlertController extends WebController
 
             $previousReason = $alert->resolution_reason?->value;
             $hasActiveMatch = SecurityAlert::query()
-                ->where('server_id', $alert->server_id)
                 ->where('active_deduplication_key', $alert->deduplication_key)
                 ->whereIn('status', [
                     SecurityAlertStatus::OPEN->value,

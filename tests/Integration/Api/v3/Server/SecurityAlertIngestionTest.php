@@ -20,8 +20,11 @@ function securityAlertPayload(array $overrides = []): array
         'description' => 'A disallowed item was found in the player inventory.',
         'deduplication_key' => 'invalid-item:player-123',
         'evidence' => [
-            'item' => ['material' => 'example:illegal_item', 'amount' => 1],
-            'location' => ['world' => 'survival', 'x' => 10, 'y' => 64, 'z' => -5],
+            'findings' => [[
+                'rule_identifier' => 'item.invalid',
+                'item_metadata' => ['material' => 'example:illegal_item', 'amount' => 1],
+                'location' => ['world' => 'survival', 'x' => 10, 'y' => 64, 'z' => -5],
+            ]],
         ],
         'player' => [
             'uuid' => '123e4567-e89b-12d3-a456-426614174000',
@@ -49,6 +52,13 @@ it('requires the existing server-token authentication and validates bounded aler
         ->postJson('http://api.localhost/v3/server/alerts', $invalidPayload)
         ->assertUnprocessable()
         ->assertInvalid(['event_id', 'severity', 'occurred_at', 'evidence', 'player.uuid', 'payload']);
+
+    $this->withServerToken()
+        ->postJson('http://api.localhost/v3/server/alerts', securityAlertPayload([
+            'evidence' => [['rule_identifier' => 'item.invalid']],
+        ]))
+        ->assertUnprocessable()
+        ->assertInvalid(['evidence']);
 
     Queue::assertNothingPushed();
 });

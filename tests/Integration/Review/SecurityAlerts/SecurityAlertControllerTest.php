@@ -51,7 +51,7 @@ it('filters and displays security alerts for authorized reviewers', function () 
         ->assertInertia(fn ($page) => $page
             ->component('SecurityAlerts/SecurityAlertShow')
             ->where('alert.id', $matchingAlert->id)
-            ->where('alert.evidence.item', 'unknown')
+            ->where('alert.evidence.findings', [])
             ->where('canUpdate', false)
         );
 });

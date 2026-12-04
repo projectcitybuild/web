@@ -13,7 +13,6 @@ return new class extends Migration
     {
         Schema::create('security_alerts', function (Blueprint $table) {
             $table->uuid('id')->primary();
-            $table->foreignId('server_id')->constrained()->cascadeOnDelete();
             $table->uuid('event_id');
             $table->string('type', 100);
             $table->string('detector', 100);
@@ -36,12 +35,12 @@ return new class extends Migration
             $table->string('resolution_reason', 32)->nullable();
             $table->timestamps();
 
-            $table->unique(['server_id', 'event_id']);
-            $table->unique(['server_id', 'active_deduplication_key']);
+            $table->unique('event_id');
+            $table->unique('active_deduplication_key');
             $table->index(['status', 'severity']);
             $table->index('severity');
             $table->index('type');
-            $table->index(['server_id', 'deduplication_key', 'status']);
+            $table->index(['deduplication_key', 'status']);
             $table->index('player_uuid');
         });
     }
