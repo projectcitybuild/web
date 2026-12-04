@@ -4,6 +4,8 @@ import { Routes } from '../../../../Navigation/Routes'
 import Badge from '../../../../Components/Badge.vue'
 import PageHeader from '../../../../Components/PageHeader.vue'
 import SuccessAlert from '../../../../Components/SuccessAlert.vue'
+import Timeline from '../../../../Components/Timeline.vue'
+import TimelineItem from '../../../../Components/TimelineItem.vue'
 import { format } from '../../../../Utilities/DateFormatter'
 
 const props = defineProps<AdminPageProps<'review/SecurityAlerts/SecurityAlertShow'>>()
@@ -122,21 +124,26 @@ function prettyEvidence(evidence: Record<string, JsonValue>): string {
 
                 <article class="rounded-xl border border-border bg-surface p-5">
                     <h2 class="text-base font-semibold text-foreground">Investigation history</h2>
-                    <ul v-if="alert.activities.length" class="mt-3 divide-y divide-border">
-                        <li v-for="activity in alert.activities" :key="activity.id" class="space-y-1 py-3">
-                            <div class="flex flex-wrap justify-between gap-2 text-sm">
-                                <span class="font-medium text-foreground">
-                                    {{ actionLabels[activity.action] ?? activity.action }}
-                                    <span v-if="activity.actor" class="font-normal text-muted">by {{ activity.actor }}</span>
-                                </span>
-                                <time class="text-muted">{{ format(activity.created_at) }}</time>
-                            </div>
-                            <p v-if="activity.note" class="whitespace-pre-wrap text-sm leading-6 text-foreground">{{ activity.note }}</p>
-                            <p v-if="activity.metadata?.resolution_reason" class="text-xs text-muted">
-                                Resolution: {{ activity.metadata.resolution_reason }}
-                            </p>
-                        </li>
-                    </ul>
+                    <Timeline v-if="alert.activities.length" class="mt-3">
+                        <TimelineItem
+                            v-for="activity in alert.activities"
+                            :key="activity.id"
+                        >
+                            <article class="space-y-1">
+                                <div class="flex flex-wrap justify-between gap-2 text-sm">
+                                    <span class="font-medium text-foreground">
+                                        {{ actionLabels[activity.action] ?? activity.action }}
+                                        <span v-if="activity.actor" class="font-normal text-muted">by {{ activity.actor }}</span>
+                                    </span>
+                                    <time class="text-muted">{{ format(activity.created_at) }}</time>
+                                </div>
+                                <p v-if="activity.note" class="whitespace-pre-wrap text-sm leading-6 text-foreground">{{ activity.note }}</p>
+                                <p v-if="activity.metadata?.resolution_reason" class="text-xs text-muted">
+                                    Resolution: {{ activity.metadata.resolution_reason }}
+                                </p>
+                            </article>
+                        </TimelineItem>
+                    </Timeline>
                     <p v-else class="mt-2 text-sm text-muted">No staff activity has been recorded.</p>
                 </article>
             </section>

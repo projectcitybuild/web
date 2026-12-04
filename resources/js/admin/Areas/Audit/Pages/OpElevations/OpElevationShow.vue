@@ -7,6 +7,8 @@ import Card from '../../../../Components/ManageCard.vue'
 import ListPage from '../../../../Components/ListPage.vue'
 import LinkButton from '../../../../Components/LinkButton.vue'
 import PageHeader from '../../../../Components/PageHeader.vue'
+import Timeline from '../../../../Components/Timeline.vue'
+import TimelineItem from '../../../../Components/TimelineItem.vue'
 
 const props = defineProps<AdminSharedPageProps & AdminInertiaPageProps['audit/OpElevations/OpElevationShow']>()
 
@@ -97,16 +99,11 @@ function outcomeVariant(outcome: string | null): 'success' | 'danger' | 'warning
                 No command executions recorded.
             </p>
 
-            <ol v-else aria-label="Command executions" class="space-y-0 p-4 sm:p-6">
-                <li
+            <Timeline v-else aria-label="Command executions" class="p-4 sm:p-6">
+                <TimelineItem
                     v-for="item in props.commands.data"
                     :key="item.id"
-                    class="relative pb-6 ps-7 last:pb-0 before:absolute before:start-[5px] before:top-3 before:bottom-0 before:w-px before:bg-border last:before:hidden"
                 >
-                    <span
-                        aria-hidden="true"
-                        class="absolute start-0 top-1.5 size-3 rounded-full border-2 border-primary bg-surface"
-                    />
                     <article class="space-y-3">
                         <div class="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
                             <code class="font-medium text-foreground">{{ item.commandRoot }}</code>
@@ -159,8 +156,8 @@ function outcomeVariant(outcome: string | null): 'success' | 'danger' | 'warning
                             </div>
                         </dl>
                     </article>
-                </li>
-            </ol>
+                </TimelineItem>
+            </Timeline>
 
             <template #footer>
                 <nav
