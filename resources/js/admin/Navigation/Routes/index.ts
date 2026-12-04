@@ -135,6 +135,16 @@ export const Routes = {
             visibility: (id: RouteParameter) => review(`player-reports/${id}/visibility`),
             complete: (id: RouteParameter) => review(`player-reports/${id}/complete`),
         },
+        securityAlerts: {
+            list: review('security-alerts'),
+            show: (id: RouteParameter) => review(`security-alerts/${id}`),
+            assignToSelf: (id: RouteParameter) => review(`security-alerts/${id}/assignments/self`),
+            unassign: (id: RouteParameter) => review(`security-alerts/${id}/assignment`),
+            investigate: (id: RouteParameter) => review(`security-alerts/${id}/investigate`),
+            close: (id: RouteParameter) => review(`security-alerts/${id}/close`),
+            reopen: (id: RouteParameter) => review(`security-alerts/${id}/reopen`),
+            addNote: (id: RouteParameter) => review(`security-alerts/${id}/notes`),
+        },
     },
     audit: {
         overview: audit(),

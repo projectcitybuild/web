@@ -13,6 +13,7 @@ class DiscordMessage
      * @param  DiscordPoll|null  $poll  Optional poll to include with the message
      * @param  bool  $tts  True if this is a text-to-speech message
      * @param  array<DiscordEmbed>  $embeds  Embedded rich content
+     * @param  array{parse?: list<string>, roles?: list<string>, users?: list<string>, replied_user?: bool}|null  $allowedMentions  Explicit mentions allowed in the message
      *
      * @see https://discord.com/developers/docs/resources/webhook#execute-webhook
      */
@@ -25,11 +26,12 @@ class DiscordMessage
         public ?DiscordPoll $poll = null,
         public bool $tts = false,
         public array $embeds = [],
+        public ?array $allowedMentions = null,
     ) {}
 
     public function toJson(): array
     {
-        return [
+        $payload = [
             'content' => $this->content,
             'username' => $this->username,
             'avatar_url' => $this->avatarUrl,
@@ -45,5 +47,11 @@ class DiscordMessage
             'embeds' => array_map(fn ($embed) => $embed->toJson(), $this->embeds),
             'poll' => $this->poll?->toJson(),
         ];
+
+        if ($this->allowedMentions !== null) {
+            $payload['allowed_mentions'] = $this->allowedMentions;
+        }
+
+        return $payload;
     }
 }

@@ -1,0 +1,87 @@
+<?php
+
+namespace App\Http\Data;
+
+use App\Models\SecurityAlert;
+use App\Models\SecurityAlertActivity;
+use Illuminate\Database\Eloquent\Collection;
+use Spatie\LaravelData\Data;
+
+final class AdminSecurityAlertData extends Data
+{
+    /**
+     * @param  array<string, mixed>  $evidence
+     * @param  list<array{id: int, action: string, note: ?string, actor: ?string, metadata: ?array, created_at: string}>  $activities
+     */
+    public function __construct(
+        public string $id,
+        public string $event_id,
+        public string $severity,
+        public string $status,
+        public string $type,
+        public string $detector,
+        public string $occurred_at,
+        public ?array $player,
+        public string $title,
+        public string $description,
+        public string $deduplication_key,
+        public array $evidence,
+        public int $occurrence_count,
+        public string $first_seen_at,
+        public string $last_seen_at,
+        public ?string $closed_at,
+        public ?string $closed_by_name,
+        public ?string $resolution_reason,
+        public ?array $assignee,
+        public array $activities,
+    ) {}
+
+    /**
+     * @param  Collection<int, SecurityAlertActivity>  $activities
+     */
+    public static function fromModel(SecurityAlert $alert, Collection $activities): self
+    {
+        return new self(
+            id: $alert->id,
+            event_id: $alert->event_id,
+            severity: $alert->severity->value,
+            status: $alert->status->value,
+            type: $alert->type,
+            detector: $alert->detector,
+            occurred_at: $alert->occurred_at->toIso8601String(),
+            player: $alert->player_uuid !== null || $alert->player_name !== null
+                ? [
+                    'uuid' => $alert->player_uuid,
+                    'name' => $alert->player_name,
+                ]
+                : null,
+            title: $alert->title,
+            description: $alert->description,
+            deduplication_key: $alert->deduplication_key,
+            evidence: $alert->evidence,
+            occurrence_count: $alert->occurrence_count,
+            first_seen_at: $alert->first_seen_at->toIso8601String(),
+            last_seen_at: $alert->last_seen_at->toIso8601String(),
+            closed_at: $alert->closed_at?->toIso8601String(),
+            closed_by_name: $alert->closedBy?->username,
+            resolution_reason: $alert->resolution_reason?->value,
+            assignee: $alert->assignee !== null
+                ? [
+                    'id' => $alert->assignee->id,
+                    'name' => $alert->assignee->username,
+                ]
+                : null,
+            activities: $activities
+                ->map(fn ($activity): array => [
+                    'id' => $activity->id,
+                    'action' => $activity->action,
+                    'note' => $activity->note,
+                    'actor' => $activity->account?->username,
+                    'metadata' => $activity->metadata,
+                    'created_at' => $activity->created_at->toIso8601String(),
+                ])
+                ->values()
+                ->all(),
+        );
+    }
+}

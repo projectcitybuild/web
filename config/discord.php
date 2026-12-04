@@ -27,6 +27,16 @@ return [
     'webhook_player_report_admin_channel' => env('DISCORD_WEBHOOK_PLAYER_REPORT_ADMIN'),
 
     /**
+     * Channel for security alert notifications
+     */
+    'webhook_security_alert_channel' => env('DISCORD_WEBHOOK_SECURITY_ALERT'),
+
+    /**
+     * Optional Discord role to mention for high-severity security alerts
+     */
+    'security_alert_staff_role_id' => env('DISCORD_SECURITY_ALERT_STAFF_ROLE_ID'),
+
+    /**
      * Channel for contact form submissions
      */
     'webhook_contact_channel' => env('DISCORD_WEBHOOK_CONTACT'),

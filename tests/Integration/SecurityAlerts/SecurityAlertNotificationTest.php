@@ -1,0 +1,76 @@
+<?php
+
+use App\Core\Data\JobQueue;
+use App\Core\Domains\Discord\Data\DiscordMessage;
+use App\Core\Domains\Discord\DiscordWebhook;
+use App\Domains\SecurityAlerts\Notifications\SecurityAlertCreatedNotification;
+use App\Models\SecurityAlert;
+use Illuminate\Http\Client\RequestException;
+use Illuminate\Notifications\SendQueuedNotifications;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
+
+it('queues alert notifications on the Discord queue with retry handling', function () {
+    Queue::fake([SendQueuedNotifications::class]);
+    $alert = SecurityAlert::factory()->create();
+
+    Notification::route('discord', 'https://discord.example.test/webhooks/security-alerts')
+        ->notify(new SecurityAlertCreatedNotification($alert->id));
+
+    $job = Queue::pushed(SendQueuedNotifications::class)->sole();
+    expect($job->queue)->toBe(JobQueue::DISCORD->value);
+    expect($job->tries)->toBe(5);
+    expect($job->backoff())->toBe([10, 60, 300]);
+});
+
+it('formats severity, alert details, the Review link, and configurable staff mentions', function () {
+    config(['discord.security_alert_staff_role_id' => '12345678901234567']);
+    $alert = SecurityAlert::factory()->create([
+        'severity' => 'critical',
+        'player_name' => 'ExamplePlayer',
+        'description' => 'A suspicious item was detected.',
+    ]);
+
+    $message = (new SecurityAlertCreatedNotification($alert->id))->toDiscord($alert);
+
+    expect($message->content)->toBe('<@&12345678901234567>');
+    expect($message->allowedMentions)->toBe([
+        'parse' => [],
+        'roles' => ['12345678901234567'],
+    ]);
+    expect($message->embeds[0]->description)->toBe('A suspicious item was detected.');
+    expect($message->embeds[0]->url)->toBe(route('review.security-alerts.show', $alert));
+    expect($message->embeds[0]->fields[0]->value)->toBe('CRITICAL');
+    expect($message->embeds[0]->fields[1]->value)->toBe('ExamplePlayer');
+});
+
+it('surfaces transient Discord webhook failures so queued delivery can retry', function () {
+    Http::fake([
+        'https://discord.example.test/webhooks/*' => Http::sequence()
+            ->push('Discord is unavailable.', 503)
+            ->push('', 204),
+    ]);
+    $webhook = app(DiscordWebhook::class);
+    $failed = false;
+
+    try {
+        $webhook->send(
+            'https://discord.example.test/webhooks/security-alerts',
+            new DiscordMessage(content: 'Security alert'),
+            wait: true,
+        );
+    } catch (RequestException) {
+        $failed = true;
+    }
+
+    expect($failed)->toBeTrue();
+
+    $webhook->send(
+        'https://discord.example.test/webhooks/security-alerts',
+        new DiscordMessage(content: 'Security alert'),
+        wait: true,
+    );
+
+    Http::assertSentCount(2);
+});

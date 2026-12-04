@@ -452,6 +452,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/server/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["minecraftSecurityAlert.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/server/stats": {
         parameters: {
             query?: never;
@@ -943,6 +959,11 @@ export interface components {
             /** Format: date-time */
             ended_at: string;
         };
+        /**
+         * SecurityAlertSeverity
+         * @enum {string}
+         */
+        SecurityAlertSeverity: "low" | "medium" | "high" | "critical";
         /** StoreMinecraftPlayerWorldTimesRequest */
         StoreMinecraftPlayerWorldTimesRequest: {
             /** Format: uuid */
@@ -974,6 +995,24 @@ export interface components {
             };
             players: {
                 [key: string]: components["schemas"]["MinecraftPlayerStatsData"];
+            };
+        };
+        /** StoreSecurityAlertRequest */
+        StoreSecurityAlertRequest: {
+            /** Format: uuid */
+            event_id: string;
+            type: string;
+            detector: string;
+            severity: components["schemas"]["SecurityAlertSeverity"];
+            /** Format: date-time */
+            occurred_at: string;
+            title: string;
+            description: string;
+            deduplication_key: string;
+            evidence: string[];
+            player?: {
+                uuid?: string;
+                name?: string | null;
             };
         };
         /**
@@ -2313,6 +2352,30 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "minecraftSecurityAlert.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreSecurityAlertRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            422: components["responses"]["ValidationException"];
         };
     };
     "minecraftStats.store": {

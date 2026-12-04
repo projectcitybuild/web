@@ -56,6 +56,7 @@ import {
     IconMedal,
     IconGift,
     IconPrompt,
+    IconUserExclamation,
 } from '@tabler/icons-vue'
 
 export type IconComponent = Component
@@ -117,6 +118,7 @@ export const Icons = {
     clockSearch: IconClockSearch,
     flag: IconFlag,
     prompt: IconPrompt,
+    userExclamation: IconUserExclamation,
 } satisfies Record<string, Component>
 </script>
 

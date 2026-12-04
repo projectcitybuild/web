@@ -2703,6 +2703,39 @@
                 }
             }
         },
+        "/v3/server/alerts": {
+            "post": {
+                "operationId": "minecraftSecurityAlert.store",
+                "tags": [
+                    "MinecraftSecurityAlert"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreSecurityAlertRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/v3/server/stats": {
             "post": {
                 "operationId": "minecraftStats.store",
@@ -5075,6 +5108,16 @@
                 ],
                 "title": "PlayerOpElevation"
             },
+            "SecurityAlertSeverity": {
+                "type": "string",
+                "enum": [
+                    "low",
+                    "medium",
+                    "high",
+                    "critical"
+                ],
+                "title": "SecurityAlertSeverity"
+            },
             "StoreMinecraftPlayerWorldTimesRequest": {
                 "type": "object",
                 "properties": {
@@ -5178,6 +5221,79 @@
                     "players"
                 ],
                 "title": "StoreMinecraftStatsRequest"
+            },
+            "StoreSecurityAlertRequest": {
+                "type": "object",
+                "properties": {
+                    "event_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "type": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9][a-z0-9._-]*$",
+                        "maxLength": 100
+                    },
+                    "detector": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9][a-z0-9._-]*$",
+                        "maxLength": 100
+                    },
+                    "severity": {
+                        "$ref": "#/components/schemas/SecurityAlertSeverity"
+                    },
+                    "occurred_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?(?:Z|\\+00:00)$"
+                    },
+                    "title": {
+                        "type": "string",
+                        "maxLength": 160
+                    },
+                    "description": {
+                        "type": "string",
+                        "maxLength": 4000
+                    },
+                    "deduplication_key": {
+                        "type": "string",
+                        "maxLength": 191
+                    },
+                    "evidence": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "minItems": 1
+                    },
+                    "player": {
+                        "type": "object",
+                        "properties": {
+                            "uuid": {
+                                "type": "string"
+                            },
+                            "name": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 64
+                            }
+                        }
+                    }
+                },
+                "required": [
+                    "event_id",
+                    "type",
+                    "detector",
+                    "severity",
+                    "occurred_at",
+                    "title",
+                    "description",
+                    "deduplication_key",
+                    "evidence"
+                ],
+                "title": "StoreSecurityAlertRequest"
             },
             "TeleportMode": {
                 "type": "string",

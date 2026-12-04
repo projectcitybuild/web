@@ -459,6 +459,57 @@ declare global {
             canAssignCurrentAccount: boolean
             canUpdate: boolean
         }
+        'review/SecurityAlerts/SecurityAlertList': {
+            alerts: {
+                data: App.Http.Data.AdminSecurityAlertListData[]
+                current_page: number
+                total: number
+                last_page: number
+                links: Array<{ url: string | null; label: string; active: boolean }>
+            }
+            filters: {
+                status: string
+                severity: string
+                type: string
+                player: string
+                assigned_to: string
+            }
+            typeOptions: string[]
+            staffOptions: Array<{ id: number; name: string }>
+        }
+        'review/SecurityAlerts/SecurityAlertShow': {
+            alert: {
+                id: string
+                event_id: string
+                severity: string
+                status: string
+                type: string
+                detector: string
+                occurred_at: string
+                player: { uuid: string | null; name: string | null } | null
+                title: string
+                description: string
+                deduplication_key: string
+                evidence: Record<string, JsonValue>
+                occurrence_count: number
+                first_seen_at: string
+                last_seen_at: string
+                closed_at: string | null
+                closed_by_name: string | null
+                resolution_reason: string | null
+                assignee: { id: number; name: string } | null
+                activities: Array<{
+                    id: number
+                    action: string
+                    note: string | null
+                    actor: string | null
+                    metadata: Record<string, JsonValue> | null
+                    created_at: string
+                }>
+            }
+            relatedAudits: Array<{ id: number; event: string; created_at: string }>
+            canUpdate: boolean
+        }
         'manage/Home': {
             recentActivities: App.Http.Data.ManageHomeRecentActivityData[]
             activityUrl?: string

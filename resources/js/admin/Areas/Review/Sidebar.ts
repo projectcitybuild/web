@@ -37,9 +37,15 @@ export const sidebarMenu: SidebarSection[] = [
             {
                 title: 'Player Reports',
                 route: Routes.review.playerReports.list,
-                icon: 'flag',
+                icon: 'userExclamation',
                 permission: 'web.review.player_reports.view',
                 countKey: 'pending_player_reports',
+            },
+            {
+                title: 'Security Alerts',
+                route: Routes.review.securityAlerts.list,
+                icon: 'flag',
+                permission: 'web.review.security_alerts.view',
             },
         ],
     },

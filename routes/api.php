@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\v3\Server\MinecraftPlayerKillController;
 use App\Http\Controllers\Api\v3\Server\MinecraftPlayerNicknameChangeController;
 use App\Http\Controllers\Api\v3\Server\MinecraftPlayerWorldTimeController;
 use App\Http\Controllers\Api\v3\Server\MinecraftRegisterController;
+use App\Http\Controllers\Api\v3\Server\MinecraftSecurityAlertController;
 use App\Http\Controllers\Api\v3\Server\MinecraftStatsController;
 use App\Http\Controllers\Api\v3\Server\MinecraftVoteController;
 use App\Http\Controllers\Api\v3\Warps\MinecraftWarpController;
@@ -62,6 +63,7 @@ Route::domain(config('app.api_url'))->group(function () {
                 Route::post('pim/op/grant', [MinecraftOpElevationController::class, 'grant']);
                 Route::post('pim/op/revoke', [MinecraftOpElevationController::class, 'revoke']);
                 Route::post('audit/command-executions', [MinecraftCommandExecutionController::class, 'store']);
+                Route::post('alerts', [MinecraftSecurityAlertController::class, 'store']);
 
                 Route::post('register', [MinecraftRegisterController::class, 'store'])
                     ->middleware('throttle:3,1');

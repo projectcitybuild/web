@@ -10,4 +10,6 @@ enum WebReviewPermission: string
     case BUILD_RANK_APPS_DECIDE = 'web.review.build_rank_apps.decide';
     case PLAYER_REPORTS_VIEW = 'web.review.player_reports.view';
     case PLAYER_REPORTS_UPDATE = 'web.review.player_reports.update';
+    case SECURITY_ALERTS_VIEW = 'web.review.security_alerts.view';
+    case SECURITY_ALERTS_UPDATE = 'web.review.security_alerts.update';
 }

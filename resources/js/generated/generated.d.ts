@@ -96,7 +96,9 @@ declare namespace App {
                 | "web.review.build_rank_apps.view"
                 | "web.review.build_rank_apps.decide"
                 | "web.review.player_reports.view"
-                | "web.review.player_reports.update";
+                | "web.review.player_reports.update"
+                | "web.review.security_alerts.view"
+                | "web.review.security_alerts.update";
         }
         export namespace PlayerMail {
             export namespace Data {
@@ -116,6 +118,19 @@ declare namespace App {
             export namespace Data {
                 export type MoveMode = "walk" | "fly";
                 export type TeleportMode = "off" | "request" | "auto";
+            }
+        }
+        export namespace SecurityAlerts {
+            export namespace Data {
+                export type SecurityAlertResolutionReason =
+                    | "confirmed_violation"
+                    | "false_positive"
+                    | "handled_resolved"
+                    | "other";
+                export type SecurityAlertSeverity =
+                    "low" | "medium" | "high" | "critical";
+                export type SecurityAlertStatus =
+                    "open" | "investigating" | "closed";
             }
         }
     }
@@ -412,6 +427,48 @@ declare namespace App {
                 additional_homes: number | null;
                 accounts_count?: number | null;
                 permissions_count?: number | null;
+            };
+            export type AdminSecurityAlertData = {
+                id: string;
+                event_id: string;
+                severity: string;
+                status: string;
+                type: string;
+                detector: string;
+                occurred_at: string;
+                player: Array<any> | null;
+                title: string;
+                description: string;
+                deduplication_key: string;
+                evidence: Record<string, any>;
+                occurrence_count: number;
+                first_seen_at: string;
+                last_seen_at: string;
+                closed_at: string | null;
+                closed_by_name: string | null;
+                resolution_reason: string | null;
+                assignee: Array<any> | null;
+                activities: {
+                    id: number;
+                    action: string;
+                    note: string | null;
+                    actor: string | null;
+                    metadata: Array<any> | null;
+                    created_at: string;
+                }[];
+            };
+            export type AdminSecurityAlertListData = {
+                id: string;
+                severity: string;
+                status: string;
+                type: string;
+                player_name: string | null;
+                player_uuid: string | null;
+                first_seen_at: string;
+                last_seen_at: string;
+                occurrence_count: number;
+                assigned_to: number | null;
+                assignee_name: string | null;
             };
             export type AdminServerData = {
                 id: number;

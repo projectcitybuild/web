@@ -102,6 +102,26 @@ export const PlayerReportVisibility = {
     "administrators": "administrators",
 } as const
 
+export const SecurityAlertResolutionReason = {
+    "confirmedViolation": "confirmed_violation",
+    "falsePositive": "false_positive",
+    "handledResolved": "handled_resolved",
+    "other": "other",
+} as const
+
+export const SecurityAlertSeverity = {
+    "low": "low",
+    "medium": "medium",
+    "high": "high",
+    "critical": "critical",
+} as const
+
+export const SecurityAlertStatus = {
+    "open": "open",
+    "investigating": "investigating",
+    "closed": "closed",
+} as const
+
 export const StoreMinecraftPlayerWorldTimesRequestEvent_type = {
     "minecraftPlayerWorldTime": "minecraft.player_world_time",
 } as const

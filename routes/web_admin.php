@@ -48,6 +48,7 @@ use App\Http\Controllers\Admin\Review\BanAppeals\BanAppealController;
 use App\Http\Controllers\Admin\Review\BuilderRanks\BuilderRanksController;
 use App\Http\Controllers\Admin\Review\HomeController as ReviewHomeController;
 use App\Http\Controllers\Admin\Review\PlayerReports\PlayerReportController;
+use App\Http\Controllers\Admin\Review\SecurityAlerts\SecurityAlertController;
 use Illuminate\Support\Facades\Route;
 use Inertia\EncryptHistoryMiddleware;
 
@@ -244,6 +245,17 @@ Route::name('review.')
             ->name('player-reports.attachments.download');
         Route::get('player-reports/{playerReport}/attachments/{attachment}/preview', [PlayerReportController::class, 'previewAttachment'])
             ->name('player-reports.attachments.preview');
+
+        Route::prefix('security-alerts')->name('security-alerts.')->group(function () {
+            Route::get('/', [SecurityAlertController::class, 'index'])->name('index');
+            Route::get('{securityAlert}', [SecurityAlertController::class, 'show'])->name('show');
+            Route::post('{securityAlert}/assignments/self', [SecurityAlertController::class, 'assignToSelf'])->name('assign-self');
+            Route::delete('{securityAlert}/assignment', [SecurityAlertController::class, 'unassign'])->name('unassign');
+            Route::post('{securityAlert}/investigate', [SecurityAlertController::class, 'investigate'])->name('investigate');
+            Route::post('{securityAlert}/close', [SecurityAlertController::class, 'close'])->name('close');
+            Route::post('{securityAlert}/reopen', [SecurityAlertController::class, 'reopen'])->name('reopen');
+            Route::post('{securityAlert}/notes', [SecurityAlertController::class, 'addNote'])->name('notes.store');
+        });
     });
 
 Route::name('auditing.')
