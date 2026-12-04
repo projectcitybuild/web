@@ -12,8 +12,8 @@ use stdClass;
 
 final class StoreSecurityAlertRequest extends FormRequest
 {
-    private const MAX_REQUEST_BYTES = 16_384;
-    private const MAX_EVIDENCE_BYTES = 8_192;
+    private const MAX_REQUEST_BYTES = 48 * 1024;
+    private const MAX_EVIDENCE_BYTES = 32 * 1024;
 
     public function authorize(): bool
     {
@@ -30,12 +30,13 @@ final class StoreSecurityAlertRequest extends FormRequest
             'occurred_at' => [
                 'required',
                 'date',
-                'regex:/\A\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|\+00:00)\z/',
+                'regex:/\A\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|\+00:00)\z/',
             ],
             'title' => ['required', 'string', 'max:160'],
             'description' => ['required', 'string', 'max:4000'],
             'deduplication_key' => ['required', 'string', 'max:191'],
             'evidence' => ['required', 'array'],
+            'evidence.findings' => ['present', 'array'],
             'player' => ['sometimes', 'array:uuid,name'],
             'player.uuid' => ['required_with:player', new MinecraftUUIDRule],
             'player.name' => ['sometimes', 'nullable', 'string', 'max:64'],
@@ -51,7 +52,7 @@ final class StoreSecurityAlertRequest extends FormRequest
             function (Validator $validator): void {
                 $content = $this->getContent();
                 if (strlen($content) > self::MAX_REQUEST_BYTES) {
-                    $validator->errors()->add('payload', 'The alert request must not exceed 16 kilobytes.');
+                    $validator->errors()->add('payload', 'The alert request must not exceed 48 kilobytes.');
 
                     return;
                 }
@@ -89,9 +90,12 @@ final class StoreSecurityAlertRequest extends FormRequest
                 if (! ($payload->evidence ?? null) instanceof stdClass) {
                     $validator->errors()->add('evidence', 'The evidence field must be a JSON object.');
                 } elseif (
-                    strlen(json_encode($payload->evidence, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES)) > self::MAX_EVIDENCE_BYTES
+                    strlen(json_encode(
+                        $payload->evidence,
+                        JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE,
+                    )) > self::MAX_EVIDENCE_BYTES
                 ) {
-                    $validator->errors()->add('evidence', 'The evidence object must not exceed 8 kilobytes.');
+                    $validator->errors()->add('evidence', 'The evidence object must not exceed 32 kilobytes.');
                 } elseif ($this->exceedsEvidenceDepth($payload->evidence)) {
                     $validator->errors()->add('evidence', 'The evidence object must not exceed five levels of nesting.');
                 }

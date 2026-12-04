@@ -1,0 +1,32 @@
+{
+  "event_id": "00000000-0000-4000-8000-000000000001",
+  "type": "inventory.invalid_item",
+  "detector": "watchdog.invalid_item",
+  "severity": "high",
+  "occurred_at": "2026-12-01T00:00:00.123456789Z",
+  "player": {
+    "uuid": "123e4567-e89b-12d3-a456-426614174000",
+    "name": "Player"
+  },
+  "title": "Invalid inventory item detected",
+  "description": "1 invalid inventory finding(s) were detected.",
+  "deduplication_key": "contract-fixture-deduplication-key",
+  "evidence": {
+    "truncated": false,
+    "included_findings": 1,
+    "total_findings": 1,
+    "omitted_findings": 0,
+    "findings": [
+      {
+        "rule_identifier": "item.stack_size_out_of_range",
+        "explanation": "Invalid item property",
+        "location": "inventory[0]",
+        "item_fingerprint": "fingerprint-1",
+        "item_metadata": {
+          "material": "minecraft:stone"
+        },
+        "evidence": "amount=65,max_stack_size=64"
+      }
+    ]
+  }
+}

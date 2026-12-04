@@ -17,7 +17,7 @@ return new class extends Migration
             $table->string('type', 100);
             $table->string('detector', 100);
             $table->string('severity', 16);
-            $table->dateTime('occurred_at');
+            $table->dateTime('occurred_at', 6);
             $table->string('player_uuid', 36)->nullable();
             $table->string('player_name', 64)->nullable();
             $table->string('title', 160);
@@ -28,12 +28,12 @@ return new class extends Migration
             $table->string('status', 16)->default('open');
             $table->foreignId('assigned_to')->nullable()->constrained('accounts')->nullOnDelete();
             $table->unsignedInteger('occurrence_count')->default(1);
-            $table->dateTime('first_seen_at');
-            $table->dateTime('last_seen_at');
-            $table->dateTime('closed_at')->nullable();
+            $table->dateTime('first_seen_at', 6);
+            $table->dateTime('last_seen_at', 6);
+            $table->dateTime('closed_at', 6)->nullable();
             $table->foreignId('closed_by')->nullable()->constrained('accounts')->nullOnDelete();
             $table->string('resolution_reason', 32)->nullable();
-            $table->timestamps();
+            $table->timestamps(6);
 
             $table->unique('event_id');
             $table->unique('active_deduplication_key');

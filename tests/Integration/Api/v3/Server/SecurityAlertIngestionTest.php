@@ -3,6 +3,7 @@
 use App\Domains\SecurityAlerts\Jobs\ProcessSecurityAlertJob;
 use App\Domains\SecurityAlerts\Services\SecurityAlertService;
 use App\Domains\ServerEvents\Services\ServerEventIdempotency;
+use App\Models\SecurityAlert;
 use App\Models\ServerToken;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
@@ -63,25 +64,156 @@ it('requires the existing server-token authentication and validates bounded aler
     Queue::assertNothingPushed();
 });
 
-it('rejects alert requests that exceed the payload size limits', function () {
+it('accepts UTC timestamps with up to nine fractional digits', function () {
     Queue::fake([ProcessSecurityAlertJob::class]);
 
-    $this->withServerToken()
-        ->postJson('http://api.localhost/v3/server/alerts', securityAlertPayload([
-            'title' => str_repeat('A', 161),
-            'evidence' => ['details' => str_repeat('x', 9_000)],
-        ]))
-        ->assertUnprocessable()
-        ->assertInvalid(['title', 'evidence']);
+    foreach ([
+        '2026-12-02T16:30:00Z',
+        '2026-12-02T16:30:00.123Z',
+        '2026-12-02T16:30:00.123456Z',
+        '2026-12-02T16:30:00.123456789Z',
+    ] as $occurredAt) {
+        $this->withServerToken()
+            ->postJson('http://api.localhost/v3/server/alerts', securityAlertPayload([
+                'occurred_at' => $occurredAt,
+            ]))
+            ->assertAccepted();
+    }
 
     $this->withServerToken()
         ->postJson('http://api.localhost/v3/server/alerts', securityAlertPayload([
-            'evidence' => ['details' => str_repeat('x', 17_000)],
+            'occurred_at' => '2026-12-02T16:30:00.1234567890Z',
         ]))
+        ->assertUnprocessable()
+        ->assertInvalid(['occurred_at']);
+
+    Queue::assertPushed(ProcessSecurityAlertJob::class, 4);
+});
+
+it('accepts the mirrored PCBridge contract fixture', function () {
+    Queue::fake([ProcessSecurityAlertJob::class]);
+
+    $fixtureJson = file_get_contents(base_path('tests/Fixtures/security-alert-payload-contract.json'));
+    if (! is_string($fixtureJson)) {
+        throw new RuntimeException('Could not read the PCBridge security alert contract fixture.');
+    }
+
+    $fixture = json_decode($fixtureJson, false, 32, JSON_THROW_ON_ERROR);
+    expect($fixture->occurred_at)->toBe('2026-12-01T00:00:00.123456789Z');
+    expect($fixture->evidence)->toBeObject();
+    expect($fixture->evidence->findings)->toBeArray();
+    expect(property_exists($fixture, 'server_id'))->toBeFalse();
+
+    $this->withServerToken()
+        ->postJson(
+            'http://api.localhost/v3/server/alerts',
+            json_decode($fixtureJson, true, 32, JSON_THROW_ON_ERROR),
+        )
+        ->assertAccepted()
+        ->assertJson(['status' => 'accepted']);
+});
+
+it('enforces the evidence and complete request byte limits', function () {
+    Queue::fake([ProcessSecurityAlertJob::class]);
+
+    $maxEvidenceBytes = 32 * 1024;
+    $emptyEvidenceBytes = strlen(json_encode(
+        ['findings' => [], 'details' => ''],
+        JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE,
+    ));
+
+    $this->withServerToken()
+        ->postJson('http://api.localhost/v3/server/alerts', securityAlertPayload([
+            'evidence' => [
+                'findings' => [],
+                'details' => str_repeat('x', $maxEvidenceBytes - $emptyEvidenceBytes),
+            ],
+        ]))
+        ->assertAccepted();
+
+    $this->withServerToken()
+        ->postJson('http://api.localhost/v3/server/alerts', securityAlertPayload([
+            'evidence' => [
+                'findings' => [],
+                'details' => str_repeat('x', $maxEvidenceBytes - $emptyEvidenceBytes + 1),
+            ],
+        ]))
+        ->assertUnprocessable()
+        ->assertInvalid(['evidence']);
+
+    $unicodePayload = securityAlertPayload([
+        'evidence' => [
+            'findings' => [],
+            'details' => str_repeat('界', 11_000),
+        ],
+    ]);
+    $unicodeBody = json_encode(
+        $unicodePayload,
+        JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE,
+    );
+
+    $this->withServerToken()
+        ->call(
+            'POST',
+            'http://api.localhost/v3/server/alerts',
+            [],
+            [],
+            [],
+            ['CONTENT_TYPE' => 'application/json'],
+            $unicodeBody,
+        )
+        ->assertUnprocessable()
+        ->assertInvalid(['evidence']);
+
+    $maxRequestBytes = 48 * 1024;
+    $requestBody = json_encode(securityAlertPayload(), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
+    $bodyAtLimit = $requestBody.str_repeat(' ', $maxRequestBytes - strlen($requestBody));
+
+    $this->withServerToken()
+        ->call(
+            'POST',
+            'http://api.localhost/v3/server/alerts',
+            [],
+            [],
+            [],
+            ['CONTENT_TYPE' => 'application/json'],
+            $bodyAtLimit,
+        )
+        ->assertAccepted();
+
+    $this->withServerToken()
+        ->call(
+            'POST',
+            'http://api.localhost/v3/server/alerts',
+            [],
+            [],
+            [],
+            ['CONTENT_TYPE' => 'application/json'],
+            $bodyAtLimit.' ',
+        )
         ->assertUnprocessable()
         ->assertInvalid(['payload']);
 
-    Queue::assertNothingPushed();
+    Queue::assertPushed(ProcessSecurityAlertJob::class, 2);
+});
+
+it('persists nanosecond timestamps at database microsecond precision', function () {
+    Queue::fake([ProcessSecurityAlertJob::class]);
+    $serverToken = ServerToken::factory()->create();
+    $payload = securityAlertPayload([
+        'occurred_at' => '2026-12-02T16:30:00.123456789Z',
+    ]);
+
+    $this->withServerToken($serverToken)
+        ->postJson('http://api.localhost/v3/server/alerts', $payload)
+        ->assertAccepted();
+
+    Queue::pushed(ProcessSecurityAlertJob::class)
+        ->sole()
+        ->handle(app(ServerEventIdempotency::class), app(SecurityAlertService::class));
+
+    expect(SecurityAlert::query()->sole()->occurred_at->format('Y-m-d\TH:i:s.u\Z'))
+        ->toBe('2026-12-02T16:30:00.123456Z');
 });
 
 it('reserves and processes a valid alert once and replays its durable receipt', function () {

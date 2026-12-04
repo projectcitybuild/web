@@ -36,7 +36,7 @@ final class SecurityAlertData
             type: $payload['type'],
             detector: $payload['detector'],
             severity: SecurityAlertSeverity::from($payload['severity']),
-            occurredAt: CarbonImmutable::parse($payload['occurred_at'])->utc(),
+            occurredAt: self::parseOccurredAt($payload['occurred_at']),
             playerUuid: is_array($player) ? (new MinecraftUUID($player['uuid']))->trimmed() : null,
             playerName: is_array($player) ? ($player['name'] ?? null) : null,
             title: $payload['title'],
@@ -44,5 +44,16 @@ final class SecurityAlertData
             deduplicationKey: $payload['deduplication_key'],
             evidence: $payload['evidence'],
         );
+    }
+
+    private static function parseOccurredAt(string $timestamp): CarbonImmutable
+    {
+        $microsecondPrecision = preg_replace(
+            '/\.(\d{6})\d{1,3}(Z|\+00:00)$/',
+            '.$1$2',
+            $timestamp,
+        ) ?? $timestamp;
+
+        return CarbonImmutable::parse($microsecondPrecision)->utc();
     }
 }

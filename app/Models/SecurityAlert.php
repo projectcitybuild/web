@@ -20,6 +20,7 @@ final class SecurityAlert extends Model
     use Notifiable;
 
     public $incrementing = false;
+    protected $dateFormat = 'Y-m-d H:i:s.u';
     protected $keyType = 'string';
     protected $fillable = [
         'id',
