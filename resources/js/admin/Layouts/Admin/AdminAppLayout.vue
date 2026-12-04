@@ -14,6 +14,7 @@ const areaBadges = computed(() => {
     const pendingCount = Number(page.props.pending_appeals ?? 0)
         + Number(page.props.pending_build_rank_apps ?? 0)
         + Number(page.props.pending_player_reports ?? 0)
+        + Number(page.props.pending_security_alerts ?? 0)
 
     return { review: pendingCount > 99 ? '99+' : pendingCount }
 })

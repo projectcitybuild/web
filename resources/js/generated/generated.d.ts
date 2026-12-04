@@ -495,6 +495,7 @@ declare namespace App {
                 pending_appeals?: number | null;
                 pending_build_rank_apps?: number | null;
                 pending_player_reports?: number | null;
+                pending_security_alerts?: number | null;
                 is_admin: boolean;
                 permissions: string[] | null;
             };

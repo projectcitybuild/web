@@ -3,12 +3,14 @@
 namespace App\Http\Middleware;
 
 use App\Domains\PlayerReports\Data\PlayerReportVisibility;
+use App\Domains\SecurityAlerts\Data\SecurityAlertStatus;
 use App\Http\Data\AdminAccountSummaryData;
 use App\Http\Data\AdminSharedPagePropsData;
 use App\Models\Account;
 use App\Models\BanAppeal;
 use App\Models\BuilderRankApplication;
 use App\Models\PlayerReport;
+use App\Models\SecurityAlert;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -84,6 +86,15 @@ class HandleInertiaRequests extends Middleware
                         ! $account?->isAdmin(),
                         fn ($query) => $query->where('visibility', PlayerReportVisibility::STANDARD->value),
                     )
+                    ->count(),
+            );
+            $sharedProps['pending_security_alerts'] = fn () => AdminSharedPagePropsData::serializeProp(
+                'pending_security_alerts',
+                SecurityAlert::query()
+                    ->whereIn('status', [
+                        SecurityAlertStatus::OPEN->value,
+                        SecurityAlertStatus::INVESTIGATING->value,
+                    ])
                     ->count(),
             );
 

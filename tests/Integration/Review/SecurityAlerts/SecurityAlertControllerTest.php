@@ -56,6 +56,21 @@ it('filters and displays security alerts for authorized reviewers', function () 
         );
 });
 
+it('shares the count of active security alerts with reviewers', function () {
+    config(['inertia.ssr.enabled' => false]);
+    $reviewer = createSecurityAlertReviewer([WebReviewPermission::SECURITY_ALERTS_VIEW]);
+    SecurityAlert::factory()->create(['status' => 'open']);
+    SecurityAlert::factory()->create(['status' => 'investigating']);
+    SecurityAlert::factory()->create(['status' => 'closed']);
+
+    $this->actingAs($reviewer)
+        ->get(route('review.security-alerts.index'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('pending_security_alerts', 2)
+        );
+});
+
 it('requires the update permission for staff actions', function () {
     $reviewer = createSecurityAlertReviewer([WebReviewPermission::SECURITY_ALERTS_VIEW]);
     $alert = SecurityAlert::factory()->create();

@@ -20,6 +20,7 @@ const metricLabels = {
     pending_appeals: 'Ban Appeals',
     pending_build_rank_apps: 'Applications',
     pending_player_reports: 'Player Reports',
+    pending_security_alerts: 'Security Alerts',
 }
 
 type ReviewMetric = SidebarChild & { countKey: keyof typeof metricLabels }

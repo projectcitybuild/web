@@ -46,6 +46,7 @@ export const sidebarMenu: SidebarSection[] = [
                 route: Routes.review.securityAlerts.list,
                 icon: 'flag',
                 permission: 'web.review.security_alerts.view',
+                countKey: 'pending_security_alerts',
             },
         ],
     },
