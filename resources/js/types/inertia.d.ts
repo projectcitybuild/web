@@ -502,6 +502,7 @@ declare global {
                     id: number
                     action: string
                     note: string | null
+                    is_own: boolean
                     actor: string | null
                     metadata: Record<string, JsonValue> | null
                     created_at: string

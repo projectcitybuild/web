@@ -11,7 +11,7 @@ final class AdminSecurityAlertData extends Data
 {
     /**
      * @param  array<string, mixed>  $evidence
-     * @param  list<array{id: int, action: string, note: ?string, actor: ?string, metadata: ?array, created_at: string}>  $activities
+     * @param  list<array{id: int, action: string, note: ?string, is_own: bool, actor: ?string, metadata: ?array, created_at: string}>  $activities
      */
     public function __construct(
         public string $id,
@@ -39,7 +39,7 @@ final class AdminSecurityAlertData extends Data
     /**
      * @param  Collection<int, SecurityAlertActivity>  $activities
      */
-    public static function fromModel(SecurityAlert $alert, Collection $activities): self
+    public static function fromModel(SecurityAlert $alert, Collection $activities, int $viewerAccountId): self
     {
         return new self(
             id: $alert->id,
@@ -76,6 +76,8 @@ final class AdminSecurityAlertData extends Data
                     'id' => $activity->id,
                     'action' => $activity->action,
                     'note' => $activity->note,
+                    'is_own' => $activity->action === 'note_added'
+                        && $activity->account_id === $viewerAccountId,
                     'actor' => $activity->account?->username,
                     'metadata' => $activity->metadata,
                     'created_at' => $activity->created_at->toIso8601String(),

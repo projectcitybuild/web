@@ -71,16 +71,150 @@ it('shares the count of active security alerts with reviewers', function () {
         );
 });
 
+it('marks only internal notes authored by the reviewer in the alert history', function () {
+    config(['inertia.ssr.enabled' => false]);
+    $reviewer = createSecurityAlertReviewer([
+        WebReviewPermission::SECURITY_ALERTS_VIEW,
+        WebReviewPermission::SECURITY_ALERTS_UPDATE,
+    ]);
+    $otherReviewer = Account::factory()->hasFinishedTotp()->create();
+    $alert = SecurityAlert::factory()->create();
+    $ownNote = $alert->activities()->create([
+        'account_id' => $reviewer->id,
+        'action' => 'note_added',
+        'note' => 'My note.',
+        'created_at' => now()->subMinute(),
+    ]);
+    $otherNote = $alert->activities()->create([
+        'account_id' => $otherReviewer->id,
+        'action' => 'note_added',
+        'note' => "Someone else's note.",
+        'created_at' => now(),
+    ]);
+
+    $this->actingAs($reviewer)
+        ->get(route('review.security-alerts.show', $alert))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('alert.activities.0.id', $otherNote->id)
+            ->where('alert.activities.0.is_own', false)
+            ->where('alert.activities.1.id', $ownNote->id)
+            ->where('alert.activities.1.is_own', true)
+        );
+});
+
 it('requires the update permission for staff actions', function () {
     $reviewer = createSecurityAlertReviewer([WebReviewPermission::SECURITY_ALERTS_VIEW]);
     $alert = SecurityAlert::factory()->create();
+    $note = $alert->activities()->create([
+        'account_id' => $reviewer->id,
+        'action' => 'note_added',
+        'note' => 'Private note.',
+    ]);
 
     $this->actingAs($reviewer)
         ->postJson(route('review.security-alerts.assign-self', $alert))
         ->assertForbidden();
 
+    $this->deleteJson(route('review.security-alerts.notes.destroy', [$alert, $note]))
+        ->assertForbidden();
+
     $this->assertDatabaseMissing('security_alert_activities', [
         'security_alert_id' => $alert->id,
+        'action' => 'assigned',
+    ]);
+    $this->assertDatabaseHas('security_alert_activities', [
+        'id' => $note->id,
+        'note' => 'Private note.',
+    ]);
+});
+
+it('allows reviewers to delete their own internal notes', function () {
+    $reviewer = createSecurityAlertReviewer([
+        WebReviewPermission::SECURITY_ALERTS_VIEW,
+        WebReviewPermission::SECURITY_ALERTS_UPDATE,
+    ]);
+    $alert = SecurityAlert::factory()->create();
+    $note = $alert->activities()->create([
+        'account_id' => $reviewer->id,
+        'action' => 'note_added',
+        'note' => 'Private note.',
+    ]);
+
+    $this->actingAs($reviewer)
+        ->delete(route('review.security-alerts.notes.destroy', [$alert, $note]))
+        ->assertRedirect(route('review.security-alerts.show', $alert));
+
+    $this->assertDatabaseMissing('security_alert_activities', [
+        'id' => $note->id,
+    ]);
+});
+
+it('returns 404 when reviewers try to delete another reviewers internal note', function () {
+    $reviewer = createSecurityAlertReviewer([
+        WebReviewPermission::SECURITY_ALERTS_VIEW,
+        WebReviewPermission::SECURITY_ALERTS_UPDATE,
+    ]);
+    $author = Account::factory()->hasFinishedTotp()->create();
+    $alert = SecurityAlert::factory()->create();
+    $note = $alert->activities()->create([
+        'account_id' => $author->id,
+        'action' => 'note_added',
+        'note' => 'Private note.',
+    ]);
+
+    $this->actingAs($reviewer)
+        ->delete(route('review.security-alerts.notes.destroy', [$alert, $note]))
+        ->assertNotFound();
+
+    $this->assertDatabaseHas('security_alert_activities', [
+        'id' => $note->id,
+        'note' => 'Private note.',
+    ]);
+});
+
+it('returns 404 when reviewers try to delete an activity that is not a note', function () {
+    $reviewer = createSecurityAlertReviewer([
+        WebReviewPermission::SECURITY_ALERTS_VIEW,
+        WebReviewPermission::SECURITY_ALERTS_UPDATE,
+    ]);
+    $alert = SecurityAlert::factory()->create();
+    $activity = $alert->activities()->create([
+        'account_id' => $reviewer->id,
+        'action' => 'assigned',
+        'metadata' => ['assigned_to' => $reviewer->id],
+    ]);
+
+    $this->actingAs($reviewer)
+        ->delete(route('review.security-alerts.notes.destroy', [$alert, $activity]))
+        ->assertNotFound();
+
+    $this->assertDatabaseHas('security_alert_activities', [
+        'id' => $activity->id,
+        'action' => 'assigned',
+    ]);
+});
+
+it('returns 404 when a note belongs to a different security alert', function () {
+    $reviewer = createSecurityAlertReviewer([
+        WebReviewPermission::SECURITY_ALERTS_VIEW,
+        WebReviewPermission::SECURITY_ALERTS_UPDATE,
+    ]);
+    $alert = SecurityAlert::factory()->create();
+    $otherAlert = SecurityAlert::factory()->create();
+    $note = $otherAlert->activities()->create([
+        'account_id' => $reviewer->id,
+        'action' => 'note_added',
+        'note' => 'Private note.',
+    ]);
+
+    $this->actingAs($reviewer)
+        ->delete(route('review.security-alerts.notes.destroy', [$alert, $note]))
+        ->assertNotFound();
+
+    $this->assertDatabaseHas('security_alert_activities', [
+        'id' => $note->id,
+        'note' => 'Private note.',
     ]);
 });
 

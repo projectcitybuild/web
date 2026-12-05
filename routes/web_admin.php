@@ -255,6 +255,9 @@ Route::name('review.')
             Route::post('{securityAlert}/close', [SecurityAlertController::class, 'close'])->name('close');
             Route::post('{securityAlert}/reopen', [SecurityAlertController::class, 'reopen'])->name('reopen');
             Route::post('{securityAlert}/notes', [SecurityAlertController::class, 'addNote'])->name('notes.store');
+            Route::delete('{securityAlert}/notes/{activity}', [SecurityAlertController::class, 'deleteNote'])
+                ->scopeBindings()
+                ->name('notes.destroy');
         });
     });
 

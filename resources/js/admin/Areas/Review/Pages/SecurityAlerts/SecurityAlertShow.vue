@@ -48,6 +48,12 @@ function addNote(): void {
     })
 }
 
+function deleteNote(noteId: number): void {
+    router.delete(Routes.review.securityAlerts.deleteNote(props.alert.id, noteId), {
+        preserveScroll: true,
+    })
+}
+
 function prettyEvidence(evidence: Record<string, JsonValue>): string {
     return JSON.stringify(evidence, null, 2)
 }
@@ -135,7 +141,18 @@ function prettyEvidence(evidence: Record<string, JsonValue>): string {
                                         {{ actionLabels[activity.action] ?? activity.action }}
                                         <span v-if="activity.actor" class="font-normal text-muted">by {{ activity.actor }}</span>
                                     </span>
-                                    <time class="text-muted">{{ format(activity.created_at) }}</time>
+                                    <div class="flex items-center gap-2">
+                                        <time class="text-muted">{{ format(activity.created_at) }}</time>
+                                        <button
+                                            v-if="canUpdate && activity.action === 'note_added' && activity.is_own"
+                                            type="button"
+                                            class="text-sm font-medium text-danger hover:underline"
+                                            :aria-label="`Delete your internal note from ${format(activity.created_at)}`"
+                                            @click="deleteNote(activity.id)"
+                                        >
+                                            Delete
+                                        </button>
+                                    </div>
                                 </div>
                                 <p v-if="activity.note" class="whitespace-pre-wrap text-sm leading-6 text-foreground">{{ activity.note }}</p>
                                 <p v-if="activity.metadata?.resolution_reason" class="text-xs text-muted">

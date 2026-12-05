@@ -114,7 +114,8 @@ function severityVariant(severity: string): 'danger' | 'warning' | 'primary' | '
             <table class="w-full min-w-[900px] text-left text-sm">
                 <thead class="border-b border-border bg-surface-muted text-xs uppercase text-muted">
                     <tr>
-                        <th scope="col" class="px-4 py-3">Severity / Status</th>
+                        <th scope="col" class="px-4 py-3">Severity</th>
+                        <th scope="col" class="px-4 py-3">Status</th>
                         <th scope="col" class="px-4 py-3">Alert</th>
                         <th scope="col" class="px-4 py-3">Player</th>
                         <th scope="col" class="px-4 py-3">First seen</th>
@@ -127,6 +128,8 @@ function severityVariant(severity: string): 'danger' | 'warning' | 'primary' | '
                     <tr v-for="alert in alerts.data" :key="alert.id" class="hover:bg-surface-hover">
                         <td class="space-y-1 px-4 py-3">
                             <Badge :variant="severityVariant(alert.severity)" size="sm">{{ alert.severity }}</Badge>
+                        </td>
+                        <td class="px-4 py-3">
                             <Badge :variant="statusVariant(alert.status)" size="sm">{{ alert.status }}</Badge>
                         </td>
                         <td class="px-4 py-3">

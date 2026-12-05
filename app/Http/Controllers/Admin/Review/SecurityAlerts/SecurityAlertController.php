@@ -15,6 +15,7 @@ use App\Models\Account;
 use App\Models\Audit;
 use App\Models\MinecraftPlayer;
 use App\Models\SecurityAlert;
+use App\Models\SecurityAlertActivity;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -91,9 +92,11 @@ final class SecurityAlertController extends WebController
         ]);
     }
 
-    public function show(SecurityAlert $securityAlert): Response
+    public function show(Request $request, SecurityAlert $securityAlert): Response
     {
         $this->requires(WebReviewPermission::SECURITY_ALERTS_VIEW);
+        /** @var Account $account */
+        $account = $request->user();
 
         $securityAlert->load(['assignee:id,username', 'closedBy:id,username']);
         $activities = $securityAlert->activities()
@@ -103,7 +106,7 @@ final class SecurityAlertController extends WebController
             ->get();
 
         return $this->inertiaRender('SecurityAlerts/SecurityAlertShow', [
-            'alert' => AdminSecurityAlertData::fromModel($securityAlert, $activities),
+            'alert' => AdminSecurityAlertData::fromModel($securityAlert, $activities, $account->id),
             'relatedAudits' => $this->relatedAudits($securityAlert),
             'canUpdate' => $this->can(WebReviewPermission::SECURITY_ALERTS_UPDATE),
         ]);
@@ -264,6 +267,25 @@ final class SecurityAlertController extends WebController
         });
 
         return $this->redirectToAlert($securityAlert, 'Internal note added.');
+    }
+
+    public function deleteNote(
+        Request $request,
+        SecurityAlert $securityAlert,
+        SecurityAlertActivity $activity,
+    ): RedirectResponse {
+        $this->requires(WebReviewPermission::SECURITY_ALERTS_UPDATE);
+        /** @var Account $account */
+        $account = $request->user();
+
+        abort_unless(
+            $activity->action === 'note_added' && $activity->account_id === $account->id,
+            404,
+        );
+
+        $activity->delete();
+
+        return $this->redirectToAlert($securityAlert, 'Internal note deleted.');
     }
 
     private function recordAction(

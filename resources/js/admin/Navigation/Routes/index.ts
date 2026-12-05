@@ -144,6 +144,7 @@ export const Routes = {
             close: (id: RouteParameter) => review(`security-alerts/${id}/close`),
             reopen: (id: RouteParameter) => review(`security-alerts/${id}/reopen`),
             addNote: (id: RouteParameter) => review(`security-alerts/${id}/notes`),
+            deleteNote: (id: RouteParameter, noteId: RouteParameter) => review(`security-alerts/${id}/notes/${noteId}`),
         },
     },
     audit: {
