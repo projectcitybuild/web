@@ -1,49 +1,49 @@
-@extends('front.layouts.account-settings-layout')
+@extends('front.layouts.account-layout')
 
 @section('title', 'Discord Account')
 @section('meta_description', 'Manage the Discord account connected to your Project City Build account.')
+@section('account_heading', 'Discord connection')
+@section('account_description', 'Connect Discord to synchronize your website roles with the community.')
 
 @section('content')
-    <h1 class="text-2xl font-bold">Discord account</h1>
+    <h2 class="text-2xl font-bold text-white">Discord account</h2>
+    <p class="mt-1 text-sm text-gray-400">Connect or manage the Discord account linked to your profile.</p>
 
-    <hr class="my-6" />
+    <hr class="my-6 border-white/10" />
 
     @if(session()->has('success'))
         <x-success-alert>{{ session()->get('success') }}</x-success-alert>
     @endif
 
     @if(session()->has('error'))
-        <p class="mb-4 text-red-400" role="alert">{{ session()->get('error') }}</p>
+        <p class="mb-4 rounded-xl border border-red-300/20 bg-red-400/5 p-4 text-sm text-red-200" role="alert">{{ session()->get('error') }}</p>
     @endif
 
     @if($externalAccount)
-        <p class="mb-4">
-            Linked as <span class="font-bold">{{ $externalAccount->username }}</span>.
-        </p>
+        <div class="mb-6 rounded-2xl border border-emerald-300/20 bg-emerald-400/5 p-5">
+            <p class="text-xs font-bold uppercase tracking-[0.16em] text-emerald-300">Connected</p>
+            <p class="mt-2 text-gray-300">Linked as <span class="font-semibold text-white">{{ $externalAccount->username }}</span>.</p>
+        </div>
 
         <div class="flex flex-wrap gap-3">
             <form method="POST" action="{{ route('front.account.settings.discord.sync') }}">
                 @csrf
-                <button class="rounded bg-blue-700 px-4 py-2 text-white" type="submit">
-                    Request role sync
-                </button>
+                <x-front::button type="submit" scheme="primary" size="md">Request role sync</x-front::button>
             </form>
 
             <form method="POST" action="{{ route('front.account.settings.discord.unlink') }}">
                 @csrf
                 @method('DELETE')
-                <button class="rounded border border-gray-600 px-4 py-2 hover:bg-gray-800" type="submit">
-                    Unlink Discord
-                </button>
+                <x-front::button type="submit" variant="outlined" size="md">Unlink Discord</x-front::button>
             </form>
         </div>
     @else
-        <p class="mb-4">Link your Discord account to synchronize your website roles.</p>
-        <a
-            class="inline-block rounded bg-blue-700 px-4 py-2 text-white"
-            href="{{ route('front.account.settings.discord.connect') }}"
-        >
+        <div class="mb-6 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+            <p class="font-semibold text-gray-100">No Discord account connected</p>
+            <p class="mt-2 text-sm leading-6 text-gray-400">Connect your Discord account to synchronize your website roles with the community.</p>
+        </div>
+        <x-front::button href="{{ route('front.account.settings.discord.connect') }}" scheme="primary" size="md">
             Link Discord account
-        </a>
+        </x-front::button>
     @endif
 @endsection

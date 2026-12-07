@@ -26,6 +26,14 @@
                 'hover:bg-amber-400',
                 'active:bg-amber-300',
             ];
+        } elseif ($scheme == 'danger') {
+            $class = [
+                ...$class,
+                'text-red-950',
+                'bg-red-300',
+                'hover:bg-red-200',
+                'active:bg-red-100',
+            ];
         } else {
             $class = [
                 ...$class,
@@ -36,14 +44,26 @@
             ];
         }
     } else if ($variant == 'outlined') {
-        $class = [
-            ...$class,
-            'text-gray-100',
-            'border-gray-100',
-            'border-2',
-            'hover:border-gray-400',
-            'active:bg-gray-800',
-        ];
+        if ($scheme == 'danger') {
+            $class = [
+                ...$class,
+                'text-red-200',
+                'border-red-300/40',
+                'border-2',
+                'hover:border-red-300',
+                'hover:bg-red-400/5',
+                'active:bg-red-400/10',
+            ];
+        } else {
+            $class = [
+                ...$class,
+                'text-gray-100',
+                'border-gray-100',
+                'border-2',
+                'hover:border-gray-400',
+                'active:bg-gray-800',
+            ];
+        }
     }
 
     if ($size == 'lg') {

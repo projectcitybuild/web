@@ -20,8 +20,20 @@ it('marks the donations link as current on the donations page', function () {
         ->assertOk();
 
     $currentLinks = (new Crawler($response->getContent()))
-        ->filterXPath('//nav[@data-sticky-navbar]//a[@aria-current="page"]');
+        ->filterXPath('//nav[@aria-label="Account sections"]//a[@aria-current="page"]');
 
     expect($currentLinks->count())->toBe(1)
         ->and($currentLinks->text())->toBe('Donations');
+});
+
+it('uses the public site navbar in the account area', function () {
+    $this->actingAs(Account::factory()->create());
+
+    $response = $this->get(route('front.account.donations'))
+        ->assertOk();
+
+    $portalLink = (new Crawler($response->getContent()))
+        ->filterXPath('//nav[@data-sticky-navbar]//a[@href="'.route('portal').'"]');
+
+    expect($portalLink->count())->toBe(1);
 });

@@ -1,61 +1,59 @@
-@extends('front.layouts.account-settings-layout')
+@extends('front.layouts.account-layout')
 
 @section('title', 'Setup 2FA')
 @section('meta_description', 'Set up two-factor authentication for your Project City Build account.')
+@section('account_heading', 'Set up two-factor authentication')
+@section('account_description', 'Follow the steps to protect your account with an authenticator app.')
 
 @section('content')
-    <h1 class="text-2xl font-bold">Enable 2FA</h1>
-    <div class="text-sm text-gray-400 mt-1">Follow the steps below to enable 2-factor Authentication on your account.</div>
+    <h2 class="text-2xl font-bold text-white">Enable two-factor authentication</h2>
+    <p class="mt-1 text-sm text-gray-400">Follow each step to secure your account with an authenticator app.</p>
 
-    <hr class="my-6" />
+    <hr class="my-6 border-white/10" />
 
-    <form action="{{ route('front.account.settings.mfa.finish') }}" method="post">
+    <form action="{{ route('front.account.settings.mfa.finish') }}" method="post" class="space-y-4">
         @csrf
 
         @error('error')
             <x-validation-error class="mt-6">{{ $message }}</x-validation-error>
         @enderror
 
-        <section>
-            <h2 class="text-xl font-bold flex flex-row items-center gap-2 mb-3">
-                <span class="rounded-md bg-gray-800 px-2 py-1 text-sm text-gray-100">Step 1</span>
+        <section class="rounded-2xl border border-white/10 bg-white/[0.02] p-5 sm:p-6">
+            <h3 class="mb-3 flex flex-row items-center gap-2 text-lg font-bold text-white">
+                <span class="rounded-full bg-amber-400/10 px-3 py-1 text-xs font-bold uppercase tracking-wide text-amber-200">Step 1</span>
                 Download a 2FA app
-            </h2>
-            <p>
+            </h3>
+            <p class="text-sm leading-6 text-gray-300">
                 You'll need an app on your phone to set up 2-factor authentication, like
-                <a href="https://www.microsoft.com/en-us/account/authenticator" class="text-blue-400">Microsoft Authenticator</a>, or
-                <a href="https://apps.apple.com/us/app/raivo-authenticator/id1459042137" class="text-blue-400">Raivo</a> (iOS).
+                <a href="https://www.microsoft.com/en-us/account/authenticator" class="text-amber-200 underline decoration-amber-400/40 underline-offset-4 hover:text-amber-100">Microsoft Authenticator</a>, or
+                <a href="https://apps.apple.com/us/app/raivo-authenticator/id1459042137" class="text-amber-200 underline decoration-amber-400/40 underline-offset-4 hover:text-amber-100">Raivo</a> (iOS).
             </p>
         </section>
 
-        <hr class="my-6" />
-
-        <section>
-            <h2 class="text-xl font-bold flex flex-row items-center gap-2 mb-3">
-                <span class="rounded-md bg-gray-800 px-2 py-1 text-sm text-gray-100">Step 2</span>
+        <section class="rounded-2xl border border-white/10 bg-white/[0.02] p-5 sm:p-6">
+            <h3 class="mb-3 flex flex-row items-center gap-2 text-lg font-bold text-white">
+                <span class="rounded-full bg-amber-400/10 px-3 py-1 text-xs font-bold uppercase tracking-wide text-amber-200">Step 2</span>
                 Save your backup code
-            </h2>
+            </h3>
 
-            <p>You need to save your backup code somewhere safe. If you ever lose access to your
+            <p class="text-sm leading-6 text-gray-300">You need to save your backup code somewhere safe. If you ever lose access to your
                 authentication
                 app you can use this to disable 2FA on your account.</p>
 
-            <div class="my-6">
-                <label>Your backup code:</label>
-                <div class="rounded-md border-2 border-dashed text-center text-2xl p-6 font-bold mt-2 overflow-x-auto">{{ $backupCode }}</div>
+            <div class="my-5">
+                <label class="text-sm font-semibold text-gray-200">Your backup code</label>
+                <div class="mt-2 overflow-x-auto rounded-xl border border-dashed border-amber-300/40 bg-amber-400/5 p-5 text-center font-mono text-xl font-bold tracking-wider text-amber-100 sm:text-2xl">{{ $backupCode }}</div>
             </div>
 
-            <p>Please check below to confirm you've saved this:</p>
+            <p class="text-sm text-gray-300">Confirm that you've saved this code somewhere safe:</p>
 
-            <div class="rounded-md bg-gray-800 p-6 text-gray-100 @error('backup_saved') bg-red-900 @enderror">
-                <label class="flex flex-row gap-4 items-center">
+            <div class="mt-3 rounded-xl border border-white/10 bg-gray-950/50 p-4 text-gray-100 @error('backup_saved') border-red-300/50 @enderror">
+                <label class="flex flex-row items-center gap-3 text-sm">
                     <input
                         type="checkbox"
                         name="backup_saved"
                         class="
-                            rounded-xs
-                            bg-gray-300 border-0
-                            checked:bg-gray-900
+                            rounded border-white/20 bg-gray-800 text-amber-400 focus:ring-amber-400
                         "
                         value="1"
                         @if(old('backup_saved', 0) == 1) checked @endif
@@ -64,52 +62,43 @@
                 </label>
             </div>
             @error('backup_saved')
-                <span class="text-sm text-red-500 mt-2">{{ $message }}</span>
+                <span class="mt-2 block text-sm text-red-300">{{ $message }}</span>
             @enderror
 
         </section>
 
-        <hr class="my-6" />
-
-        <div class="settings__section">
-            <h2 class="text-xl font-bold flex flex-row items-center gap-2 mb-3">
-                <span class="rounded-md bg-gray-800 px-2 py-1 text-sm text-gray-100">Step 3</span>
+        <section class="rounded-2xl border border-white/10 bg-white/[0.02] p-5 sm:p-6">
+            <h3 class="mb-3 flex flex-row items-center gap-2 text-lg font-bold text-white">
+                <span class="rounded-full bg-amber-400/10 px-3 py-1 text-xs font-bold uppercase tracking-wide text-amber-200">Step 3</span>
                 Scan the QR Code
-            </h2>
+            </h3>
 
             <div>
-                <p>Scan this QR Code using your 2FA app:</p>
+                <p class="text-sm text-gray-300">Scan this QR code using your 2FA app:</p>
 
                 <div class="mt-6">
                     <div class="inline-block rounded bg-white p-2">{!! $qrSvg !!}</div>
 
-                    <div class="text-gray-400 mt-6">
+                    <div class="mt-6 text-sm text-gray-400">
                         If you can't scan the code, manually enter the key
-                        <div class="font-bold mt-2 text-lg text-gray-100">{{ $secretKey }}</div>
+                        <div class="mt-2 break-all font-mono text-lg font-bold text-gray-100">{{ $secretKey }}</div>
                     </div>
                 </div>
             </div>
-        </div>
+        </section>
 
-        <hr class="my-6" />
-
-        <div class="settings__section">
-            <h2 class="text-xl font-bold flex flex-row items-center gap-2 mb-3">
-                <span class="rounded-md bg-gray-800 px-2 py-1 text-sm text-gray-100">Step 4</span>
+        <section class="rounded-2xl border border-white/10 bg-white/[0.02] p-5 sm:p-6">
+            <h3 class="mb-3 flex flex-row items-center gap-2 text-lg font-bold text-white">
+                <span class="rounded-full bg-amber-400/10 px-3 py-1 text-xs font-bold uppercase tracking-wide text-amber-200">Step 4</span>
                 Enter a Code
-            </h2>
+            </h3>
 
-            <p>Enter the current code your 2FA app generates:</p>
-
-            @csrf
+            <p class="text-sm text-gray-300">Enter the current code your 2FA app generates:</p>
 
             <div class="flex flex-col items-start">
-                <label for="code" class="text-md font-bold mt-6">2FA Code</label>
+                <label for="code" class="mt-6 text-sm font-semibold text-gray-200">2FA code</label>
                 <input
-                    class="
-                        rounded-md border border-gray-700 bg-gray-800 px-4 py-3 text-sm text-gray-100 placeholder-gray-400 mt-2
-                         @error('code') border-red-500 @enderror
-                    "
+                    class="mt-2 w-full max-w-xs rounded-xl border border-white/15 bg-gray-950/60 px-4 py-3 text-sm text-white placeholder:text-gray-500 focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-400/20 @error('code') border-red-400 @enderror"
                     maxlength="6"
                     inputmode="numeric"
                     pattern="[0-9]*"
@@ -120,13 +109,11 @@
                     type="text"
                 />
                 @error('code')
-                    <span class="text-sm text-red-500 mt-2">{{ $message }}</span>
+                    <span class="mt-2 text-sm text-red-300">{{ $message }}</span>
                 @enderror
             </div>
-        </div>
+        </section>
 
-        <hr class="my-6" />
-
-        <x-front::button type="submit" class="mt-6">Enable</x-button>
+        <x-front::button type="submit" scheme="primary">Enable 2FA</x-button>
     </form>
 @endsection

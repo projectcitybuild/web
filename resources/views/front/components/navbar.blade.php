@@ -1,6 +1,5 @@
 @props([
     'variant' => 'opaque',
-    'account' => false,
 ])
 
 <nav
@@ -25,11 +24,9 @@
                             <span class="block text-sm text-gray-400 truncate">{{ Auth::user()->email }}</span>
                         </div>
                         <ul class="py-2" aria-labelledby="user-menu-button">
-                            @unless($account)
                             <li>
                                 <a href="{{ route('front.account.profile') }}" class="block px-4 py-2 text-sm text-gray-200 hover:bg-gray-700">Dashboard</a>
                             </li>
-                            @endunless
                             @can('access-manage')
                                 <li>
                                     <a href="{{ route('manage.index') }}" class="block px-4 py-2 text-sm text-gray-200 hover:bg-gray-700">Management</a>
@@ -40,11 +37,9 @@
                                     <a href="{{ route('review.index') }}" class="block px-4 py-2 text-sm text-gray-200 hover:bg-gray-700">Review</a>
                                 </li>
                             @endcan
-                            @unless($account)
                             <li>
                                 <a href="{{ route('front.account.settings') }}" class="block px-4 py-2 text-sm text-gray-200 hover:bg-gray-700">Settings</a>
                             </li>
-                            @endunless
                         </ul>
                         <ul class="py-2" aria-labelledby="user-menu-button">
                             <li>
@@ -74,43 +69,6 @@
             <ul
                 class="mt-3 flex flex-col gap-1 rounded-2xl border border-gray-700/80 bg-gray-900/95 p-2 font-medium md:mt-0 md:flex-row md:items-center md:gap-0 md:space-x-8 md:rounded-none md:border-0 md:bg-transparent md:p-0"
             >
-                @if($account)
-                    <li>
-                        <a
-                            href="{{ route('front.account.profile') }}"
-                            class="block py-2 px-3 text-gray-100 rounded md:bg-transparent md:p-0 {{ request()->is('account') ? 'bg-gray-700 md:bg-transparent md:text-blue-300' : '' }}"
-                            @if(request()->is('account')) aria-current="page" @endif
-                        >Dashboard</a>
-                    </li>
-                    <li>
-                        <a
-                            href="{{ route('front.account.games') }}"
-                            class="block py-2 px-3 text-gray-100 rounded hover:bg-gray-700 md:hover:bg-transparent md:hover:text-blue-300 md:p-0 {{ request()->is('account/games') ? 'bg-gray-700 md:bg-transparent md:text-blue-300' : '' }}"
-                            @if(request()->is('account/games')) aria-current="page" @endif
-                        >Player</a>
-                    </li>
-                    <li>
-                        <a
-                            href="{{ route('front.account.donations') }}"
-                            class="block py-2 px-3 text-gray-100 rounded hover:bg-gray-700 md:hover:bg-transparent md:hover:text-blue-300 md:p-0 {{ request()->is('account/donations') ? 'bg-gray-700 md:bg-transparent md:text-blue-300' : '' }}"
-                            @if(request()->is('account/donations')) aria-current="page" @endif
-                        >Donations</a>
-                    </li>
-                    <li>
-                        <a
-                            href="{{ route('front.account.records') }}"
-                            class="block py-2 px-3 text-gray-100 rounded hover:bg-gray-700 md:hover:bg-transparent md:hover:text-blue-300 md:p-0 {{ request()->is('account/records') ? 'bg-gray-700 md:bg-transparent md:text-blue-300' : '' }}"
-                            @if(request()->is('account/records')) aria-current="page" @endif
-                        >Records</a>
-                    </li>
-                    <li>
-                        <a
-                            href="{{ route('front.account.settings') }}"
-                            class="block py-2 px-3 text-gray-100 rounded hover:bg-gray-700 md:hover:bg-transparent md:hover:text-blue-300 md:p-0 {{ request()->is('account/settings/*') ? 'bg-gray-700 md:bg-transparent md:text-blue-300' : '' }}"
-                            @if(request()->is('account/settings/*')) aria-current="page" @endif
-                        >Settings</a>
-                    </li>
-                @else
                 <li>
                     <a
                         href="{{ route('front.home') }}"
@@ -157,10 +115,8 @@
                         </svg>
                     </button>
                 </li>
-                @endif
             </ul>
 
-            @unless($account)
             <div id="mega-menu-full-dropdown" aria-labelledby="mega-menu-full-dropdown-button" class="hidden mt-3 w-full rounded-2xl border border-gray-700/80 bg-gray-800/60 p-3 backdrop-blur-xl md:absolute md:left-0 md:top-full md:mt-4 md:rounded-3xl md:bg-gray-900/95 md:p-6 md:shadow-2xl">
                 <div class="grid max-w-screen-xl grid-cols-1 gap-4 mx-auto text-gray-100 sm:grid-cols-2 lg:grid-cols-3">
             <ul>
@@ -252,7 +208,6 @@
             </ul>
                 </div>
             </div>
-            @endunless
         </div>
     </div>
 </nav>
