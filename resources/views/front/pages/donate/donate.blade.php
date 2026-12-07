@@ -5,17 +5,13 @@
 
 @section('body')
     <div class="relative isolate">
-        <div
-            aria-hidden="true"
-            data-donation-background
-            class="pointer-events-none fixed inset-0 -z-10 opacity-100"
-        >
-            <div data-donation-parallax class="absolute -inset-y-[8vh] inset-x-0 bg-cover bg-center" style="background-image: url('{{ Vite::asset('resources/images/bg_donate.webp') }}')"></div>
-            <div class="absolute inset-0 bg-gradient-to-r from-gray-950/90 via-gray-950/75 to-gray-950/50 lg:bg-gradient-to-l lg:from-gray-950/90 lg:via-gray-950/70 lg:to-gray-950/40"></div>
-            <div class="absolute inset-0 bg-gradient-to-b from-gray-950/15 via-transparent to-gray-950/70"></div>
-        </div>
+        <header class="relative isolate overflow-hidden border-b border-amber-900/50 bg-transparent">
+            <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10">
+                <div class="absolute inset-0 bg-cover bg-center" style="background-image: url('{{ Vite::asset('resources/images/bg_donate.webp') }}')"></div>
+                <div class="absolute inset-0 bg-gradient-to-r from-gray-950/90 via-gray-950/75 to-gray-950/50 lg:bg-gradient-to-l lg:from-gray-950/90 lg:via-gray-950/70 lg:to-gray-950/40"></div>
+                <div class="absolute inset-0 bg-gradient-to-b from-gray-950/15 via-transparent to-gray-950/70"></div>
+            </div>
 
-        <header data-donation-hero class="relative overflow-hidden border-b border-amber-900/50 bg-transparent">
         <x-front::navbar variant="clear" />
 
         <div class="relative mx-auto grid w-full max-w-6xl gap-12 px-4 py-16 sm:px-6 sm:py-24 lg:min-h-[38rem] lg:grid-cols-2 lg:items-center lg:gap-16 lg:px-8">
