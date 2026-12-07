@@ -2,7 +2,7 @@
 
 @section('title', 'Donations')
 @section('meta_description', 'Review your Project City Build donations and supporter status.')
-@section('account_heading', 'Your support')
+@section('account_heading', 'Your Donations')
 @section('account_description', 'A history of your contributions and the perks connected to your account.')
 
 @section('content')

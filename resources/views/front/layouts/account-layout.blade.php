@@ -10,16 +10,14 @@
         <div class="mx-auto max-w-screen-2xl space-y-8 px-4 sm:px-8">
             <header class="flex flex-col gap-5 border-b border-white/10 pb-8">
                 <div class="space-y-3">
-                    <p class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-amber-400">
-                        <span aria-hidden="true" class="size-1.5 rounded-full bg-amber-400"></span>
-                        Project City Build <span class="text-gray-600">/</span> Account
-                    </p>
                     <h1 class="font-display text-5xl leading-none text-white sm:text-6xl">
-                        @yield('account_heading', 'Your account')
+                        @yield('account_heading')
                     </h1>
-                    <p class="max-w-2xl text-sm leading-6 text-gray-300 sm:text-base">
-                        @yield('account_description', 'Manage your profile, security, and community activity.')
-                    </p>
+                    @if('account_description')
+                        <p class="max-w-2xl text-sm leading-6 text-gray-300 sm:text-base">
+                            @yield('account_description')
+                        </p>
+                    @endif
                 </div>
             </header>
 

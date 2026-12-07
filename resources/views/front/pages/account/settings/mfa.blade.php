@@ -2,7 +2,7 @@
 
 @section('title', 'Two-factor Authentication')
 @section('meta_description', 'Manage two-factor authentication for your Project City Build account.')
-@section('account_heading', 'Two-factor authentication')
+@section('account_heading', 'Account Settings')
 @section('account_description', 'Add an extra layer of protection when you sign in to your account.')
 
 @section('content')

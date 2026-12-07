@@ -2,7 +2,7 @@
 
 @section('title', 'Password')
 @section('meta_description', 'Update the password for your Project City Build account.')
-@section('account_heading', 'Password')
+@section('account_heading', 'Account Settings')
 @section('account_description', 'Keep your account secure with a strong, up-to-date password.')
 
 @section('content')

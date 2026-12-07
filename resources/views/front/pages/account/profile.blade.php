@@ -3,7 +3,6 @@
 @section('title', 'Your Account')
 @section('meta_description', 'Manage your Project City Build account profile.')
 @section('account_heading')Welcome back, {{ $account->username }}@endsection
-@section('account_description', 'Your account overview and community roles.')
 
 @section('content')
     @if (session()->has('success'))

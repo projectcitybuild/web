@@ -2,7 +2,7 @@
 
 @section('title', 'Username')
 @section('meta_description', 'Update the username for your Project City Build account.')
-@section('account_heading', 'Username')
+@section('account_heading', 'Account Settings')
 @section('account_description', 'Choose the name displayed across your Project City Build account.')
 
 @section('content')

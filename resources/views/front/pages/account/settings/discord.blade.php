@@ -2,7 +2,7 @@
 
 @section('title', 'Discord Account')
 @section('meta_description', 'Manage the Discord account connected to your Project City Build account.')
-@section('account_heading', 'Discord connection')
+@section('account_heading', 'Account Settings')
 @section('account_description', 'Connect Discord to synchronize your website roles with the community.')
 
 @section('content')

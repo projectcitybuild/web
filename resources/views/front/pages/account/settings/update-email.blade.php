@@ -2,7 +2,7 @@
 
 @section('title', 'Email Address')
 @section('meta_description', 'Update the email address associated with your Project City Build account.')
-@section('account_heading', 'Email address')
+@section('account_heading', 'Account Settings')
 @section('account_description', 'Manage the email address used for account communication and recovery.')
 
 @section('content')
