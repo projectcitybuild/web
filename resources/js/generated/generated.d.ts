@@ -452,6 +452,7 @@ declare namespace App {
                     id: number;
                     action: string;
                     note: string | null;
+                    is_own: boolean;
                     actor: string | null;
                     metadata: Array<any> | null;
                     created_at: string;
@@ -602,6 +603,7 @@ declare namespace App {
                 alias: string | null;
                 nickname: string | null;
                 muted: number;
+                connection_flagged: boolean;
                 walk_speed: number;
                 fly_speed: number;
                 teleport_mode: App.Domains.Players.Data.TeleportMode | null;

@@ -31,6 +31,7 @@ final class MinecraftPlayer extends Model implements AuditableContract, Linkable
     protected $table = 'players';
     protected $auditInclude = [
         'account_id',
+        'connection_flagged',
     ];
     protected $fillable = [
         'uuid',
@@ -56,6 +57,7 @@ final class MinecraftPlayer extends Model implements AuditableContract, Linkable
         'blocks_placed',
         'blocks_destroyed',
         'blocks_travelled',
+        'connection_flagged',
         'account_id',
         'last_seen_at',
         'last_connected_at',
@@ -63,6 +65,7 @@ final class MinecraftPlayer extends Model implements AuditableContract, Linkable
         'updated_at',
     ];
     protected $casts = [
+        'connection_flagged' => 'boolean',
         'last_seen_at' => 'datetime',
         'last_connected_at' => 'datetime',
         'deaths' => 'integer',

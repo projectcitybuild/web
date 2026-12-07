@@ -817,6 +817,7 @@ export interface components {
             alias: string | null;
             nickname: string | null;
             muted: number;
+            connection_flagged: boolean;
             walk_speed: number;
             fly_speed: number;
             blocks_travelled: number;
@@ -868,6 +869,7 @@ export interface components {
             alias: string | null;
             nickname: string | null;
             muted: number;
+            connection_flagged: boolean;
             walk_speed: number;
             fly_speed: number;
             teleport_mode: components["schemas"]["TeleportMode"] | null;
@@ -1009,7 +1011,9 @@ export interface components {
             title: string;
             description: string;
             deduplication_key: string;
-            evidence: string[];
+            evidence: {
+                findings: string[];
+            };
             player?: {
                 uuid?: string;
                 name?: string | null;

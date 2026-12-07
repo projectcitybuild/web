@@ -4,15 +4,14 @@ namespace App\Http\Controllers\Front\Account;
 
 use App\Http\Controllers\WebController;
 use App\Models\MinecraftPlayer;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class AccountGameAccountController extends WebController
 {
-    public function index(Request $request)
+    public function index(): RedirectResponse
     {
-        $mcAccounts = $request->user()->minecraftAccount;
-
-        return view('front.pages.account.account-game-accounts')->with(compact('mcAccounts'));
+        return redirect()->route('front.account.profile');
     }
 
     public function destroy(MinecraftPlayer $minecraftPlayer, Request $request)

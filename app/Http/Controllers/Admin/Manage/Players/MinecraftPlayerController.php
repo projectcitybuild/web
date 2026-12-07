@@ -13,6 +13,7 @@ use App\Http\Controllers\WebController;
 use App\Http\Data\MinecraftPlayerData;
 use App\Http\Filters\LikeFilter;
 use App\Models\MinecraftPlayer;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Pipeline;
 use Illuminate\Validation\ValidationException;
@@ -156,5 +157,20 @@ class MinecraftPlayerController extends WebController
 
         return to_route('manage.players.show', $player)
             ->with(['success' => 'Player updated successfully.']);
+    }
+
+    public function updateConnectionFlag(Request $request, MinecraftPlayer $player): JsonResponse
+    {
+        $this->requires(WebManagePermission::PLAYERS_EDIT);
+
+        $validated = $request->validate([
+            'connection_flagged' => ['required', 'boolean'],
+        ]);
+
+        $player->update($validated);
+
+        return response()->json([
+            'connection_flagged' => $player->connection_flagged,
+        ]);
     }
 }

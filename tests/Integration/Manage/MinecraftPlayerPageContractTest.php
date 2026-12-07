@@ -47,6 +47,7 @@ it('serializes player list, show, and edit pages through the player DTO', functi
             ->component('Players/PlayerShow')
             ->where('player.id', $player->id)
             ->where('player.alias', 'ContractPlayer')
+            ->where('player.connection_flagged', false)
             ->where('player.votes_count', 2)
             ->where('player.account.username', 'contract-player-account')
         );
@@ -106,6 +107,44 @@ it('updates a player linked to an account', function () {
         ->assertRedirect(route('manage.players.show', $player));
 
     expect($player->fresh()->account_id)->toBe($account->id);
+});
+
+it('allows staff with player edit permission to enable and disable connection alerts', function () {
+    $manager = $this->createStaffAccountWithPermissions([WebManagePermission::PLAYERS_EDIT->value]);
+    $player = MinecraftPlayer::factory()->create();
+    $url = '/manage/players/'.$player->id.'/connection-flagged';
+
+    $this->actingAs($manager)
+        ->patchJson($url, ['connection_flagged' => true])
+        ->assertOk()
+        ->assertJson(['connection_flagged' => true]);
+    expect($player->fresh()->connection_flagged)->toBeTrue();
+
+    $this->actingAs($manager)
+        ->patchJson($url, ['connection_flagged' => false])
+        ->assertOk()
+        ->assertJson(['connection_flagged' => false]);
+    expect($player->fresh()->connection_flagged)->toBeFalse();
+});
+
+it('requires player edit permission and validates the connection alert flag', function () {
+    $viewer = $this->createStaffAccountWithPermissions([WebManagePermission::PLAYERS_VIEW->value]);
+    $player = MinecraftPlayer::factory()->create();
+    $url = '/manage/players/'.$player->id.'/connection-flagged';
+
+    $this->actingAs($viewer)
+        ->patchJson($url, ['connection_flagged' => true])
+        ->assertForbidden();
+
+    $editor = $this->createStaffAccountWithPermissions([WebManagePermission::PLAYERS_EDIT->value]);
+    foreach (['yes', null] as $value) {
+        $this->actingAs($editor)
+            ->patchJson($url, ['connection_flagged' => $value])
+            ->assertUnprocessable()
+            ->assertInvalid(['connection_flagged']);
+    }
+
+    expect($player->fresh()->connection_flagged)->toBeFalse();
 });
 
 it('lists sessions belonging to the requested player', function () {

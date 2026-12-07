@@ -4479,6 +4479,9 @@
                     "muted": {
                         "type": "integer"
                     },
+                    "connection_flagged": {
+                        "type": "boolean"
+                    },
                     "walk_speed": {
                         "type": "number"
                     },
@@ -4595,6 +4598,7 @@
                     "alias",
                     "nickname",
                     "muted",
+                    "connection_flagged",
                     "walk_speed",
                     "fly_speed",
                     "blocks_travelled",
@@ -4728,6 +4732,9 @@
                     },
                     "muted": {
                         "type": "integer"
+                    },
+                    "connection_flagged": {
+                        "type": "boolean"
                     },
                     "walk_speed": {
                         "type": "number"
@@ -4868,6 +4875,7 @@
                     "alias",
                     "nickname",
                     "muted",
+                    "connection_flagged",
                     "walk_speed",
                     "fly_speed",
                     "teleport_mode",
@@ -5261,65 +5269,11 @@
                     },
                     "evidence": {
                         "type": "object",
-                        "description": "Evidence object, limited to 32 KiB after JSON encoding.",
                         "properties": {
-                            "truncated": {
-                                "type": "boolean"
-                            },
-                            "included_findings": {
-                                "type": "integer",
-                                "minimum": 0
-                            },
-                            "total_findings": {
-                                "type": "integer",
-                                "minimum": 0
-                            },
-                            "omitted_findings": {
-                                "type": "integer",
-                                "minimum": 0
-                            },
                             "findings": {
                                 "type": "array",
-                                "maxItems": 20,
                                 "items": {
-                                    "type": "object",
-                                    "properties": {
-                                        "rule_identifier": {
-                                            "type": "string",
-                                            "maxLength": 256
-                                        },
-                                        "explanation": {
-                                            "type": "string",
-                                            "maxLength": 256
-                                        },
-                                        "location": {
-                                            "type": "string",
-                                            "maxLength": 96
-                                        },
-                                        "item_fingerprint": {
-                                            "type": "string",
-                                            "maxLength": 64
-                                        },
-                                        "item_metadata": {
-                                            "type": "object",
-                                            "additionalProperties": {
-                                                "type": "string",
-                                                "maxLength": 256
-                                            }
-                                        },
-                                        "evidence": {
-                                            "type": "string",
-                                            "maxLength": 256
-                                        }
-                                    },
-                                    "required": [
-                                        "rule_identifier",
-                                        "explanation",
-                                        "location",
-                                        "item_fingerprint",
-                                        "item_metadata",
-                                        "evidence"
-                                    ]
+                                    "type": "string"
                                 }
                             }
                         },

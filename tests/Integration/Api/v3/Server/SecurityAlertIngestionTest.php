@@ -151,17 +151,22 @@ it('enforces the evidence and complete request byte limits', function () {
         $unicodePayload,
         JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE,
     );
+    $serverToken = ServerToken::factory()->create();
+    $serverHeaders = [
+        'HTTP_ACCEPT' => 'application/json',
+        'CONTENT_TYPE' => 'application/json',
+        'HTTP_AUTHORIZATION' => 'Bearer '.$serverToken->token,
+    ];
 
-    $this->withServerToken()
-        ->call(
-            'POST',
-            'http://api.localhost/v3/server/alerts',
-            [],
-            [],
-            [],
-            ['CONTENT_TYPE' => 'application/json'],
-            $unicodeBody,
-        )
+    $this->call(
+        'POST',
+        'http://api.localhost/v3/server/alerts',
+        [],
+        [],
+        [],
+        $serverHeaders,
+        $unicodeBody,
+    )
         ->assertUnprocessable()
         ->assertInvalid(['evidence']);
 
@@ -169,28 +174,26 @@ it('enforces the evidence and complete request byte limits', function () {
     $requestBody = json_encode(securityAlertPayload(), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
     $bodyAtLimit = $requestBody.str_repeat(' ', $maxRequestBytes - strlen($requestBody));
 
-    $this->withServerToken()
-        ->call(
-            'POST',
-            'http://api.localhost/v3/server/alerts',
-            [],
-            [],
-            [],
-            ['CONTENT_TYPE' => 'application/json'],
-            $bodyAtLimit,
-        )
+    $this->call(
+        'POST',
+        'http://api.localhost/v3/server/alerts',
+        [],
+        [],
+        [],
+        $serverHeaders,
+        $bodyAtLimit,
+    )
         ->assertAccepted();
 
-    $this->withServerToken()
-        ->call(
-            'POST',
-            'http://api.localhost/v3/server/alerts',
-            [],
-            [],
-            [],
-            ['CONTENT_TYPE' => 'application/json'],
-            $bodyAtLimit.' ',
-        )
+    $this->call(
+        'POST',
+        'http://api.localhost/v3/server/alerts',
+        [],
+        [],
+        [],
+        $serverHeaders,
+        $bodyAtLimit.' ',
+    )
         ->assertUnprocessable()
         ->assertInvalid(['payload']);
 

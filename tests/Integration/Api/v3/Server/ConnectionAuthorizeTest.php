@@ -53,6 +53,7 @@ it('creates new player', function () {
                     'account_id' => null,
                     'uuid' => $uuid,
                     'alias' => 'foo',
+                    'connection_flagged' => false,
                     'nickname' => null,
                     'last_connected_at' => $now->toISOString(),
                     'created_at' => $now->toISOString(),
@@ -68,6 +69,16 @@ it('creates new player', function () {
 });
 
 describe('existing player', function () {
+    it('includes the connection flag in permitted authorization data', function () {
+        $player = MinecraftPlayer::factory()->create(['connection_flagged' => true]);
+
+        $this->withServerToken()
+            ->postJson('http://api.localhost/v3/server/connection/authorize', [
+                'uuid' => $player->uuid,
+            ])
+            ->assertJsonPath('player.player.connection_flagged', true);
+    });
+
     it('returns data for member', function () {
         $this->freezeTime(function ($now) {
             $now->setMicroseconds(0);

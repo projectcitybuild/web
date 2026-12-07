@@ -103,6 +103,7 @@ Route::name('manage.')
             ->except(['destroy']);
 
         Route::prefix('players/{player}')->group(function () {
+            Route::patch('connection-flagged', [MinecraftPlayerController::class, 'updateConnectionFlag']);
             Route::get('bans', [MinecraftPlayerBanController::class, 'index']);
             Route::get('warnings', [MinecraftPlayerWarningController::class, 'index']);
             Route::get('ips', [MinecraftPlayerIpController::class, 'index']);
