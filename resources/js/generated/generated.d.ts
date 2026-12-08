@@ -427,6 +427,7 @@ declare namespace App {
                 additional_homes: number | null;
                 accounts_count?: number | null;
                 permissions_count?: number | null;
+                permission_names?: string[] | null;
             };
             export type AdminSecurityAlertData = {
                 id: string;

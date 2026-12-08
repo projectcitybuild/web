@@ -36,7 +36,7 @@ onMounted(() => {
     <dialog
         :id="id"
         ref="dialog"
-        class="rounded-lg shadow-xl border border-border-strong"
+        class="m-auto max-h-[calc(100dvh-2rem)] w-[min(32rem,calc(100%-2rem))] overflow-y-auto rounded-lg border border-border bg-surface p-0 text-foreground shadow-xl backdrop:bg-black/50"
     >
         <slot />
     </dialog>

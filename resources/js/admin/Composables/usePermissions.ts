@@ -1,16 +1,23 @@
 import { usePage } from '@inertiajs/vue3'
+import { computed } from 'vue'
+import useRolePermissionPreview from './useRolePermissionPreview'
 
 export default function usePermissions() {
-    const { props } = usePage()
-    const permissions = props.permissions ?? []
-    const isAdmin = props.is_admin
+    const page = usePage()
+    const rolePreview = useRolePermissionPreview()
+    const permissions = computed(() => rolePreview.isPreviewing.value
+        ? rolePreview.permissions.value
+        : page.props.permissions ?? [])
+    const isAdmin = computed(() => rolePreview.isPreviewing.value
+        ? rolePreview.isAdmin.value
+        : page.props.is_admin)
 
     /**
      * Check if the account has a permission.
      * Supports wildcard permissions like 'accounts.*'
      */
     const can = (permission: App.Domains.Permissions.WebManagePermission | App.Domains.Permissions.WebReviewPermission): boolean => {
-        return isAdmin || permissions.some(
+        return isAdmin.value || permissions.value.some(
             (name) => matchPermission(name, permission),
         )
     }

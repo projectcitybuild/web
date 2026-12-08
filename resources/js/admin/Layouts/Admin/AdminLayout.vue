@@ -3,7 +3,9 @@ import { nextTick, onBeforeUnmount, provide, ref, watch } from 'vue'
 import AdminAreaRail from '../../Components/AdminLayout/AdminAreaRail.vue'
 import AdminHeader from '../../Components/AdminLayout/AdminHeader.vue'
 import AdminSidebar from '../../Components/AdminLayout/AdminSidebar.vue'
+import FilledButton from '../../Components/FilledButton.vue'
 import useTheme from '../../Composables/useTheme'
+import useRolePermissionPreview from '../../Composables/useRolePermissionPreview'
 import type { AdminNavigationEntry } from '../../Navigation/useAdminNavigation'
 
 const props = withDefaults(defineProps<{
@@ -15,6 +17,7 @@ const props = withDefaults(defineProps<{
 })
 
 const { theme } = useTheme()
+const { activeRoles, isPreviewing, stopPreview } = useRolePermissionPreview()
 const pageTitle = ref('')
 provide('adminPageTitle', pageTitle)
 const sidebarOpen = ref(false)
@@ -116,7 +119,26 @@ onBeforeUnmount(() => {
             class="min-h-screen min-w-0 px-4 pb-8 pt-20 transition-[margin] duration-200 motion-reduce:transition-none sm:px-6 md:px-6"
             :class="sidebarCollapsed ? 'md:ml-14' : 'md:ml-[18.5rem]'"
         >
-            <slot />
+            <section
+                v-if="isPreviewing"
+                role="status"
+                aria-live="polite"
+                class="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-lg border border-warning bg-warning-soft p-4 text-foreground"
+            >
+                <div class="grid gap-1">
+                    <p class="font-semibold">Role preview: {{ activeRoles?.map(role => role.name).join(', ') }}</p>
+                    <p class="text-sm text-muted">
+                        Visual preview only. Page actions are disabled; your server permissions and visible data are unchanged.
+                    </p>
+                </div>
+                <FilledButton variant="secondary" @click="stopPreview">
+                    End preview
+                </FilledButton>
+            </section>
+
+            <div :inert="isPreviewing">
+                <slot />
+            </div>
         </main>
     </div>
 </template>

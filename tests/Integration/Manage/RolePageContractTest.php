@@ -60,6 +60,7 @@ it('serializes role and assigned permission pages through their DTOs', function 
             'id' => $role->id,
             'name' => 'contract-role',
             'permissions_count' => 1,
+            'permission_names' => ['web.manage.contract.view'],
         ]);
 });
 

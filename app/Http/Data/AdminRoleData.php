@@ -8,6 +8,9 @@ use Spatie\LaravelData\Optional;
 
 class AdminRoleData extends Data
 {
+    /**
+     * @param  list<string>|Optional|null  $permission_names
+     */
     public function __construct(
         public int $id,
         public string $name,
@@ -22,6 +25,7 @@ class AdminRoleData extends Data
         public ?int $additional_homes,
         public Optional|int|null $accounts_count,
         public Optional|int|null $permissions_count,
+        public Optional|array|null $permission_names,
     ) {}
 
     public static function fromModel(Role $role): self
@@ -40,6 +44,9 @@ class AdminRoleData extends Data
             additional_homes: $role->additional_homes,
             accounts_count: isset($role->accounts_count) ? (int) $role->accounts_count : Optional::create(),
             permissions_count: isset($role->permissions_count) ? (int) $role->permissions_count : Optional::create(),
+            permission_names: $role->relationLoaded('permissions')
+                ? $role->permissions->pluck('name')->all()
+                : Optional::create(),
         );
     }
 }

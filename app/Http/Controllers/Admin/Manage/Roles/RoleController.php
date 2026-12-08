@@ -38,7 +38,9 @@ class RoleController extends WebController
         $sortState = $this->adminListSortState($request, $sortableColumns);
 
         $roles = function () use ($sortableColumns, $sortState) {
-            $query = Role::withCount('accounts')->withCount('permissions');
+            $query = Role::with('permissions')
+                ->withCount('accounts')
+                ->withCount('permissions');
 
             if ($sortState['sort'] === null) {
                 $query->orderBy('role_type', 'desc')
