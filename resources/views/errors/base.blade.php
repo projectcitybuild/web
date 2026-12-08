@@ -19,11 +19,6 @@
                     </span>
                     <span class="font-display text-2xl tracking-wide sm:text-3xl">Project City Build</span>
                 </a>
-
-                <span class="hidden items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-gray-400 sm:inline-flex">
-                    <span aria-hidden="true" class="size-1.5 rounded-full bg-amber-400"></span>
-                    System notice
-                </span>
             </header>
 
             <section class="relative overflow-hidden rounded-3xl border border-white/10 bg-gray-900/80 shadow-2xl shadow-black/30 backdrop-blur-xl">
@@ -34,7 +29,7 @@
                         <div aria-hidden="true" class="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(251,191,36,0.08),transparent_65%)]"></div>
                         <div aria-hidden="true" class="absolute inset-0 opacity-[0.12] [background-image:linear-gradient(rgba(255,255,255,0.12)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.12)_1px,transparent_1px)] [background-size:36px_36px]"></div>
                         <div class="relative text-center">
-                            <p class="mb-3 text-xs font-bold uppercase tracking-[0.24em] text-amber-300/80">Error code</p>
+                            <p class="mb-5 text-xs font-bold uppercase tracking-[0.24em] text-amber-300/80">Error code</p>
                             <p aria-label="Error @yield('code')" class="font-display text-[clamp(8rem,22vw,13rem)] leading-[0.78] tracking-tight text-white drop-shadow-[0_8px_35px_rgba(251,191,36,0.12)]">
                                 @yield('code')
                             </p>

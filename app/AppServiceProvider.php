@@ -4,6 +4,7 @@ namespace App;
 
 use Admin9\OidcServer\Contracts\ReauthenticationHandler;
 use Admin9\OidcServer\Services\IdTokenService;
+use App\Core\Domains\Environment\Environment;
 use App\Core\Domains\MinecraftUUID\Data\MinecraftUUID;
 use App\Core\Domains\Scheduling\ScheduleRegistry;
 use App\Core\Support\Passport\OidcIdTokenService;
@@ -76,6 +77,9 @@ final class AppServiceProvider extends ServiceProvider
         });
 
         Password::defaults(function () {
+            if (Environment::isLocalDev()) {
+                return Password::min(4);
+            }
             return Password::min(12)
                 ->max(128)
                 ->uncompromised();
