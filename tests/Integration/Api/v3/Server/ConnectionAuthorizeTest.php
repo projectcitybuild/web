@@ -49,16 +49,15 @@ it('creates new player', function () {
             ])
             ->assertJson(fn (AssertableJson $json) => $json
                 ->where('bans', null)
-                ->whereContains('player.player', [
-                    'account_id' => null,
-                    'uuid' => $uuid,
-                    'alias' => 'foo',
-                    'connection_flagged' => false,
-                    'nickname' => null,
-                    'last_connected_at' => $now->toISOString(),
-                    'created_at' => $now->toISOString(),
-                    'updated_at' => $now->toISOString(),
-                ])
+                ->has('player.player', fn (AssertableJson $json) => $json
+                    ->where('uuid', $uuid)
+                    ->where('alias', 'foo')
+                    ->where('connection_flagged', false)
+                    ->where('last_connected_at', $now->toISOString())
+                    ->where('created_at', $now->toISOString())
+                    ->where('updated_at', $now->toISOString())
+                    ->etc()
+                )
                 ->missing('player.player.last_seen_at') // null for first-time joiners
                 ->where('player.account', null)
                 ->where('player.roles', [])

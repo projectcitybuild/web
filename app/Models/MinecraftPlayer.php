@@ -207,6 +207,7 @@ final class MinecraftPlayer extends Model implements AuditableContract, Linkable
             return self::create([
                 'uuid' => $uuid->trimmed(),
                 'alias' => $alias,
+                'connection_flagged' => false,
             ]);
         }
         if (! empty($alias) && $existing->alias !== $alias) {
