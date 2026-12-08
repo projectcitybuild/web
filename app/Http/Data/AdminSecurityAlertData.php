@@ -2,6 +2,7 @@
 
 namespace App\Http\Data;
 
+use App\Models\ItemContentVersion;
 use App\Models\SecurityAlert;
 use App\Models\SecurityAlertActivity;
 use Illuminate\Database\Eloquent\Collection;
@@ -48,6 +49,34 @@ final class AdminSecurityAlertData extends Data
      */
     public static function fromModel(SecurityAlert $alert, Collection $activities, int $viewerAccountId): self
     {
+        $evidence = $alert->evidence;
+        $contentVersionId = $evidence['content_version_id'] ?? null;
+        if ($alert->type === 'minecraft.content_moderation' && is_string($contentVersionId)) {
+            $contentVersion = ItemContentVersion::query()->find($contentVersionId);
+            if ($contentVersion !== null) {
+                $players = $contentVersion->audits()
+                    ->select(['player_uuid', 'player_name'])
+                    ->distinct()
+                    ->orderBy('player_name')
+                    ->limit(101)
+                    ->get()
+                    ->map(fn ($audit): array => [
+                        'uuid' => $audit->player_uuid,
+                        'name' => $audit->player_name,
+                    ]);
+
+                $evidence['item_content'] = [
+                    'content_type' => $contentVersion->content_type->value,
+                    'content_hash' => $contentVersion->content_hash,
+                    'content' => $contentVersion->content,
+                    'body_expired_at' => $contentVersion->body_expired_at?->toIso8601String(),
+                    'occurrence_count' => $contentVersion->occurrence_count,
+                    'players' => $players->take(100)->values()->all(),
+                    'players_truncated' => $players->count() > 100,
+                ];
+            }
+        }
+
         return new self(
             id: $alert->id,
             event_id: $alert->event_id,
@@ -65,7 +94,7 @@ final class AdminSecurityAlertData extends Data
             title: $alert->title,
             description: $alert->description,
             deduplication_key: $alert->deduplication_key,
-            evidence: $alert->evidence,
+            evidence: $evidence,
             occurrence_count: $alert->occurrence_count,
             first_seen_at: $alert->first_seen_at->toIso8601String(),
             last_seen_at: $alert->last_seen_at->toIso8601String(),

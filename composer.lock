@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "e2faa5316aacbf7c23457f1131686662",
+    "content-hash": "d6ac6372e406da8297bfda18e24f9ca5",
     "packages": [
         {
             "name": "admin9/laravel-oidc-server",
@@ -346,6 +346,72 @@
             },
             "time": "2026-04-05T21:06:35+00:00",
             "published-time": "2026-04-05T21:07:28+00:00"
+        },
+        {
+            "name": "blaspsoft/blasp",
+            "version": "v4.5.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/Blaspsoft/blasp.git",
+                "reference": "9e6bc97e97a64d778028bc3f3a1da61b82da49d0"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/Blaspsoft/blasp/zipball/9e6bc97e97a64d778028bc3f3a1da61b82da49d0",
+                "reference": "9e6bc97e97a64d778028bc3f3a1da61b82da49d0",
+                "shasum": ""
+            },
+            "require": {
+                "illuminate/support": "^10.0|^11.0|^12.0|^13.0",
+                "php": "^8.2"
+            },
+            "require-dev": {
+                "orchestra/testbench": "^8.0|^9.0|^10.0|^11.0",
+                "phpunit/phpunit": "^10.5|^11.0|^12.5.12"
+            },
+            "suggest": {
+                "ext-intl": "Folds accented letters when the homoglyphs option is enabled",
+                "symfony/polyfill-intl-normalizer": "Folds accented letters when the homoglyphs option is enabled and ext-intl is not installed"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "aliases": {
+                        "Blasp": "Blaspsoft\\Blasp\\Facades\\Blasp"
+                    },
+                    "providers": [
+                        "Blaspsoft\\Blasp\\BlaspServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Blaspsoft\\Blasp\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Michael Deeming",
+                    "email": "michael.deeming90@gmail.com",
+                    "role": "Developer"
+                }
+            ],
+            "description": "Blasp is a powerful and customisable profanity filter package for Laravel applications",
+            "homepage": "https://github.com/blaspsoft/blasp",
+            "keywords": [
+                "blasp",
+                "blaspsoft"
+            ],
+            "support": {
+                "issues": "https://github.com/Blaspsoft/blasp/issues",
+                "source": "https://github.com/Blaspsoft/blasp/tree/v4.5.0"
+            },
+            "time": "2026-11-03T15:20:12+00:00",
+            "published-time": "2026-11-03T15:21:07+00:00"
         },
         {
             "name": "brick/math",

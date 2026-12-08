@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\v3\Server\MinecraftCommandExecutionController;
 use App\Http\Controllers\Api\v3\Server\MinecraftConfigController;
 use App\Http\Controllers\Api\v3\Server\MinecraftConnectionAuthController;
 use App\Http\Controllers\Api\v3\Server\MinecraftConnectionEndController;
+use App\Http\Controllers\Api\v3\Server\MinecraftItemContentAuditController;
 use App\Http\Controllers\Api\v3\Server\MinecraftOpAuditController;
 use App\Http\Controllers\Api\v3\Server\MinecraftOpElevationController;
 use App\Http\Controllers\Api\v3\Server\MinecraftPlayerKillController;
@@ -63,6 +64,7 @@ Route::domain(config('app.api_url'))->group(function () {
                 Route::post('pim/op/grant', [MinecraftOpElevationController::class, 'grant']);
                 Route::post('pim/op/revoke', [MinecraftOpElevationController::class, 'revoke']);
                 Route::post('audit/command-executions', [MinecraftCommandExecutionController::class, 'store']);
+                Route::post('audit/item-content', [MinecraftItemContentAuditController::class, 'store']);
                 Route::post('alerts', [MinecraftSecurityAlertController::class, 'store']);
 
                 Route::post('register', [MinecraftRegisterController::class, 'store'])

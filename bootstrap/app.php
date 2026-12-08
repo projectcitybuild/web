@@ -4,7 +4,6 @@ use App\Core\Data\Exceptions\BaseHttpException;
 use App\Http\Middleware\ActiveMfaSession;
 use App\Http\Middleware\Authenticate;
 use App\Http\Middleware\HandleInertiaRequests;
-use App\Http\Middleware\LogApiCalls;
 use App\Http\Middleware\MfaAuthenticated;
 use App\Http\Middleware\NotActivated;
 use App\Http\Middleware\PreventRequestForgery;
@@ -52,9 +51,6 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             PreventRequestForgery::class,
             HandleInertiaRequests::class,
-        ]);
-        $middleware->api(append: [
-            LogApiCalls::class,
         ]);
         $middleware->redirectGuestsTo(
             fn (Request $request) => route('front.login'),

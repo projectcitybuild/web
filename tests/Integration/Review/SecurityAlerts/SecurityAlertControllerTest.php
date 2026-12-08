@@ -3,9 +3,12 @@
 use App\Domains\Permissions\WebReviewPermission;
 use App\Domains\SecurityAlerts\Data\SecurityAlertResolutionReason;
 use App\Models\Account;
+use App\Models\ItemContentAudit;
+use App\Models\ItemContentVersion;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\SecurityAlert;
+use Illuminate\Support\Str;
 
 function createSecurityAlertReviewer(array $permissions): Account
 {
@@ -53,6 +56,54 @@ it('filters and displays security alerts for authorized reviewers', function () 
             ->where('alert.id', $matchingAlert->id)
             ->where('alert.evidence.findings', [])
             ->where('canUpdate', false)
+        );
+});
+
+it('shows retained item content and the players associated with its alert', function () {
+    config(['inertia.ssr.enabled' => false]);
+    $reviewer = createSecurityAlertReviewer([WebReviewPermission::SECURITY_ALERTS_VIEW]);
+    $version = ItemContentVersion::factory()->create([
+        'content' => 'Original moderation evidence',
+        'content_hash' => hash('sha256', 'Original moderation evidence'),
+        'scan_status' => 'flagged',
+        'severity' => 'high',
+        'occurrence_count' => 2,
+    ]);
+    foreach ([
+        ['123e4567-e89b-12d3-a456-426614174000', 'FirstPlayer'],
+        ['123e4567-e89b-12d3-a456-426614174001', 'SecondPlayer'],
+    ] as [$playerUuid, $playerName]) {
+        ItemContentAudit::query()->create([
+            'id' => (string) Str::uuid(),
+            'server_id' => $version->server_id,
+            'event_id' => (string) Str::uuid(),
+            'occurred_at' => now(),
+            'content_version_id' => $version->id,
+            'object_type' => 'book',
+            'player_uuid' => $playerUuid,
+            'player_name' => $playerName,
+            'metadata' => ['page_count' => 1],
+        ]);
+    }
+
+    $alert = SecurityAlert::factory()->create([
+        'type' => 'minecraft.content_moderation',
+        'detector' => 'item_content.blasp',
+        'evidence' => [
+            'content_version_id' => $version->id,
+            'findings' => [],
+        ],
+    ]);
+
+    $this->actingAs($reviewer)
+        ->get(route('review.security-alerts.show', $alert))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('alert.evidence.item_content.content', 'Original moderation evidence')
+            ->where('alert.evidence.item_content.occurrence_count', 2)
+            ->where('alert.evidence.item_content.players.0.name', 'FirstPlayer')
+            ->where('alert.evidence.item_content.players.1.name', 'SecondPlayer')
+            ->where('alert.evidence.item_content.players_truncated', false)
         );
 });
 

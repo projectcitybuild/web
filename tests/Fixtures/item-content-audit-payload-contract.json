@@ -1,0 +1,15 @@
+{
+  "event_id": "e306d7a8-9194-44c0-9c0d-44d4986311bd",
+  "occurred_at": "2026-12-01T00:00:00Z",
+  "player": {
+    "uuid": "652a2bc4-e8cd-405d-b7b6-98156ee2dc09",
+    "name": "Builder"
+  },
+  "content_type": "book",
+  "content": "Current page text",
+  "metadata": {
+    "page_count": 1,
+    "title": "Field notes",
+    "author": "Builder"
+  }
+}

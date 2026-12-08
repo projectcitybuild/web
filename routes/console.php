@@ -8,6 +8,8 @@ use App\Domains\HealthCheck\HealthCheckReporter;
 use App\Domains\Instagram\InstagramMediaFeed;
 use App\Domains\Instagram\Jobs\RefreshInstagramAccessTokenJob;
 use App\Domains\Instagram\Jobs\RefreshInstagramMediaFeedJob;
+use App\Domains\ItemContentModeration\Data\ItemContentScanStatus;
+use App\Domains\ItemContentModeration\Jobs\PruneExpiredItemContentData;
 use App\Domains\MinecraftStats\Jobs\IncrementPlayerStatsBatchJob;
 use App\Domains\Permissions\WebManagePermission;
 use App\Domains\SecurityAlerts\Jobs\ProcessSecurityAlertJob;
@@ -91,6 +93,56 @@ Artisan::command('instagram:token:refresh', function () {
 
     $this->info('Instagram access token refresh job queued.');
 })->purpose('Queue an Instagram access token refresh');
+
+Artisan::command('item-content-audits:prune', function () {
+    dispatch(new PruneExpiredItemContentData);
+
+    $this->info('Item content audit cleanup job queued.');
+})->purpose('Queue cleanup for expired item content audit data');
+
+Artisan::command('item-content-audits:metrics', function () {
+    $totalEvents = (int) DB::table('item_content_versions')->sum('occurrence_count');
+    $uniqueVersions = DB::table('item_content_versions')->count();
+
+    $deduplicationRatio = $totalEvents === 0
+        ? 0
+        : ($totalEvents - $uniqueVersions) / $totalEvents;
+
+    $groupedOccurrences = DB::table('security_alerts')
+        ->where('detector', 'item_content.local_rules')
+        ->pluck('occurrence_count')
+        ->sum(fn ($count): int => max(0, (int) $count - 1));
+
+    $this->table(['Metric', 'Value'], [
+        ['Total audit events received', $totalEvents],
+        ['Unique content versions', $uniqueVersions],
+        ['Deduplication ratio', number_format($deduplicationRatio * 100, 2).'%'],
+        [
+            'Clean content versions',
+            DB::table('item_content_versions')->where('scan_status', ItemContentScanStatus::CLEAN->value)->count(),
+        ],
+        [
+            'Flagged content versions',
+            DB::table('item_content_versions')->where('scan_status', ItemContentScanStatus::FLAGGED->value)->count(),
+        ],
+        [
+            'Expired content bodies',
+            DB::table('item_content_versions')
+                ->whereNull('content')
+                ->whereNotNull('body_expired_at')
+                ->count(),
+        ],
+        [
+            'Approximate content body bytes',
+            (int) DB::table('item_content_versions')
+                ->whereNotNull('content')
+                ->sum(DB::raw('LENGTH(content)')),
+        ],
+        ['Alerts grouped by deduplication', $groupedOccurrences],
+    ]);
+})->purpose('Report item content audit storage and deduplication metrics');
+
+Schedule::job(new PruneExpiredItemContentData)->daily()->withoutOverlapping();
 
 Artisan::command('server-events:recover-stats', function () {
     DB::table('server_event_receipts')
