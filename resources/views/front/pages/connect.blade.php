@@ -11,14 +11,6 @@
         <section class="bg-gradient-to-b from-gray-900 to-gray-950 py-16 sm:py-20 lg:py-24">
             <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
                 <div class="mx-auto mt-12 max-w-3xl text-center sm:mt-16">
-                    <p class="inline-flex items-center gap-2 rounded-full border border-amber-800 bg-gray-900/80 px-4 py-2 text-xs font-bold uppercase tracking-[0.18em] text-amber-300 shadow-sm">
-                        <span class="relative flex size-2.5" aria-hidden="true">
-                            <span class="absolute inline-flex size-full animate-ping rounded-full bg-amber-400 opacity-75 motion-reduce:animate-none"></span>
-                            <span class="relative inline-flex size-2.5 rounded-full bg-amber-500"></span>
-                        </span>
-                        Minecraft Java Edition
-                    </p>
-
                     <h1 class="mt-6 font-display text-6xl leading-[0.92] sm:text-7xl md:text-8xl">
                         Your next build<br class="hidden sm:block" /> starts here.
                     </h1>

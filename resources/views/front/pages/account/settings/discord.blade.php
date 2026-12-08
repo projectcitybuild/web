@@ -3,7 +3,7 @@
 @section('title', 'Discord Account')
 @section('meta_description', 'Manage the Discord account connected to your Project City Build account.')
 @section('account_heading', 'Account Settings')
-@section('account_description', 'Connect Discord to synchronize your website roles with the community.')
+@section('account_description', 'Connect Discord to synchronize your website roles with our Discord server.')
 
 @section('content')
     <h2 class="text-2xl font-bold text-white">Discord account</h2>
@@ -40,7 +40,7 @@
     @else
         <div class="mb-6 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
             <p class="font-semibold text-gray-100">No Discord account connected</p>
-            <p class="mt-2 text-sm leading-6 text-gray-400">Connect your Discord account to synchronize your website roles with the community.</p>
+            <p class="mt-2 text-sm leading-6 text-gray-400">Connect your Discord account to synchronize your website roles with our Discord server.</p>
         </div>
         <x-front::button href="{{ route('front.account.settings.discord.connect') }}" scheme="primary" size="md">
             Link Discord account

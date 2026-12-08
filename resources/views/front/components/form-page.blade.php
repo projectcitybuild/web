@@ -1,6 +1,5 @@
 @props([
     'background',
-    'eyebrow' => null,
     'title',
     'description' => null,
 ])
@@ -14,12 +13,6 @@
 
     <div class="form-page__container">
         <header class="form-page__header">
-            @if ($eyebrow)
-                <p class="form-page__eyebrow">
-                    <span aria-hidden="true" class="form-page__eyebrow-indicator"></span>
-                    {{ $eyebrow }}
-                </p>
-            @endif
             <h1 class="form-page__title">{{ $title }}</h1>
             <p class="form-page__description">
                 @isset($intro)

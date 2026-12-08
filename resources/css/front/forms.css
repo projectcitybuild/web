@@ -23,14 +23,6 @@
         @apply max-w-3xl space-y-5 py-4 md:py-8;
     }
 
-    .form-page__eyebrow {
-        @apply inline-flex items-center gap-2 rounded-full border border-form-accent/30 bg-form-accent/10 px-4 py-2 text-sm font-semibold tracking-wide text-form-accent-soft backdrop-blur;
-    }
-
-    .form-page__eyebrow-indicator {
-        @apply size-2 rounded-full bg-form-accent;
-    }
-
     .form-page__title {
         @apply text-5xl font-black tracking-tight sm:text-6xl;
     }
