@@ -73,7 +73,7 @@ final class InstagramApiClient
     {
         try {
             $response = Http::connectTimeout(3)
-                ->timeout(5)
+                ->timeout(10)
                 ->get($url, $query);
         } catch (ConnectionException $exception) {
             $accessToken = $query['access_token'] ?? null;
