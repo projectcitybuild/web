@@ -4479,9 +4479,6 @@
                     "muted": {
                         "type": "integer"
                     },
-                    "connection_flagged": {
-                        "type": "boolean"
-                    },
                     "walk_speed": {
                         "type": "number"
                     },
@@ -4590,6 +4587,9 @@
                     },
                     "player_kills": {
                         "type": "integer"
+                    },
+                    "connection_flagged": {
+                        "type": "boolean"
                     }
                 },
                 "required": [
@@ -4598,7 +4598,6 @@
                     "alias",
                     "nickname",
                     "muted",
-                    "connection_flagged",
                     "walk_speed",
                     "fly_speed",
                     "blocks_travelled",
@@ -4622,7 +4621,8 @@
                     "last_location_yaw",
                     "deaths",
                     "mob_kills",
-                    "player_kills"
+                    "player_kills",
+                    "connection_flagged"
                 ],
                 "title": "MinecraftPlayer"
             },

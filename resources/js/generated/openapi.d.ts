@@ -817,7 +817,6 @@ export interface components {
             alias: string | null;
             nickname: string | null;
             muted: number;
-            connection_flagged: boolean;
             walk_speed: number;
             fly_speed: number;
             blocks_travelled: number;
@@ -846,6 +845,7 @@ export interface components {
             deaths: number;
             mob_kills: number;
             player_kills: number;
+            connection_flagged: boolean;
         };
         /** MinecraftPlayerBanData */
         MinecraftPlayerBanData: {
