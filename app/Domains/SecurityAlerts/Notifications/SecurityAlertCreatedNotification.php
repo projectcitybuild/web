@@ -44,10 +44,7 @@ final class SecurityAlertCreatedNotification extends Notification implements Sho
 
         $roleId = config('discord.security_alert_staff_role_id');
 
-        $shouldMentionStaff = in_array($alert->severity, [
-            SecurityAlertSeverity::HIGH,
-            SecurityAlertSeverity::CRITICAL,
-        ], true) && is_string($roleId) && trim($roleId) !== '';
+        $shouldMentionStaff = is_string($roleId) && trim($roleId) !== '';
 
         $player = $alert->player_name ?? $alert->player_uuid ?? 'Unknown player';
 

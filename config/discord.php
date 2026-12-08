@@ -32,7 +32,7 @@ return [
     'webhook_security_alert_channel' => env('DISCORD_WEBHOOK_SECURITY_ALERT'),
 
     /**
-     * Optional Discord role to mention for high-severity security alerts
+     * Optional Discord role to mention for security alerts sent to Discord
      */
     'security_alert_staff_role_id' => env('DISCORD_SECURITY_ALERT_STAFF_ROLE_ID'),
 

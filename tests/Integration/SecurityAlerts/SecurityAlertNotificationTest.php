@@ -24,10 +24,10 @@ it('queues alert notifications on the Discord queue with retry handling', functi
     expect($job->backoff())->toBe([10, 60, 300]);
 });
 
-it('formats severity, alert details, the Review link, and configurable staff mentions', function () {
+it('mentions the configured staff role', function () {
     config(['discord.security_alert_staff_role_id' => '12345678901234567']);
     $alert = SecurityAlert::factory()->create([
-        'severity' => 'critical',
+        'severity' => 'low',
         'player_name' => 'ExamplePlayer',
         'description' => 'A suspicious item was detected.',
     ]);
@@ -41,7 +41,7 @@ it('formats severity, alert details, the Review link, and configurable staff men
     ]);
     expect($message->embeds[0]->description)->toBe('A suspicious item was detected.');
     expect($message->embeds[0]->url)->toBe(route('review.security-alerts.show', $alert));
-    expect($message->embeds[0]->fields[0]->value)->toBe('CRITICAL');
+    expect($message->embeds[0]->fields[0]->value)->toBe('LOW');
     expect($message->embeds[0]->fields[1]->value)->toBe('ExamplePlayer');
 });
 

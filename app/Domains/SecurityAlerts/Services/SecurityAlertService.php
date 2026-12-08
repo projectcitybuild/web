@@ -3,6 +3,7 @@
 namespace App\Domains\SecurityAlerts\Services;
 
 use App\Domains\SecurityAlerts\Data\SecurityAlertData;
+use App\Domains\SecurityAlerts\Data\SecurityAlertSeverity;
 use App\Domains\SecurityAlerts\Data\SecurityAlertStatus;
 use App\Domains\SecurityAlerts\Notifications\SecurityAlertCreatedNotification;
 use App\Models\SecurityAlert;
@@ -43,7 +44,10 @@ class SecurityAlertService
             );
         }
 
-        if ($created) {
+        if ($created && in_array($alert->severity, [
+            SecurityAlertSeverity::HIGH,
+            SecurityAlertSeverity::CRITICAL,
+        ], true)) {
             $webhook = $alert->routeNotificationForDiscord();
 
             if (! is_string($webhook) || trim($webhook) === '') {

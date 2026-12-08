@@ -20,9 +20,13 @@ class ServerEventIdempotency
         string $eventType,
         string $eventId,
         array $payload,
+        ?array $processingPayload = null,
     ): ?JsonResponse {
         $payloadHash = $this->payloadHash($payload);
-        $processingPayload = json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
+        $processingPayload = json_encode(
+            $processingPayload ?? $payload,
+            JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES,
+        );
 
         return DB::transaction(function () use (
             $serverId,

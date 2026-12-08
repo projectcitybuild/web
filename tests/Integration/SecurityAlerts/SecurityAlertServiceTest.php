@@ -100,3 +100,19 @@ it('does not send another Discord notification for duplicate or grouped events',
     $this->assertDatabaseCount('security_alerts', 1);
     expect($alert->fresh()->occurrence_count)->toBe(2);
 });
+
+it('sends Discord notifications only for high and critical alerts', function (string $severity, int $notificationCount) {
+    Notification::fake();
+    config(['discord.webhook_security_alert_channel' => 'https://discord.example.test/security-alerts']);
+
+    $alert = app(SecurityAlertService::class)->createOrGroup(
+        internalSecurityAlertData((string) Str::uuid(), ['severity' => $severity]),
+    );
+
+    Notification::assertSentToTimes($alert, SecurityAlertCreatedNotification::class, $notificationCount);
+})->with([
+    'low severity' => ['low', 0],
+    'medium severity' => ['medium', 0],
+    'high severity' => ['high', 1],
+    'critical severity' => ['critical', 1],
+]);
