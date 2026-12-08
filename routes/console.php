@@ -14,6 +14,8 @@ use App\Domains\ItemContentModeration\Services\ItemContentModerationOutboxDispat
 use App\Domains\MinecraftStats\Jobs\IncrementPlayerStatsBatchJob;
 use App\Domains\Permissions\WebManagePermission;
 use App\Domains\Permissions\WebReviewPermission;
+use App\Domains\SecurityAlerts\Data\SecurityAlertData;
+use App\Domains\SecurityAlerts\Data\SecurityAlertSeverity;
 use App\Domains\SecurityAlerts\Jobs\ProcessSecurityAlertJob;
 use App\Domains\SecurityAlerts\Services\SecurityAlertService;
 use App\Models\GamePlayerBan;
@@ -23,6 +25,7 @@ use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schedule;
+use Illuminate\Support\Str;
 use Spatie\Sitemap\SitemapGenerator;
 
 Artisan::command('sitemap:generate', function () {
@@ -159,6 +162,23 @@ Artisan::command('item-content-audits:monitor', function () {
 
     if (array_sum($metrics) > 0) {
         Log::warning('Item content moderation monitoring found outstanding work or failures.', $metrics);
+
+        app(SecurityAlertService::class)->createOrGroup(new SecurityAlertData(
+            eventId: (string) Str::uuid(),
+            type: 'system.item_content_moderation',
+            detector: 'item_content.monitor',
+            severity: SecurityAlertSeverity::HIGH,
+            occurredAt: now()->toImmutable(),
+            playerUuid: null,
+            playerName: null,
+            title: 'Item content moderation requires attention',
+            description: 'The moderation monitor found outstanding issues: '.collect($metrics)
+                ->filter(fn (int $count): bool => $count > 0)
+                ->map(fn (int $count, string $label): string => "{$label}: {$count}")
+                ->implode('; '),
+            deduplicationKey: 'item-content-moderation:monitor',
+            evidence: ['metrics' => $metrics],
+        ));
     }
 })->purpose('Report item content moderation backlog and provider failures');
 

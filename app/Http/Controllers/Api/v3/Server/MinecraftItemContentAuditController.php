@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api\v3\Server;
 
 use App\Domains\ItemContentModeration\Data\ItemContentScanStatus;
-use App\Domains\ItemContentModeration\Services\ItemContentModerationOutboxDispatcher;
 use App\Domains\ServerEvents\Services\ServerEventIdempotency;
 use App\Http\Middleware\RequireServerToken;
 use App\Http\Requests\Api\v3\Server\StoreItemContentAuditRequest;
@@ -134,8 +133,6 @@ final class MinecraftItemContentAuditController
         if ($result['duplicate'] instanceof JsonResponse) {
             return $result['duplicate'];
         }
-
-        app(ItemContentModerationOutboxDispatcher::class)->dispatchDue();
 
         return response()->json(['status' => 'accepted'], JsonResponse::HTTP_ACCEPTED);
     }

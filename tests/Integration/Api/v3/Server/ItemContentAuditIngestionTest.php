@@ -118,6 +118,11 @@ function fakeBlaspDetections(array $contentToSeverity): void
     Blasp::fake($responses);
 }
 
+function dispatchPendingItemContentAudits(): int
+{
+    return app(ItemContentModerationOutboxDispatcher::class)->dispatchDue();
+}
+
 it('requires server-token authentication and rejects unsupported request fields', function () {
     Queue::fake([ScanItemContentAuditJob::class]);
     $payload = itemContentAuditPayload();
@@ -293,7 +298,7 @@ it('accepts a large book within the configured request and content limits', func
     expect(ItemContentAudit::query()->sole()->metadata['page_count'])->toBe(100);
 });
 
-it('stores exact Unicode content before queuing the scan and omits it from receipt payloads', function () {
+it('keeps new scans pending until dispatched and omits content from receipt payloads', function () {
     Queue::fake([ScanItemContentAuditJob::class]);
     $serverToken = ServerToken::factory()->create();
     $payload = itemContentAuditPayload([
@@ -311,17 +316,16 @@ it('stores exact Unicode content before queuing the scan and omits it from recei
     expect($audit->contentVersion->content_fields)->toBe(itemContentAuditFields($payload));
     expect($audit->occurred_at->format('Y-m-d\TH:i:s.u\Z'))->toBe('2026-12-01T00:00:00.123456Z');
 
-    $queuedJob = Queue::pushed(ScanItemContentAuditJob::class)->sole();
-    expect($queuedJob->auditId)->toBe($audit->id);
+    Queue::assertNothingPushed();
     $this->assertDatabaseHas('item_content_moderation_outbox', [
         'audit_id' => $audit->id,
-        'status' => 'processing',
-        'attempt_count' => 1,
+        'status' => 'pending',
+        'attempt_count' => 0,
     ]);
     $outboxEntry = DB::table('item_content_moderation_outbox')
         ->where('audit_id', $audit->id)
         ->first();
-    expect($outboxEntry->dispatched_at)->not->toBeNull()
+    expect($outboxEntry->dispatched_at)->toBeNull()
         ->and($outboxEntry->processing_started_at)->toBeNull();
 
     $receiptPayload = DB::table('server_event_receipts')
@@ -353,7 +357,7 @@ it('replays the same event once and rejects changed content for its event ID', f
         ])
         ->assertConflict();
 
-    Queue::assertPushed(ScanItemContentAuditJob::class, 1);
+    Queue::assertNothingPushed();
     $this->assertDatabaseCount('item_content_audits', 1);
     $this->assertDatabaseCount('item_content_versions', 1);
     expect(DB::table('item_content_versions')->value('occurrence_count'))->toBe(1);
@@ -370,6 +374,8 @@ it('keeps scan work recoverable when queue dispatch fails after ingestion', func
     $this->withServerToken($serverToken)
         ->postJson('http://api.localhost/v3/server/audit/item-content', $payload)
         ->assertAccepted();
+
+    expect(dispatchPendingItemContentAudits())->toBe(0);
 
     $audit = ItemContentAudit::query()->sole();
     $outboxEntry = DB::table('item_content_moderation_outbox')
@@ -396,6 +402,8 @@ it('does not recover a scan that has waited in the queue without a worker claim'
         ->postJson('http://api.localhost/v3/server/audit/item-content', itemContentAuditPayload())
         ->assertAccepted();
 
+    expect(dispatchPendingItemContentAudits())->toBe(1);
+
     $audit = ItemContentAudit::query()->sole();
     $this->travel(20)->minutes();
 
@@ -413,6 +421,8 @@ it('does not scan an outbox entry that another worker has already claimed', func
     $this->withServerToken()
         ->postJson('http://api.localhost/v3/server/audit/item-content', itemContentAuditPayload())
         ->assertAccepted();
+
+    expect(dispatchPendingItemContentAudits())->toBe(1);
 
     $audit = ItemContentAudit::query()->sole();
     DB::table('item_content_moderation_outbox')
@@ -437,6 +447,8 @@ it('re-dispatches outbox entries that remain processing after a worker interrupt
     $this->withServerToken()
         ->postJson('http://api.localhost/v3/server/audit/item-content', itemContentAuditPayload())
         ->assertAccepted();
+
+    expect(dispatchPendingItemContentAudits())->toBe(1);
 
     $audit = ItemContentAudit::query()->sole();
     DB::table('item_content_moderation_outbox')
@@ -517,6 +529,8 @@ it('scans book pages title and author independently and retains each field path'
         ->postJson('http://api.localhost/v3/server/audit/item-content', $payload)
         ->assertAccepted();
 
+    expect(dispatchPendingItemContentAudits())->toBe(1);
+
     Queue::pushed(ScanItemContentAuditJob::class)
         ->sole()
         ->handle(app(ItemContentModerationService::class), app(SecurityAlertService::class));
@@ -575,6 +589,8 @@ it('stores OpenAI moderation categories and links high-severity findings to thei
         ->postJson('http://api.localhost/v3/server/audit/item-content', $payload)
         ->assertAccepted();
 
+    expect(dispatchPendingItemContentAudits())->toBe(1);
+
     Queue::pushed(ScanItemContentAuditJob::class)
         ->sole()
         ->handle(app(ItemContentModerationService::class), app(SecurityAlertService::class));
@@ -614,6 +630,8 @@ it('does not mark content clean when OpenAI moderation is rate limited', functio
     $this->withServerToken()
         ->postJson('http://api.localhost/v3/server/audit/item-content', itemContentAuditPayload())
         ->assertAccepted();
+
+    expect(dispatchPendingItemContentAudits())->toBe(1);
 
     Queue::pushed(ScanItemContentAuditJob::class)
         ->sole()
@@ -673,6 +691,8 @@ it('creates concise structured alerts and only notifies Discord for high or crit
         ->postJson('http://api.localhost/v3/server/audit/item-content', $payload)
         ->assertAccepted();
 
+    expect(dispatchPendingItemContentAudits())->toBe(1);
+
     $job = Queue::pushed(ScanItemContentAuditJob::class)->sole();
     $job->handle(app(ItemContentModerationService::class), app(SecurityAlertService::class));
 
@@ -717,6 +737,8 @@ it('uses Blasp English profanity detection and maps its severity to the alert', 
             'content' => $content,
         ]))
         ->assertAccepted();
+
+    expect(dispatchPendingItemContentAudits())->toBe(1);
 
     Queue::pushed(ScanItemContentAuditJob::class)
         ->sole()
@@ -783,6 +805,8 @@ it('groups identical server content and category fingerprints instead of event I
             ->assertAccepted();
     }
 
+    expect(dispatchPendingItemContentAudits())->toBe(4);
+
     foreach (Queue::pushed(ScanItemContentAuditJob::class) as $job) {
         $job->handle(app(ItemContentModerationService::class), app(SecurityAlertService::class));
     }
@@ -809,6 +833,7 @@ it('reuses a completed flagged scan for new events and groups their alert occurr
     $this->withServerToken($serverToken)
         ->postJson('http://api.localhost/v3/server/audit/item-content', $first)
         ->assertAccepted();
+    expect(dispatchPendingItemContentAudits())->toBe(1);
     Queue::pushed(ScanItemContentAuditJob::class)
         ->sole()
         ->handle(app(ItemContentModerationService::class), app(SecurityAlertService::class));
@@ -817,6 +842,7 @@ it('reuses a completed flagged scan for new events and groups their alert occurr
     $this->withServerToken($serverToken)
         ->postJson('http://api.localhost/v3/server/audit/item-content', $second)
         ->assertAccepted();
+    expect(dispatchPendingItemContentAudits())->toBe(1);
 
     $scanner = Mockery::mock(ItemContentModerationService::class);
     $scanner->shouldNotReceive('scan');
@@ -850,6 +876,8 @@ it('does not rescan audits that are already clean or flagged', function (
             'content' => $content,
         ]))
         ->assertAccepted();
+
+    expect(dispatchPendingItemContentAudits())->toBe(1);
 
     $job = Queue::pushed(ScanItemContentAuditJob::class)->sole();
     $job->handle(app(ItemContentModerationService::class), app(SecurityAlertService::class));
@@ -891,6 +919,8 @@ it('does not create an alert when Blasp finds no profanity', function () {
         ->postJson('http://api.localhost/v3/server/audit/item-content', $payload)
         ->assertAccepted();
 
+    expect(dispatchPendingItemContentAudits())->toBe(1);
+
     Queue::pushed(ScanItemContentAuditJob::class)
         ->sole()
         ->handle(app(ItemContentModerationService::class), app(SecurityAlertService::class));
@@ -912,6 +942,8 @@ it('retains the original content and marks a failed scan for retry', function ()
     $this->withServerToken()
         ->postJson('http://api.localhost/v3/server/audit/item-content', $payload)
         ->assertAccepted();
+
+    expect(dispatchPendingItemContentAudits())->toBe(1);
 
     $audit = ItemContentAudit::query()->sole();
     $job = Queue::pushed(ScanItemContentAuditJob::class)->sole();
@@ -1009,6 +1041,8 @@ it('expires clean content bodies without removing recent event metadata and can 
         ]))
         ->assertAccepted();
 
+    expect(dispatchPendingItemContentAudits())->toBe(1);
+
     $audit = ItemContentAudit::query()->sole();
     Queue::pushed(ScanItemContentAuditJob::class)
         ->sole()
@@ -1052,6 +1086,8 @@ it('retains unresolved high-severity content and its events until moderation is 
             'content' => 'A trigger phrase',
         ]))
         ->assertAccepted();
+
+    expect(dispatchPendingItemContentAudits())->toBe(1);
 
     $audit = ItemContentAudit::query()->sole();
     $contentVersionId = $audit->content_version_id;
