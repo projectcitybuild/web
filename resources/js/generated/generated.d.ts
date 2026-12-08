@@ -437,27 +437,27 @@ declare namespace App {
                 type: string;
                 detector: string;
                 occurred_at: string;
-                player: Array<any> | null;
+                player: { uuid: string | null; name: string | null } | null;
                 title: string;
                 description: string;
                 deduplication_key: string;
-                evidence: Record<string, any>;
+                evidence: Record<string, JsonValue>;
                 occurrence_count: number;
                 first_seen_at: string;
                 last_seen_at: string;
                 closed_at: string | null;
                 closed_by_name: string | null;
                 resolution_reason: string | null;
-                assignee: Array<any> | null;
-                activities: {
+                assignee: { id: number; name: string } | null;
+                activities: Array<{
                     id: number;
                     action: string;
                     note: string | null;
                     is_own: boolean;
                     actor: string | null;
-                    metadata: Array<any> | null;
+                    metadata: Record<string, JsonValue> | null;
                     created_at: string;
-                }[];
+                }>;
             };
             export type AdminSecurityAlertListData = {
                 id: string;

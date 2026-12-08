@@ -6,12 +6,15 @@ use App\Models\SecurityAlert;
 use App\Models\SecurityAlertActivity;
 use Illuminate\Database\Eloquent\Collection;
 use Spatie\LaravelData\Data;
+use Spatie\TypeScriptTransformer\Attributes\LiteralTypeScriptType;
 
 final class AdminSecurityAlertData extends Data
 {
     /**
+     * @param  array{uuid: ?string, name: ?string}|null  $player
      * @param  array<string, mixed>  $evidence
-     * @param  list<array{id: int, action: string, note: ?string, is_own: bool, actor: ?string, metadata: ?array, created_at: string}>  $activities
+     * @param  array{id: int, name: string}|null  $assignee
+     * @param  list<array{id: int, action: string, note: ?string, is_own: bool, actor: ?string, metadata: ?array<string, mixed>, created_at: string}>  $activities
      */
     public function __construct(
         public string $id,
@@ -21,10 +24,12 @@ final class AdminSecurityAlertData extends Data
         public string $type,
         public string $detector,
         public string $occurred_at,
+        #[LiteralTypeScriptType('{ uuid: string | null; name: string | null } | null')]
         public ?array $player,
         public string $title,
         public string $description,
         public string $deduplication_key,
+        #[LiteralTypeScriptType('Record<string, JsonValue>')]
         public array $evidence,
         public int $occurrence_count,
         public string $first_seen_at,
@@ -32,7 +37,9 @@ final class AdminSecurityAlertData extends Data
         public ?string $closed_at,
         public ?string $closed_by_name,
         public ?string $resolution_reason,
+        #[LiteralTypeScriptType('{ id: number; name: string } | null')]
         public ?array $assignee,
+        #[LiteralTypeScriptType('Array<{ id: number; action: string; note: string | null; is_own: boolean; actor: string | null; metadata: Record<string, JsonValue> | null; created_at: string }>')]
         public array $activities,
     ) {}
 
