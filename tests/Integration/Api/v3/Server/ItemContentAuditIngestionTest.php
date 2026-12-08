@@ -318,6 +318,11 @@ it('stores exact Unicode content before queuing the scan and omits it from recei
         'status' => 'processing',
         'attempt_count' => 1,
     ]);
+    $outboxEntry = DB::table('item_content_moderation_outbox')
+        ->where('audit_id', $audit->id)
+        ->first();
+    expect($outboxEntry->dispatched_at)->not->toBeNull()
+        ->and($outboxEntry->processing_started_at)->toBeNull();
 
     $receiptPayload = DB::table('server_event_receipts')
         ->where('server_id', $serverToken->server_id)
@@ -385,6 +390,48 @@ it('keeps scan work recoverable when queue dispatch fails after ingestion', func
         ->toBe('pending');
 });
 
+it('does not recover a scan that has waited in the queue without a worker claim', function () {
+    Queue::fake([ScanItemContentAuditJob::class]);
+    $this->withServerToken()
+        ->postJson('http://api.localhost/v3/server/audit/item-content', itemContentAuditPayload())
+        ->assertAccepted();
+
+    $audit = ItemContentAudit::query()->sole();
+    $this->travel(20)->minutes();
+
+    expect(app(ItemContentModerationOutboxDispatcher::class)->recoverStuck())->toBe(0);
+    $outboxEntry = DB::table('item_content_moderation_outbox')
+        ->where('audit_id', $audit->id)
+        ->first();
+    expect($outboxEntry->dispatched_at)->not->toBeNull()
+        ->and($outboxEntry->processing_started_at)->toBeNull();
+    Queue::assertPushed(ScanItemContentAuditJob::class, 1);
+});
+
+it('does not scan an outbox entry that another worker has already claimed', function () {
+    Queue::fake([ScanItemContentAuditJob::class]);
+    $this->withServerToken()
+        ->postJson('http://api.localhost/v3/server/audit/item-content', itemContentAuditPayload())
+        ->assertAccepted();
+
+    $audit = ItemContentAudit::query()->sole();
+    DB::table('item_content_moderation_outbox')
+        ->where('audit_id', $audit->id)
+        ->update(['processing_started_at' => now()]);
+    Blasp::fake();
+
+    Queue::pushed(ScanItemContentAuditJob::class)
+        ->sole()
+        ->handle(app(ItemContentModerationService::class), app(SecurityAlertService::class));
+
+    Blasp::assertCheckedTimes(0);
+    $outboxEntry = DB::table('item_content_moderation_outbox')
+        ->where('audit_id', $audit->id)
+        ->first();
+    expect($outboxEntry->status)->toBe('processing')
+        ->and($outboxEntry->processing_started_at)->not->toBeNull();
+});
+
 it('re-dispatches outbox entries that remain processing after a worker interruption', function () {
     Queue::fake([ScanItemContentAuditJob::class]);
     $this->withServerToken()
@@ -406,10 +453,13 @@ it('re-dispatches outbox entries that remain processing after a worker interrupt
         'attempt_count' => 2,
     ]);
 
+    Blasp::fake();
+
     Queue::pushed(ScanItemContentAuditJob::class)->first()
         ->handle(app(ItemContentModerationService::class), app(SecurityAlertService::class));
     Queue::pushed(ScanItemContentAuditJob::class)->last()
         ->handle(app(ItemContentModerationService::class), app(SecurityAlertService::class));
+    Blasp::assertCheckedTimes(count($audit->contentVersion->content_fields));
 
     $this->assertDatabaseHas('item_content_moderation_outbox', [
         'audit_id' => $audit->id,

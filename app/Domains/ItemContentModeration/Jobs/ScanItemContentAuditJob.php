@@ -36,17 +36,22 @@ final class ScanItemContentAuditJob implements ShouldQueue
         $outbox ??= app(ItemContentModerationOutboxDispatcher::class);
 
         try {
-            $state = DB::table('item_content_moderation_outbox')
+            $claimed = DB::table('item_content_moderation_outbox')
                 ->where('audit_id', $this->auditId)
-                ->first();
+                ->where('status', 'processing')
+                ->whereNull('processing_started_at')
+                ->update([
+                    'processing_started_at' => now(),
+                    'updated_at' => now(),
+                ]);
 
-            if ($state === null) {
-                throw new \LogicException('The item content moderation outbox entry is missing.');
-            }
-            if ($state->status === 'completed' || $state->status === 'failed') {
-                return;
-            }
-            if ($state->status !== 'processing') {
+            if ($claimed !== 1) {
+                if (! DB::table('item_content_moderation_outbox')
+                    ->where('audit_id', $this->auditId)
+                    ->exists()) {
+                    throw new \LogicException('The item content moderation outbox entry is missing.');
+                }
+
                 return;
             }
 

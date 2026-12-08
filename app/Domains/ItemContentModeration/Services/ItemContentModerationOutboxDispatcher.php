@@ -46,7 +46,8 @@ final class ItemContentModerationOutboxDispatcher
                     ->update([
                         'status' => 'processing',
                         'attempt_count' => $nextAttemptCount,
-                        'processing_started_at' => now(),
+                        'dispatched_at' => now(),
+                        'processing_started_at' => null,
                         'updated_at' => now(),
                     ]);
 
