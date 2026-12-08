@@ -3,6 +3,7 @@
 use App\Domains\Instagram\InstagramAuth;
 use App\Domains\Instagram\Jobs\RefreshInstagramAccessTokenJob;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
@@ -145,4 +146,34 @@ it('retains the previous cached Instagram credentials when token refresh fails',
         ->toThrow(UnexpectedValueException::class, 'status 500');
 
     expect(Cache::get('instagram.access-token.987654321'))->toBe($cachedToken);
+});
+
+it('preserves sanitized transport details when an Instagram request cannot connect', function () {
+    config([
+        'services.instagram.user_id' => '987654321',
+        'services.instagram.access_token' => 'instagram-test-token',
+        'services.instagram.api_version' => 'v27.0',
+    ]);
+    Http::preventStrayRequests();
+    Http::fake([
+        'https://graph.instagram.com/refresh_access_token*' => Http::failedConnection(
+            'cURL error 28: Operation timed out for https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=instagram-test-token.',
+        ),
+    ]);
+
+    try {
+        app(InstagramAuth::class)->refreshAccessToken();
+    } catch (UnexpectedValueException $exception) {
+        $connectionException = $exception->getPrevious();
+
+        expect($connectionException)->toBeInstanceOf(ConnectionException::class)
+            ->and($connectionException?->getMessage())
+            ->toContain('cURL error 28')
+            ->toContain('access_token=[REDACTED]')
+            ->not->toContain('instagram-test-token');
+
+        return;
+    }
+
+    $this->fail('An Instagram connection failure should be reported.');
 });

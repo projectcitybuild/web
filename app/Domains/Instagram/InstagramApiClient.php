@@ -75,8 +75,22 @@ final class InstagramApiClient
             $response = Http::connectTimeout(3)
                 ->timeout(5)
                 ->get($url, $query);
-        } catch (ConnectionException) {
-            throw new UnexpectedValueException('Instagram Graph API request could not be completed.');
+        } catch (ConnectionException $exception) {
+            $accessToken = $query['access_token'] ?? null;
+            $message = $exception->getMessage();
+
+            if (is_string($accessToken) && $accessToken !== '') {
+                $message = str_replace(
+                    [rawurlencode($accessToken), urlencode($accessToken), $accessToken],
+                    '[REDACTED]',
+                    $message,
+                );
+            }
+
+            throw new UnexpectedValueException(
+                'Instagram Graph API request could not be completed.',
+                previous: new ConnectionException($message),
+            );
         }
 
         if (! $response->successful()) {
