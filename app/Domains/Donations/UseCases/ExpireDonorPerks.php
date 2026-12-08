@@ -27,7 +27,6 @@ final class ExpireDonorPerks
                     ->get() ?? collect();
 
                 if ($expiredPerks->count() === 0) {
-                    Log::debug('No expired DonationPerks found');
                     return;
                 }
 
