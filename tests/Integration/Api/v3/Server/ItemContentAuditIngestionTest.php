@@ -125,6 +125,19 @@ function dispatchPendingItemContentAudits(): int
     return app(ItemContentModerationOutboxDispatcher::class)->dispatchDue();
 }
 
+it('logs when a legacy moderation job has no attempt token', function () {
+    Log::spy();
+    $job = new ScanItemContentAuditJob((string) Str::uuid());
+
+    $job->handle(app(ItemContentModerationService::class), app(SecurityAlertService::class));
+
+    Log::shouldHaveReceived('warning')
+        ->with('Item content moderation job was skipped because it has no attempt token.', [
+            'audit_id' => $job->auditId,
+        ])
+        ->once();
+});
+
 it('requires server-token authentication and rejects unsupported request fields', function () {
     Queue::fake([ScanItemContentAuditJob::class]);
     $payload = itemContentAuditPayload();

@@ -15,6 +15,7 @@ use App\Models\SecurityAlert;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 final class ScanItemContentAuditJob implements ShouldQueue
@@ -37,6 +38,10 @@ final class ScanItemContentAuditJob implements ShouldQueue
         $outbox ??= app(ItemContentModerationOutboxDispatcher::class);
         $attemptToken = $this->attemptToken;
         if ($attemptToken === null) {
+            Log::warning('Item content moderation job was skipped because it has no attempt token.', [
+                'audit_id' => $this->auditId,
+            ]);
+
             return;
         }
 
