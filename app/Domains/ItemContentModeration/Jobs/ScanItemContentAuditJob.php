@@ -26,6 +26,7 @@ final class ScanItemContentAuditJob implements ShouldQueue
 
     public function __construct(
         public string $auditId,
+        public ?string $attemptToken = null,
     ) {}
 
     public function handle(
@@ -34,11 +35,16 @@ final class ScanItemContentAuditJob implements ShouldQueue
         ?ItemContentModerationOutboxDispatcher $outbox = null,
     ): void {
         $outbox ??= app(ItemContentModerationOutboxDispatcher::class);
+        $attemptToken = $this->attemptToken;
+        if ($attemptToken === null) {
+            return;
+        }
 
         try {
             $claimed = DB::table('item_content_moderation_outbox')
                 ->where('audit_id', $this->auditId)
                 ->where('status', 'processing')
+                ->where('attempt_token', $attemptToken)
                 ->whereNull('processing_started_at')
                 ->update([
                     'processing_started_at' => now(),
@@ -74,13 +80,15 @@ final class ScanItemContentAuditJob implements ShouldQueue
                 $scan = $moderation->scan($textFields);
             }
 
-            DB::transaction(function () use ($scan, $securityAlerts): void {
+            DB::transaction(function () use ($scan, $securityAlerts, $attemptToken): void {
                 $outboxEntry = DB::table('item_content_moderation_outbox')
                     ->where('audit_id', $this->auditId)
+                    ->where('status', 'processing')
+                    ->where('attempt_token', $attemptToken)
                     ->lockForUpdate()
                     ->first();
 
-                if ($outboxEntry === null || $outboxEntry->status === 'completed') {
+                if ($outboxEntry === null) {
                     return;
                 }
 
@@ -162,15 +170,18 @@ final class ScanItemContentAuditJob implements ShouldQueue
                 $audit->forceFill(['moderation_status' => $moderationStatus])->save();
                 DB::table('item_content_moderation_outbox')
                     ->where('audit_id', $this->auditId)
+                    ->where('status', 'processing')
+                    ->where('attempt_token', $attemptToken)
                     ->update([
                         'status' => 'completed',
+                        'attempt_token' => null,
                         'processing_started_at' => null,
                         'last_error' => null,
                         'updated_at' => now(),
                     ]);
             });
         } catch (Throwable $exception) {
-            $outbox->recordScanFailure($this->auditId, $exception);
+            $outbox->recordScanFailure($this->auditId, $attemptToken, $exception);
         }
     }
 

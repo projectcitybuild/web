@@ -15,6 +15,8 @@ use App\Models\SecurityAlert;
 use App\Models\ServerToken;
 use Blaspsoft\Blasp\Core\Result;
 use Blaspsoft\Blasp\Facades\Blasp;
+use Illuminate\Http\Client\Request;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
@@ -528,6 +530,134 @@ it('re-dispatches outbox entries that remain processing after a worker interrupt
         'audit_id' => $audit->id,
         'status' => 'completed',
     ]);
+});
+
+it('does not let a delayed job claim a newer dispatch attempt', function () {
+    Queue::fake([ScanItemContentAuditJob::class]);
+    $this->withServerToken()
+        ->postJson('http://api.localhost/v3/server/audit/item-content', itemContentAuditPayload())
+        ->assertAccepted();
+
+    expect(dispatchPendingItemContentAudits())->toBe(1);
+
+    $audit = ItemContentAudit::query()->sole();
+    $firstJob = Queue::pushed(ScanItemContentAuditJob::class)->sole();
+    DB::table('item_content_moderation_outbox')
+        ->where('audit_id', $audit->id)
+        ->update(['processing_started_at' => now()->subMinutes(20)]);
+
+    $dispatcher = app(ItemContentModerationOutboxDispatcher::class);
+    expect($dispatcher->recoverStuck())->toBe(1)
+        ->and($dispatcher->dispatchDue())->toBe(1);
+    $retryJob = Queue::pushed(ScanItemContentAuditJob::class)->last();
+    expect($retryJob->attemptToken)->not->toBe($firstJob->attemptToken);
+
+    Blasp::fake();
+    $firstJob->handle(app(ItemContentModerationService::class), app(SecurityAlertService::class));
+
+    Blasp::assertCheckedTimes(0);
+    $outboxEntry = DB::table('item_content_moderation_outbox')
+        ->where('audit_id', $audit->id)
+        ->first();
+    expect($outboxEntry->status)->toBe('processing')
+        ->and($outboxEntry->attempt_count)->toBe(2)
+        ->and($outboxEntry->attempt_token)->toBe($retryJob->attemptToken)
+        ->and($outboxEntry->processing_started_at)->toBeNull();
+});
+
+it('does not let an older worker complete a newer dispatch attempt', function () {
+    Queue::fake([ScanItemContentAuditJob::class]);
+    config([
+        'item_content_moderation.openai.enabled' => true,
+        'item_content_moderation.openai.api_key' => 'test-key',
+    ]);
+    fakeBlaspDetections([]);
+    $this->withServerToken()
+        ->postJson('http://api.localhost/v3/server/audit/item-content', itemContentAuditPayload())
+        ->assertAccepted();
+
+    expect(dispatchPendingItemContentAudits())->toBe(1);
+
+    $audit = ItemContentAudit::query()->sole();
+    $dispatcher = app(ItemContentModerationOutboxDispatcher::class);
+    $recovered = null;
+    $redispatched = null;
+    Http::fake([
+        'https://api.openai.com/v1/moderations' => function (Request $request) use (
+            $audit,
+            $dispatcher,
+            &$recovered,
+            &$redispatched,
+        ): Response {
+            DB::table('item_content_moderation_outbox')
+                ->where('audit_id', $audit->id)
+                ->update(['processing_started_at' => now()->subMinutes(20)]);
+            $recovered = $dispatcher->recoverStuck();
+            $redispatched = $dispatcher->dispatchDue();
+
+            return Http::response([
+                'results' => array_fill(0, count($request['input']), [
+                    'flagged' => false,
+                    'categories' => [],
+                    'category_scores' => [],
+                ]),
+            ]);
+        },
+    ]);
+
+    Queue::pushed(ScanItemContentAuditJob::class)
+        ->sole()
+        ->handle(app(ItemContentModerationService::class), app(SecurityAlertService::class));
+
+    expect($recovered)->toBe(1)
+        ->and($redispatched)->toBe(1)
+        ->and(Queue::pushed(ScanItemContentAuditJob::class))->toHaveCount(2);
+    $retryJob = Queue::pushed(ScanItemContentAuditJob::class)->last();
+    $outboxEntry = DB::table('item_content_moderation_outbox')
+        ->where('audit_id', $audit->id)
+        ->first();
+    expect($outboxEntry->status)->toBe('processing')
+        ->and($outboxEntry->attempt_count)->toBe(2)
+        ->and($outboxEntry->attempt_token)->toBe($retryJob->attemptToken)
+        ->and($outboxEntry->processing_started_at)->toBeNull()
+        ->and($audit->fresh()->moderation_status)->toBe(ItemContentScanStatus::PENDING)
+        ->and($audit->fresh()->contentVersion->scan_status)->toBe(ItemContentScanStatus::PENDING);
+});
+
+it('does not let an older worker failure modify a newer dispatch attempt', function () {
+    Queue::fake([ScanItemContentAuditJob::class]);
+    $this->withServerToken()
+        ->postJson('http://api.localhost/v3/server/audit/item-content', itemContentAuditPayload())
+        ->assertAccepted();
+
+    expect(dispatchPendingItemContentAudits())->toBe(1);
+
+    $audit = ItemContentAudit::query()->sole();
+    $firstJob = Queue::pushed(ScanItemContentAuditJob::class)->sole();
+    DB::table('item_content_moderation_outbox')
+        ->where('audit_id', $audit->id)
+        ->update(['processing_started_at' => now()->subMinutes(20)]);
+
+    $dispatcher = app(ItemContentModerationOutboxDispatcher::class);
+    expect($dispatcher->recoverStuck())->toBe(1)
+        ->and($dispatcher->dispatchDue())->toBe(1);
+    $retryJob = Queue::pushed(ScanItemContentAuditJob::class)->last();
+    expect($retryJob->attemptToken)->not->toBe($firstJob->attemptToken);
+
+    $dispatcher->recordScanFailure(
+        $audit->id,
+        $firstJob->attemptToken,
+        new RuntimeException('An older attempt failed.'),
+    );
+
+    $outboxEntry = DB::table('item_content_moderation_outbox')
+        ->where('audit_id', $audit->id)
+        ->first();
+    expect($outboxEntry->status)->toBe('processing')
+        ->and($outboxEntry->attempt_count)->toBe(2)
+        ->and($outboxEntry->attempt_token)->toBe($retryJob->attemptToken)
+        ->and($audit->fresh()->moderation_status)->toBe(ItemContentScanStatus::PENDING)
+        ->and($audit->fresh()->contentVersion->scan_status)->toBe(ItemContentScanStatus::PENDING);
 });
 
 it('stores identical content once while retaining each player event and separates distinct content', function () {
