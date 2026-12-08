@@ -10,6 +10,7 @@ use App\Models\MinecraftPlayer;
 use App\Models\MinecraftPlayerWorldTime;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
 
 class MinecraftPlayerWorldTimeController
 {
@@ -49,17 +50,85 @@ class MinecraftPlayerWorldTimeController
                 ->lockForUpdate()
                 ->get(['id']);
 
+            $worldTimeIncrements = [];
+
             foreach ($validated['increments'] as $increment) {
                 $playerUuid = (new MinecraftUUID($increment['player_uuid']))->trimmed();
                 $player = $players->get($playerUuid);
                 $worldUuid = strtolower($increment['world_uuid']);
-                $worldTime = MinecraftPlayerWorldTime::query()->firstOrCreate([
+                $pairKey = $player->id.':'.$worldUuid;
+                $worldTimeIncrements[$pairKey] ??= [
                     'player_id' => $player->id,
                     'world_uuid' => $worldUuid,
-                ]);
+                    'creative_time' => 0,
+                    'survival_time' => 0,
+                    'adventure_time' => 0,
+                    'spectator_time' => 0,
+                ];
                 $counter = "{$increment['game_mode']}_time";
-                $worldTime->increment($counter, (int) $increment['duration_seconds']);
+                $worldTimeIncrements[$pairKey][$counter] += (int) $increment['duration_seconds'];
             }
+
+            $worldTimeTable = (new MinecraftPlayerWorldTime)->getTable();
+
+            DB::table($worldTimeTable)->insertOrIgnore(array_map(
+                fn (array $increment): array => [
+                    'player_id' => $increment['player_id'],
+                    'world_uuid' => $increment['world_uuid'],
+                ],
+                array_values($worldTimeIncrements),
+            ));
+
+            $worldTimesByPair = MinecraftPlayerWorldTime::query()
+                ->where(function ($query) use ($worldTimeIncrements): void {
+                    foreach ($worldTimeIncrements as $increment) {
+                        $query->orWhere(fn ($query) => $query
+                            ->where('player_id', $increment['player_id'])
+                            ->where('world_uuid', $increment['world_uuid']));
+                    }
+                })
+                ->get(['id', 'player_id', 'world_uuid'])
+                ->keyBy(fn (MinecraftPlayerWorldTime $worldTime): string => $worldTime->player_id.':'.$worldTime->world_uuid);
+
+            if ($worldTimesByPair->count() !== count($worldTimeIncrements)) {
+                throw new RuntimeException('Unable to load player world-time records after inserting them.');
+            }
+
+            $incrementsByCounter = [];
+
+            foreach ($worldTimeIncrements as $pairKey => $increment) {
+                $worldTimeId = $worldTimesByPair->get($pairKey)->id;
+
+                foreach (['creative_time', 'survival_time', 'adventure_time', 'spectator_time'] as $counter) {
+                    if ($increment[$counter] > 0) {
+                        $incrementsByCounter[$counter][$worldTimeId] = $increment[$counter];
+                    }
+                }
+            }
+
+            $updates = [];
+            $bindings = [];
+
+            foreach ($incrementsByCounter as $counter => $increments) {
+                $cases = [];
+
+                foreach ($increments as $worldTimeId => $duration) {
+                    $cases[] = 'WHEN ? THEN ?';
+                    $bindings[] = $worldTimeId;
+                    $bindings[] = $duration;
+                }
+
+                $updates[] = "{$counter} = {$counter} + CASE id ".implode(' ', $cases).' ELSE 0 END';
+            }
+
+            $worldTimeIds = $worldTimesByPair->pluck('id')->all();
+            $bindings = [...$bindings, ...$worldTimeIds];
+
+            DB::update(
+                "UPDATE {$worldTimeTable} SET ".implode(', ', $updates)
+                    .' WHERE id IN ('.implode(', ', array_fill(0, count($worldTimeIds), '?')).')',
+                $bindings,
+            );
         };
 
         return $idempotency->execute(

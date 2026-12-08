@@ -4,6 +4,7 @@ use App\Models\MinecraftPlayer;
 use App\Models\MinecraftPlayerKill;
 use App\Models\MinecraftPlayerWorldTime;
 use App\Models\ServerToken;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -229,6 +230,46 @@ describe('player world-time ingestion', function () {
             'creative_time' => 36,
             'adventure_time' => 47,
             'spectator_time' => 58,
+        ]);
+    });
+
+    it('batches repeated player-world increments into a single lookup and update', function () {
+        $player = MinecraftPlayer::factory()->create();
+        $worldUuid = (string) Str::uuid();
+        $worldTime = MinecraftPlayerWorldTime::factory()->create([
+            'player_id' => $player->id,
+            'world_uuid' => $worldUuid,
+            'survival_time' => 0,
+            'creative_time' => 0,
+        ]);
+        $worldTimeQueries = [];
+
+        DB::listen(function (QueryExecuted $query) use (&$worldTimeQueries): void {
+            if (str_contains(strtolower($query->sql), 'minecraft_player_world_times')) {
+                $worldTimeQueries[] = strtolower(ltrim($query->sql));
+            }
+        });
+
+        $this->withServerToken()
+            ->postJson('http://api.localhost/v3/server/stats/world-times', [
+                'event_id' => (string) Str::uuid(),
+                'event_type' => 'minecraft.player_world_time',
+                'payload' => [
+                    'increments' => [
+                        ['player_uuid' => $player->uuid, 'world_uuid' => $worldUuid, 'game_mode' => 'survival', 'duration_seconds' => 5],
+                        ['player_uuid' => $player->uuid, 'world_uuid' => $worldUuid, 'game_mode' => 'creative', 'duration_seconds' => 6],
+                        ['player_uuid' => $player->uuid, 'world_uuid' => $worldUuid, 'game_mode' => 'survival', 'duration_seconds' => 7],
+                        ['player_uuid' => $player->uuid, 'world_uuid' => $worldUuid, 'game_mode' => 'creative', 'duration_seconds' => 2],
+                    ],
+                ],
+            ])
+            ->assertNoContent();
+
+        expect(collect($worldTimeQueries)->filter(fn (string $sql): bool => str_starts_with($sql, 'select'))->count())->toBe(1);
+        expect(collect($worldTimeQueries)->filter(fn (string $sql): bool => str_starts_with($sql, 'update'))->count())->toBe(1);
+        expect($worldTime->refresh()->only(['survival_time', 'creative_time']))->toBe([
+            'survival_time' => 12,
+            'creative_time' => 8,
         ]);
     });
 
