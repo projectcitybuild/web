@@ -90,42 +90,65 @@ final class ItemContentModerationOutboxDispatcher
             1,
             (int) config('item_content_moderation.outbox.stuck_after_minutes', 15),
         ));
+        $queueStartBefore = now()->subMinutes(max(
+            1,
+            (int) config('item_content_moderation.outbox.queue_start_timeout_minutes', 5),
+        ));
         $stuckIds = DB::table('item_content_moderation_outbox')
             ->where('status', 'processing')
-            ->where('processing_started_at', '<=', $stuckBefore)
-            ->orderBy('processing_started_at')
+            ->where(function ($query) use ($stuckBefore, $queueStartBefore): void {
+                $query->where(function ($query) use ($stuckBefore): void {
+                    $query->whereNotNull('processing_started_at')
+                        ->where('processing_started_at', '<=', $stuckBefore);
+                })->orWhere(function ($query) use ($queueStartBefore): void {
+                    $query->whereNull('processing_started_at')
+                        ->whereNotNull('dispatched_at')
+                        ->where('dispatched_at', '<=', $queueStartBefore);
+                });
+            })
+            ->orderByRaw('COALESCE(processing_started_at, dispatched_at)')
             ->limit(max(1, (int) config('item_content_moderation.outbox.batch_size', 100)))
             ->pluck('audit_id');
 
         $recovered = 0;
         foreach ($stuckIds as $auditId) {
-            $recovered += DB::transaction(function () use ($auditId, $stuckBefore): int {
+            $recovered += DB::transaction(function () use ($auditId, $stuckBefore, $queueStartBefore): int {
                 $outbox = DB::table('item_content_moderation_outbox')
                     ->where('audit_id', $auditId)
                     ->where('status', 'processing')
-                    ->where('processing_started_at', '<=', $stuckBefore)
                     ->first();
 
                 if ($outbox === null) {
                     return 0;
                 }
 
+                $wasNeverClaimed = $outbox->processing_started_at === null;
                 $exhausted = $outbox->attempt_count >= max(
                     1,
                     (int) config('item_content_moderation.outbox.max_attempts', 10),
                 );
                 $status = $exhausted ? 'failed' : 'pending';
-                $updated = DB::table('item_content_moderation_outbox')
+                $staleEntry = DB::table('item_content_moderation_outbox')
                     ->where('audit_id', $auditId)
-                    ->where('status', 'processing')
-                    ->where('processing_started_at', '<=', $stuckBefore)
-                    ->update([
-                        'status' => $status,
-                        'next_attempt_at' => now(),
-                        'processing_started_at' => null,
-                        'last_error' => 'Recovered a scan dispatch that remained processing.',
-                        'updated_at' => now(),
-                    ]);
+                    ->where('status', 'processing');
+
+                if ($wasNeverClaimed) {
+                    $staleEntry->whereNull('processing_started_at')
+                        ->whereNotNull('dispatched_at')
+                        ->where('dispatched_at', '<=', $queueStartBefore);
+                } else {
+                    $staleEntry->where('processing_started_at', '<=', $stuckBefore);
+                }
+
+                $updated = $staleEntry->update([
+                    'status' => $status,
+                    'next_attempt_at' => now(),
+                    'processing_started_at' => null,
+                    'last_error' => $wasNeverClaimed
+                        ? 'Recovered a scan dispatch that never started.'
+                        : 'Recovered a scan dispatch that remained processing.',
+                    'updated_at' => now(),
+                ]);
 
                 if ($updated === 1 && $exhausted) {
                     DB::table('item_content_audits')

@@ -396,7 +396,8 @@ it('keeps scan work recoverable when queue dispatch fails after ingestion', func
         ->toBe('pending');
 });
 
-it('does not recover a scan that has waited in the queue without a worker claim', function () {
+it('uses a separate timeout for scans waiting in the queue without a worker claim', function () {
+    config(['item_content_moderation.outbox.queue_start_timeout_minutes' => 30]);
     Queue::fake([ScanItemContentAuditJob::class]);
     $this->withServerToken()
         ->postJson('http://api.localhost/v3/server/audit/item-content', itemContentAuditPayload())
@@ -414,6 +415,56 @@ it('does not recover a scan that has waited in the queue without a worker claim'
     expect($outboxEntry->dispatched_at)->not->toBeNull()
         ->and($outboxEntry->processing_started_at)->toBeNull();
     Queue::assertPushed(ScanItemContentAuditJob::class, 1);
+});
+
+it('requeues a dispatched scan that was never claimed by a worker', function () {
+    Queue::fake([ScanItemContentAuditJob::class]);
+    $this->withServerToken()
+        ->postJson('http://api.localhost/v3/server/audit/item-content', itemContentAuditPayload())
+        ->assertAccepted();
+
+    expect(dispatchPendingItemContentAudits())->toBe(1);
+
+    $audit = ItemContentAudit::query()->sole();
+    $this->travel(6)->minutes();
+    $dispatcher = app(ItemContentModerationOutboxDispatcher::class);
+
+    expect($dispatcher->recoverStuck())->toBe(1)
+        ->and($dispatcher->dispatchDue())->toBe(1)
+        ->and(Queue::pushed(ScanItemContentAuditJob::class))->toHaveCount(2);
+    $this->assertDatabaseHas('item_content_moderation_outbox', [
+        'audit_id' => $audit->id,
+        'status' => 'processing',
+        'attempt_count' => 2,
+    ]);
+    $this->assertDatabaseHas('item_content_audits', [
+        'id' => $audit->id,
+        'moderation_status' => 'pending',
+    ]);
+});
+
+it('marks a dispatched scan failed when its unclaimed attempt exhausts retries', function () {
+    config(['item_content_moderation.outbox.max_attempts' => 1]);
+    Queue::fake([ScanItemContentAuditJob::class]);
+    $this->withServerToken()
+        ->postJson('http://api.localhost/v3/server/audit/item-content', itemContentAuditPayload())
+        ->assertAccepted();
+
+    expect(dispatchPendingItemContentAudits())->toBe(1);
+
+    $audit = ItemContentAudit::query()->sole();
+    $this->travel(6)->minutes();
+
+    expect(app(ItemContentModerationOutboxDispatcher::class)->recoverStuck())->toBe(1);
+    $this->assertDatabaseHas('item_content_moderation_outbox', [
+        'audit_id' => $audit->id,
+        'status' => 'failed',
+        'attempt_count' => 1,
+    ]);
+    $this->assertDatabaseHas('item_content_audits', [
+        'id' => $audit->id,
+        'moderation_status' => 'failed',
+    ]);
 });
 
 it('does not scan an outbox entry that another worker has already claimed', function () {

@@ -7,6 +7,7 @@ return [
     'outbox' => [
         'batch_size' => (int) env('ITEM_CONTENT_OUTBOX_BATCH_SIZE', 100),
         'max_attempts' => (int) env('ITEM_CONTENT_OUTBOX_MAX_ATTEMPTS', 10),
+        'queue_start_timeout_minutes' => (int) env('ITEM_CONTENT_OUTBOX_QUEUE_START_TIMEOUT_MINUTES', 5),
         'stuck_after_minutes' => (int) env('ITEM_CONTENT_OUTBOX_STUCK_AFTER_MINUTES', 15),
         'pending_alert_minutes' => (int) env('ITEM_CONTENT_PENDING_ALERT_MINUTES', 10),
         'repeated_failure_attempts' => (int) env('ITEM_CONTENT_REPEATED_FAILURE_ATTEMPTS', 3),

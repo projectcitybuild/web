@@ -128,6 +128,10 @@ Artisan::command('item-content-audits:monitor', function () {
         1,
         (int) config('item_content_moderation.outbox.pending_alert_minutes', 10),
     );
+    $queueStartTimeout = max(
+        1,
+        (int) config('item_content_moderation.outbox.queue_start_timeout_minutes', 5),
+    );
     $repeatedFailureThreshold = max(
         1,
         (int) config('item_content_moderation.outbox.repeated_failure_attempts', 3),
@@ -135,6 +139,12 @@ Artisan::command('item-content-audits:monitor', function () {
     $pendingOld = DB::table('item_content_moderation_outbox')
         ->where('status', 'pending')
         ->where('created_at', '<=', now()->subMinutes($pendingThreshold))
+        ->count();
+    $dispatchedNotStarted = DB::table('item_content_moderation_outbox')
+        ->where('status', 'processing')
+        ->whereNull('processing_started_at')
+        ->whereNotNull('dispatched_at')
+        ->where('dispatched_at', '<=', now()->subMinutes($queueStartTimeout))
         ->count();
     $repeatedFailures = DB::table('item_content_moderation_outbox')
         ->whereIn('status', ['pending', 'processing', 'failed'])
@@ -150,6 +160,7 @@ Artisan::command('item-content-audits:monitor', function () {
 
     $metrics = [
         'Pending scans older than threshold' => $pendingOld,
+        'Dispatched scans not started before timeout' => $dispatchedNotStarted,
         'Repeated moderation failures' => $repeatedFailures,
         'Outbox entries over retry limit' => $failed,
         'OpenAI rate-limit errors' => $openAiRateLimits,
