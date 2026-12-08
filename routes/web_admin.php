@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\Auditing\ActivityController;
 use App\Http\Controllers\Admin\Auditing\BackgroundJobController;
 use App\Http\Controllers\Admin\Auditing\CommandExecutionController;
+use App\Http\Controllers\Admin\Auditing\ItemContentAudits\ItemContentAuditController;
 use App\Http\Controllers\Admin\Auditing\PlayerOpElevationController;
 use App\Http\Controllers\Admin\Manage\Accounts\AccountActivateController;
 use App\Http\Controllers\Admin\Manage\Accounts\AccountApproveEmailChangeController;
@@ -309,4 +310,7 @@ Route::name('auditing.')
 
         Route::get('background-jobs/{run}', [BackgroundJobController::class, 'show'])
             ->name('background-jobs.show');
+
+        Route::get('item-content-audits', [ItemContentAuditController::class, 'index'])
+            ->name('item-content-audits.index');
     });

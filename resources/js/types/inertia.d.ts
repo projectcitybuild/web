@@ -511,6 +511,44 @@ declare global {
             relatedAudits: Array<{ id: number; event: string; created_at: string }>
             canUpdate: boolean
         }
+        'audit/ItemContentAudits/ItemContentAuditList': {
+            records: {
+                data: Array<{
+                    id: string
+                    event_id: string
+                    occurred_at: string
+                    player: { uuid: string; name: string | null }
+                    content_type: string
+                    moderation_status: string
+                    severity: string | null
+                    content_fields: Record<string, string>
+                    findings: Array<{
+                        field_path?: string
+                        category: string
+                        severity: string
+                        provider?: string
+                        match_count?: number
+                    }>
+                }>
+                current_page: number
+                total: number
+                last_page: number
+                links: Array<{ url: string | null; label: string; active: boolean }>
+            }
+            filters: {
+                player: string
+                from: string
+                to: string
+                content_type: string
+                moderation_status: string
+                category: string
+                severity: string
+                content: string
+            }
+            contentTypes: string[]
+            moderationStatuses: string[]
+            severities: string[]
+        }
         'manage/Home': {
             recentActivities: App.Http.Data.ManageHomeRecentActivityData[]
             activityUrl?: string

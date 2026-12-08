@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Domains\ItemContentModeration\Data\ItemContentScanStatus;
 use Database\Factories\ItemContentAuditFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -26,12 +27,14 @@ final class ItemContentAudit extends Model
         'content_version_id',
         'object_type',
         'metadata',
+        'moderation_status',
         'security_alert_id',
         'created_at',
         'updated_at',
     ];
     protected $casts = [
         'occurred_at' => 'immutable_datetime',
+        'moderation_status' => ItemContentScanStatus::class,
         'created_at' => 'immutable_datetime',
         'updated_at' => 'immutable_datetime',
         'metadata' => 'array',
@@ -50,7 +53,7 @@ final class ItemContentAudit extends Model
     protected static function booted(): void
     {
         self::updating(static function (self $audit): void {
-            $mutableFields = ['security_alert_id', 'updated_at'];
+            $mutableFields = ['security_alert_id', 'moderation_status', 'updated_at'];
             if (array_diff(array_keys($audit->getDirty()), $mutableFields) !== []) {
                 throw new LogicException('Original item content audit data is immutable.');
             }

@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Api\v3\Server;
 
 use App\Domains\ItemContentModeration\Data\ItemContentScanStatus;
-use App\Domains\ItemContentModeration\Jobs\ScanItemContentAuditJob;
+use App\Domains\ItemContentModeration\Services\ItemContentModerationOutboxDispatcher;
 use App\Domains\ServerEvents\Services\ServerEventIdempotency;
 use App\Http\Middleware\RequireServerToken;
 use App\Http\Requests\Api\v3\Server\StoreItemContentAuditRequest;
@@ -11,7 +11,6 @@ use App\Models\ItemContentAudit;
 use App\Models\ItemContentVersion;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -27,16 +26,28 @@ final class MinecraftItemContentAuditController
         $validated = $request->validated();
         $validated['content'] = $request->rawContent();
         $validated['metadata'] = $request->rawMetadata();
+        $explicitTextFields = $request->rawTextFields();
+        $textFields = $explicitTextFields ?? $this->legacyTextFields(
+            $validated['content_type'],
+            $validated['content'],
+            $validated['metadata'],
+        );
+        $validated['text_fields'] = $textFields;
         $player = $validated['player'];
         $serverId = (int) $request->attributes->get(RequireServerToken::SERVER_ID_ATTRIBUTE);
         $auditId = (string) Str::uuid();
-        $contentHash = hash('sha256', $validated['content']);
+        ksort($textFields, SORT_STRING);
+        $contentHash = hash(
+            'sha256',
+            json_encode($textFields, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+        );
         $occurredAt = $this->parseOccurredAt($validated['occurred_at']);
 
         $result = DB::transaction(function () use (
             $serverId,
             $eventId,
             $validated,
+            $textFields,
             $player,
             $auditId,
             $contentHash,
@@ -61,6 +72,10 @@ final class MinecraftItemContentAuditController
                 'content_hash' => $contentHash,
                 'content_type' => $validated['content_type'],
                 'content' => $validated['content'],
+                'content_fields' => json_encode(
+                    $textFields,
+                    JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
+                ),
                 'created_at' => $receivedAt,
                 'last_seen_at' => $receivedAt,
                 'occurrence_count' => 0,
@@ -81,6 +96,7 @@ final class MinecraftItemContentAuditController
 
             $version->forceFill([
                 'content' => $version->content ?? $validated['content'],
+                'content_fields' => $version->content_fields ?? $textFields,
                 'last_seen_at' => $receivedAt,
                 'occurrence_count' => $version->occurrence_count + 1,
                 'content_expires_at' => $this->contentExpiry($version->scan_status, $receivedAt),
@@ -99,22 +115,52 @@ final class MinecraftItemContentAuditController
                 'metadata' => $validated['metadata'],
             ]);
 
-            return [
-                'duplicate' => null,
+            DB::table('item_content_audits')
+                ->where('id', $auditId)
+                ->update(['moderation_status' => ItemContentScanStatus::PENDING->value]);
+
+            DB::table('item_content_moderation_outbox')->insert([
                 'audit_id' => $auditId,
-                'should_scan' => $version->scan_status !== ItemContentScanStatus::CLEAN,
-            ];
+                'status' => 'pending',
+                'attempt_count' => 0,
+                'next_attempt_at' => $receivedAt,
+                'created_at' => $receivedAt,
+                'updated_at' => $receivedAt,
+            ]);
+
+            return ['duplicate' => null];
         });
 
         if ($result['duplicate'] instanceof JsonResponse) {
             return $result['duplicate'];
         }
 
-        if ($result['should_scan']) {
-            Bus::dispatch(new ScanItemContentAuditJob($result['audit_id']));
-        }
+        app(ItemContentModerationOutboxDispatcher::class)->dispatchDue();
 
         return response()->json(['status' => 'accepted'], JsonResponse::HTTP_ACCEPTED);
+    }
+
+    /**
+     * @param  array<string, mixed>  $metadata
+     * @return array<string, string>
+     */
+    private function legacyTextFields(string $contentType, string $content, array $metadata): array
+    {
+        return match ($contentType) {
+            'sign' => collect(explode("\n", $content))
+                ->mapWithKeys(fn (string $line, int $index): array => ["sign.lines[{$index}]" => $line])
+                ->all(),
+            'book' => [
+                ...collect(explode("\n", $content))
+                    ->mapWithKeys(fn (string $page, int $index): array => ["book.pages[{$index}]" => $page])
+                    ->all(),
+                ...array_filter([
+                    'book.title' => $metadata['title'] ?? null,
+                    'book.author' => $metadata['author'] ?? null,
+                ], fn (mixed $value): bool => is_string($value)),
+            ],
+            default => ['item.custom_name' => $content],
+        };
     }
 
     private function contentExpiry(ItemContentScanStatus $status, CarbonImmutable $lastSeenAt): ?CarbonImmutable

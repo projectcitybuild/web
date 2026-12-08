@@ -30,11 +30,13 @@ final class ItemContentVersion extends Model
         'content_hash',
         'content_type',
         'content',
+        'content_fields',
         'created_at',
         'last_seen_at',
         'occurrence_count',
         'scan_status',
         'findings',
+        'moderation_results',
         'severity',
         'content_expires_at',
         'body_expired_at',
@@ -44,6 +46,8 @@ final class ItemContentVersion extends Model
         'content_type' => ItemContentType::class,
         'scan_status' => ItemContentScanStatus::class,
         'findings' => 'array',
+        'moderation_results' => 'array',
+        'content_fields' => 'array',
         'severity' => SecurityAlertSeverity::class,
         'created_at' => 'immutable_datetime',
         'last_seen_at' => 'immutable_datetime',
@@ -63,10 +67,12 @@ final class ItemContentVersion extends Model
         self::updating(static function (self $version): void {
             $mutableFields = [
                 'content',
+                'content_fields',
                 'last_seen_at',
                 'occurrence_count',
                 'scan_status',
                 'findings',
+                'moderation_results',
                 'severity',
                 'content_expires_at',
                 'body_expired_at',
@@ -76,16 +82,27 @@ final class ItemContentVersion extends Model
                 throw new LogicException('Item content version identity is immutable.');
             }
 
-            if (
-                array_key_exists('content', $version->getDirty())
-                && $version->content !== null
-                && ! hash_equals($version->content_hash, hash('sha256', $version->content))
-            ) {
-                throw new LogicException('The content body does not match its stored fingerprint.');
+            if ($version->content !== null && $version->content_fields === null) {
+                if (
+                    array_key_exists('content', $version->getDirty())
+                    && ! hash_equals($version->content_hash, hash('sha256', $version->content))
+                ) {
+                    throw new LogicException('The content body does not match its stored fingerprint.');
+                }
+            } elseif ($version->content !== null && $version->content_fields !== null) {
+                $fields = $version->content_fields;
+                ksort($fields, SORT_STRING);
+                $fieldsHash = hash(
+                    'sha256',
+                    json_encode($fields, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                );
+                if (! hash_equals($version->content_hash, $fieldsHash)) {
+                    throw new LogicException('The content body does not match its stored fingerprint.');
+                }
             }
 
             $originalStatus = $version->getRawOriginal('scan_status');
-            $scanResultFields = ['scan_status', 'findings', 'severity'];
+            $scanResultFields = ['scan_status', 'findings', 'moderation_results', 'severity'];
             if (
                 in_array($originalStatus, [
                     ItemContentScanStatus::CLEAN->value,

@@ -69,6 +69,7 @@ final class AdminSecurityAlertData extends Data
                     'content_type' => $contentVersion->content_type->value,
                     'content_hash' => $contentVersion->content_hash,
                     'content' => $contentVersion->content,
+                    'content_fields' => $contentVersion->content_fields ?? [],
                     'body_expired_at' => $contentVersion->body_expired_at?->toIso8601String(),
                     'occurrence_count' => $contentVersion->occurrence_count,
                     'players' => $players->take(100)->values()->all(),

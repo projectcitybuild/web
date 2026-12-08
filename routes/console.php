@@ -10,8 +10,10 @@ use App\Domains\Instagram\Jobs\RefreshInstagramAccessTokenJob;
 use App\Domains\Instagram\Jobs\RefreshInstagramMediaFeedJob;
 use App\Domains\ItemContentModeration\Data\ItemContentScanStatus;
 use App\Domains\ItemContentModeration\Jobs\PruneExpiredItemContentData;
+use App\Domains\ItemContentModeration\Services\ItemContentModerationOutboxDispatcher;
 use App\Domains\MinecraftStats\Jobs\IncrementPlayerStatsBatchJob;
 use App\Domains\Permissions\WebManagePermission;
+use App\Domains\Permissions\WebReviewPermission;
 use App\Domains\SecurityAlerts\Jobs\ProcessSecurityAlertJob;
 use App\Domains\SecurityAlerts\Services\SecurityAlertService;
 use App\Models\GamePlayerBan;
@@ -65,7 +67,7 @@ Artisan::command('build-rank-apps:remind', function () {
 });
 
 Artisan::command('permissions:seed', function () {
-    foreach (WebManagePermission::cases() as $permission) {
+    foreach ([...WebManagePermission::cases(), ...WebReviewPermission::cases()] as $permission) {
         $exists = Permission::where('name', $permission->value)->exists();
         if ($exists) {
             $this->info('Skipping '.$permission->value.': already exists.');
@@ -100,6 +102,66 @@ Artisan::command('item-content-audits:prune', function () {
     $this->info('Item content audit cleanup job queued.');
 })->purpose('Queue cleanup for expired item content audit data');
 
+Artisan::command('item-content-audits:dispatch', function () {
+    $count = app(ItemContentModerationOutboxDispatcher::class)->dispatchDue();
+
+    $this->info("Dispatched {$count} item content moderation scan(s).");
+})->purpose('Dispatch pending item content moderation scans');
+
+Artisan::command('item-content-audits:recover {--failed}', function () {
+    $dispatcher = app(ItemContentModerationOutboxDispatcher::class);
+    $recovered = $dispatcher->recoverStuck();
+    $requeuedPending = $dispatcher->requeuePending();
+    $requeuedFailed = $this->option('failed') ? $dispatcher->requeueFailed() : 0;
+    $dispatched = $dispatcher->dispatchDue();
+
+    $this->table(['Recovered stuck', 'Pending requeued', 'Failed requeued', 'Dispatched'], [
+        [$recovered, $requeuedPending, $requeuedFailed, $dispatched],
+    ]);
+})->purpose('Recover stuck item content moderation scans');
+
+Artisan::command('item-content-audits:monitor', function () {
+    $pendingThreshold = max(
+        1,
+        (int) config('item_content_moderation.outbox.pending_alert_minutes', 10),
+    );
+    $repeatedFailureThreshold = max(
+        1,
+        (int) config('item_content_moderation.outbox.repeated_failure_attempts', 3),
+    );
+    $pendingOld = DB::table('item_content_moderation_outbox')
+        ->where('status', 'pending')
+        ->where('created_at', '<=', now()->subMinutes($pendingThreshold))
+        ->count();
+    $repeatedFailures = DB::table('item_content_moderation_outbox')
+        ->whereIn('status', ['pending', 'processing', 'failed'])
+        ->where('attempt_count', '>=', $repeatedFailureThreshold)
+        ->count();
+    $failed = DB::table('item_content_moderation_outbox')->where('status', 'failed')->count();
+    $openAiRateLimits = DB::table('item_content_moderation_outbox')
+        ->where('last_error', 'like', '%OpenAI HTTP 429%')
+        ->count();
+    $openAiTimeouts = DB::table('item_content_moderation_outbox')
+        ->where('last_error', 'like', '%OpenAI timeout%')
+        ->count();
+
+    $metrics = [
+        'Pending scans older than threshold' => $pendingOld,
+        'Repeated moderation failures' => $repeatedFailures,
+        'Outbox entries over retry limit' => $failed,
+        'OpenAI rate-limit errors' => $openAiRateLimits,
+        'OpenAI timeout errors' => $openAiTimeouts,
+    ];
+    $this->table(['Metric', 'Count'], collect($metrics)
+        ->map(fn (int $count, string $label): array => [$label, $count])
+        ->values()
+        ->all());
+
+    if (array_sum($metrics) > 0) {
+        Log::warning('Item content moderation monitoring found outstanding work or failures.', $metrics);
+    }
+})->purpose('Report item content moderation backlog and provider failures');
+
 Artisan::command('item-content-audits:metrics', function () {
     $totalEvents = (int) DB::table('item_content_versions')->sum('occurrence_count');
     $uniqueVersions = DB::table('item_content_versions')->count();
@@ -109,7 +171,11 @@ Artisan::command('item-content-audits:metrics', function () {
         : ($totalEvents - $uniqueVersions) / $totalEvents;
 
     $groupedOccurrences = DB::table('security_alerts')
-        ->where('detector', 'item_content.local_rules')
+        ->whereIn('detector', [
+            'item_content.local_rules',
+            'item_content.blasp',
+            'item_content.moderation',
+        ])
         ->pluck('occurrence_count')
         ->sum(fn ($count): int => max(0, (int) $count - 1));
 
@@ -143,6 +209,8 @@ Artisan::command('item-content-audits:metrics', function () {
 })->purpose('Report item content audit storage and deduplication metrics');
 
 Schedule::job(new PruneExpiredItemContentData)->daily()->withoutOverlapping();
+Schedule::command('item-content-audits:dispatch')->everyMinute()->withoutOverlapping();
+Schedule::command('item-content-audits:monitor')->everyFiveMinutes()->withoutOverlapping();
 
 Artisan::command('server-events:recover-stats', function () {
     DB::table('server_event_receipts')

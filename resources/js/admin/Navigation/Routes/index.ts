@@ -150,6 +150,9 @@ export const Routes = {
     audit: {
         overview: audit(),
         commandExecutions: audit('command-executions'),
+        itemContentAudits: {
+            list: audit('item-content-audits'),
+        },
         opElevations: {
             list: audit('op-elevations'),
             show: (id: RouteParameter) => audit(`op-elevations/${id}`),

@@ -3,6 +3,7 @@
 use App\Domains\ItemContentModeration\Data\ItemContentScanStatus;
 use App\Domains\ItemContentModeration\Jobs\PruneExpiredItemContentData;
 use App\Domains\ItemContentModeration\Jobs\ScanItemContentAuditJob;
+use App\Domains\ItemContentModeration\Services\ItemContentModerationOutboxDispatcher;
 use App\Domains\ItemContentModeration\Services\ItemContentModerationService;
 use App\Domains\SecurityAlerts\Data\SecurityAlertSeverity;
 use App\Domains\SecurityAlerts\Data\SecurityAlertStatus;
@@ -15,7 +16,9 @@ use App\Models\ServerToken;
 use Blaspsoft\Blasp\Core\Result;
 use Blaspsoft\Blasp\Facades\Blasp;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
@@ -38,6 +41,56 @@ function itemContentAuditPayload(array $overrides = []): array
             'author' => 'ExamplePlayer',
         ],
     ], $overrides);
+}
+
+/**
+ * @param  array<string, mixed>  $payload
+ * @return array<string, string>
+ */
+function itemContentAuditFields(array $payload): array
+{
+    if (isset($payload['text_fields'])) {
+        $fields = $payload['text_fields'];
+        ksort($fields, SORT_STRING);
+
+        return $fields;
+    }
+
+    $fields = match ($payload['content_type']) {
+        'sign' => array_combine(
+            array_map(fn (int $index): string => "sign.lines[{$index}]", array_keys(explode("\n", $payload['content']))),
+            explode("\n", $payload['content']),
+        ),
+        'book' => [
+            ...array_combine(
+                array_map(fn (int $index): string => "book.pages[{$index}]", array_keys(explode("\n", $payload['content']))),
+                explode("\n", $payload['content']),
+            ),
+            ...array_filter([
+                'book.title' => $payload['metadata']['title'] ?? null,
+                'book.author' => $payload['metadata']['author'] ?? null,
+            ], fn (mixed $value): bool => is_string($value)),
+        ],
+        default => ['item.custom_name' => $payload['content']],
+    };
+
+    ksort($fields, SORT_STRING);
+
+    return $fields;
+}
+
+/**
+ * @param  array<string, mixed>  $payload
+ */
+function itemContentAuditFingerprint(array $payload): string
+{
+    $fields = itemContentAuditFields($payload);
+    ksort($fields, SORT_STRING);
+
+    return hash(
+        'sha256',
+        json_encode($fields, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+    );
 }
 
 /**
@@ -254,11 +307,17 @@ it('stores exact Unicode content before queuing the scan and omits it from recei
 
     $audit = ItemContentAudit::query()->sole();
     expect($audit->contentVersion->content)->toBe($payload['content']);
-    expect($audit->contentVersion->content_hash)->toBe(hash('sha256', $payload['content']));
+    expect($audit->contentVersion->content_hash)->toBe(itemContentAuditFingerprint($payload));
+    expect($audit->contentVersion->content_fields)->toBe(itemContentAuditFields($payload));
     expect($audit->occurred_at->format('Y-m-d\TH:i:s.u\Z'))->toBe('2026-12-01T00:00:00.123456Z');
 
     $queuedJob = Queue::pushed(ScanItemContentAuditJob::class)->sole();
     expect($queuedJob->auditId)->toBe($audit->id);
+    $this->assertDatabaseHas('item_content_moderation_outbox', [
+        'audit_id' => $audit->id,
+        'status' => 'processing',
+        'attempt_count' => 1,
+    ]);
 
     $receiptPayload = DB::table('server_event_receipts')
         ->where('server_id', $serverToken->server_id)
@@ -295,6 +354,69 @@ it('replays the same event once and rejects changed content for its event ID', f
     expect(DB::table('item_content_versions')->value('occurrence_count'))->toBe(1);
 });
 
+it('keeps scan work recoverable when queue dispatch fails after ingestion', function () {
+    $serverToken = ServerToken::factory()->create();
+    $payload = itemContentAuditPayload();
+    Bus::shouldReceive('dispatch')
+        ->once()
+        ->with(Mockery::type(ScanItemContentAuditJob::class))
+        ->andThrow(new RuntimeException('queue unavailable'));
+
+    $this->withServerToken($serverToken)
+        ->postJson('http://api.localhost/v3/server/audit/item-content', $payload)
+        ->assertAccepted();
+
+    $audit = ItemContentAudit::query()->sole();
+    $outboxEntry = DB::table('item_content_moderation_outbox')
+        ->where('audit_id', $audit->id)
+        ->first();
+    expect($outboxEntry->status)->toBe('pending')
+        ->and($outboxEntry->attempt_count)->toBe(1)
+        ->and($outboxEntry->last_error)->toBe('Queue dispatch failed: RuntimeException');
+    $this->assertDatabaseCount('item_content_audits', 1);
+    $this->assertDatabaseCount('item_content_versions', 1);
+
+    $this->withServerToken($serverToken)
+        ->postJson('http://api.localhost/v3/server/audit/item-content', $payload)
+        ->assertAccepted()
+        ->assertHeader('X-Server-Event-Processing', 'true');
+
+    expect(DB::table('item_content_moderation_outbox')->where('audit_id', $audit->id)->value('status'))
+        ->toBe('pending');
+});
+
+it('re-dispatches outbox entries that remain processing after a worker interruption', function () {
+    Queue::fake([ScanItemContentAuditJob::class]);
+    $this->withServerToken()
+        ->postJson('http://api.localhost/v3/server/audit/item-content', itemContentAuditPayload())
+        ->assertAccepted();
+
+    $audit = ItemContentAudit::query()->sole();
+    DB::table('item_content_moderation_outbox')
+        ->where('audit_id', $audit->id)
+        ->update(['processing_started_at' => now()->subMinutes(20)]);
+
+    $dispatcher = app(ItemContentModerationOutboxDispatcher::class);
+    expect($dispatcher->recoverStuck())->toBe(1)
+        ->and($dispatcher->dispatchDue())->toBe(1)
+        ->and(Queue::pushed(ScanItemContentAuditJob::class))->toHaveCount(2);
+    $this->assertDatabaseHas('item_content_moderation_outbox', [
+        'audit_id' => $audit->id,
+        'status' => 'processing',
+        'attempt_count' => 2,
+    ]);
+
+    Queue::pushed(ScanItemContentAuditJob::class)->first()
+        ->handle(app(ItemContentModerationService::class), app(SecurityAlertService::class));
+    Queue::pushed(ScanItemContentAuditJob::class)->last()
+        ->handle(app(ItemContentModerationService::class), app(SecurityAlertService::class));
+
+    $this->assertDatabaseHas('item_content_moderation_outbox', [
+        'audit_id' => $audit->id,
+        'status' => 'completed',
+    ]);
+});
+
 it('stores identical content once while retaining each player event and separates distinct content', function () {
     Queue::fake([ScanItemContentAuditJob::class]);
     $serverToken = ServerToken::factory()->create();
@@ -320,13 +442,142 @@ it('stores identical content once while retaining each player event and separate
 
     $versions = DB::table('item_content_versions')->orderBy('content_hash')->get();
     expect($versions)->toHaveCount(2);
-    expect($versions->firstWhere('content_hash', hash('sha256', $first['content']))->content)
+    expect($versions->firstWhere('content_hash', itemContentAuditFingerprint($first))->content)
         ->toBe($first['content']);
-    expect($versions->firstWhere('content_hash', hash('sha256', $first['content']))->occurrence_count)
+    expect($versions->firstWhere('content_hash', itemContentAuditFingerprint($first))->occurrence_count)
         ->toBe(3);
     expect(ItemContentAudit::query()->count())->toBe(4);
     expect(ItemContentAudit::query()->where('player_uuid', '123e4567-e89b-12d3-a456-426614174001')->exists())
         ->toBeTrue();
+});
+
+it('scans book pages title and author independently and retains each field path', function () {
+    Queue::fake([ScanItemContentAuditJob::class]);
+    $payload = itemContentAuditPayload([
+        'content' => 'A calm page',
+        'text_fields' => [
+            'book.pages[0]' => 'A calm page',
+            'book.title' => 'A trigger phrase',
+            'book.author' => 'Builder',
+        ],
+    ]);
+    fakeBlaspDetections(['A trigger phrase' => 'high']);
+
+    $this->withServerToken()
+        ->postJson('http://api.localhost/v3/server/audit/item-content', $payload)
+        ->assertAccepted();
+
+    Queue::pushed(ScanItemContentAuditJob::class)
+        ->sole()
+        ->handle(app(ItemContentModerationService::class), app(SecurityAlertService::class));
+
+    $version = ItemContentAudit::query()->sole()->contentVersion;
+    $expectedFields = $payload['text_fields'];
+    ksort($expectedFields, SORT_STRING);
+    expect($version->content_fields)->toBe($expectedFields);
+    expect($version->findings)->toHaveCount(1)
+        ->and($version->findings[0]['field_path'])->toBe('book.title')
+        ->and($version->moderation_results)->toHaveCount(3)
+        ->and(collect($version->moderation_results)->pluck('field_path')->all())
+        ->toBe(['book.author', 'book.pages[0]', 'book.title']);
+});
+
+it('stores OpenAI moderation categories and links high-severity findings to their field', function () {
+    Queue::fake([ScanItemContentAuditJob::class]);
+    Notification::fake();
+    config([
+        'item_content_moderation.openai.enabled' => true,
+        'item_content_moderation.openai.api_key' => 'test-key',
+        'item_content_moderation.openai.model' => 'omni-moderation-test',
+        'discord.webhook_security_alert_channel' => 'https://discord.example.test/security-alerts',
+    ]);
+    Http::fake([
+        'https://api.openai.com/v1/moderations' => Http::response([
+            'results' => [
+                [
+                    'flagged' => false,
+                    'categories' => ['hate' => false],
+                    'category_scores' => ['hate' => 0.01],
+                ],
+                [
+                    'flagged' => false,
+                    'categories' => ['hate' => false],
+                    'category_scores' => ['hate' => 0.02],
+                ],
+                [
+                    'flagged' => true,
+                    'categories' => ['hate' => true],
+                    'category_scores' => ['hate' => 0.98],
+                ],
+            ],
+        ]),
+    ]);
+    $payload = itemContentAuditPayload([
+        'content' => 'A calm page',
+        'text_fields' => [
+            'book.pages[0]' => 'A calm page',
+            'book.title' => 'Targeted text',
+            'book.author' => 'Builder',
+        ],
+    ]);
+
+    $this->withServerToken()
+        ->postJson('http://api.localhost/v3/server/audit/item-content', $payload)
+        ->assertAccepted();
+
+    Queue::pushed(ScanItemContentAuditJob::class)
+        ->sole()
+        ->handle(app(ItemContentModerationService::class), app(SecurityAlertService::class));
+
+    $audit = ItemContentAudit::query()->sole();
+    $finding = $audit->contentVersion->findings[0];
+    expect($finding)->toMatchArray([
+        'provider' => 'openai',
+        'model' => 'omni-moderation-test',
+        'category' => 'hate',
+        'severity' => 'high',
+        'field_path' => 'book.title',
+        'score' => 0.98,
+    ]);
+    expect($finding['category_results']['flags']['hate'])->toBeTrue();
+    expect($finding['scanned_at'])->toBeString();
+    expect($audit->contentVersion->moderation_results)->toHaveCount(6);
+    Http::assertSent(fn ($request): bool => $request->url() === 'https://api.openai.com/v1/moderations'
+        && $request['input'] === ['Builder', 'A calm page', 'Targeted text']);
+    $alert = SecurityAlert::query()->sole();
+    expect($alert->severity)->toBe(SecurityAlertSeverity::HIGH);
+    expect($alert->evidence['findings'][0]['field_path'])->toBe('book.title');
+    Notification::assertSentToTimes($alert, SecurityAlertCreatedNotification::class, 1);
+});
+
+it('does not mark content clean when OpenAI moderation is rate limited', function () {
+    Queue::fake([ScanItemContentAuditJob::class]);
+    config([
+        'item_content_moderation.openai.enabled' => true,
+        'item_content_moderation.openai.api_key' => 'test-key',
+    ]);
+    fakeBlaspDetections([]);
+    Http::fake([
+        'https://api.openai.com/v1/moderations' => Http::response(['error' => 'rate limited'], 429),
+    ]);
+
+    $this->withServerToken()
+        ->postJson('http://api.localhost/v3/server/audit/item-content', itemContentAuditPayload())
+        ->assertAccepted();
+
+    Queue::pushed(ScanItemContentAuditJob::class)
+        ->sole()
+        ->handle(app(ItemContentModerationService::class), app(SecurityAlertService::class));
+
+    $audit = ItemContentAudit::query()->sole();
+    expect($audit->moderation_status)->toBe(ItemContentScanStatus::FAILED)
+        ->and($audit->contentVersion->scan_status)->toBe(ItemContentScanStatus::FAILED)
+        ->and(SecurityAlert::query()->count())->toBe(0);
+    $this->assertDatabaseHas('item_content_moderation_outbox', [
+        'audit_id' => $audit->id,
+        'status' => 'pending',
+        'last_error' => 'Moderation failed: OpenAI HTTP 429 rate limit',
+    ]);
 });
 
 it('preserves audit records as append-only', function () {
@@ -381,12 +632,17 @@ it('creates concise structured alerts and only notifies Discord for high or crit
     expect($alert->description)->toBe('Item content matched 1 moderation rule(s).');
     expect(ItemContentAudit::query()->sole()->contentVersion->scan_status)->toBe(ItemContentScanStatus::FLAGGED);
     expect(ItemContentAudit::query()->sole()->contentVersion->severity)->toBe(SecurityAlertSeverity::from($severity));
-    expect($alert->evidence['findings'])->toBe([[
+    expect($alert->evidence['findings'][0])->toMatchArray([
         'rule_identifier' => 'blasp.profanity',
         'category' => 'profanity',
         'severity' => $severity,
         'match_count' => 1,
-    ]]);
+        'provider' => 'blasp',
+        'model' => 'blasp-english',
+        'field_path' => 'book.pages[0]',
+    ]);
+    expect($alert->evidence['findings'][0]['scanned_at'])->toBeString();
+    expect($alert->evidence['findings'][0]['category_results']['profanity']['flagged'])->toBeTrue();
     expect($alert->description)->not->toContain($payload['content']);
     expect(json_encode($alert->evidence, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE))
         ->not->toContain($payload['content']);
@@ -419,12 +675,17 @@ it('uses Blasp English profanity detection and maps its severity to the alert', 
     $audit = ItemContentAudit::query()->sole();
     expect($audit->contentVersion->scan_status)->toBe(ItemContentScanStatus::FLAGGED);
     expect($audit->contentVersion->severity)->toBe(SecurityAlertSeverity::from($severity));
-    expect($audit->contentVersion->findings)->toBe([[
+    expect($audit->contentVersion->findings[0])->toMatchArray([
         'rule_identifier' => 'blasp.profanity',
         'category' => 'profanity',
         'severity' => $severity,
         'match_count' => 1,
-    ]]);
+        'provider' => 'blasp',
+        'field_path' => 'book.pages[0]',
+    ]);
+    $moderationResult = collect($audit->contentVersion->moderation_results)
+        ->firstWhere('field_path', 'book.pages[0]');
+    expect($moderationResult['provider'])->toBe('blasp');
     expect(SecurityAlert::query()->sole()->type)->toBe('minecraft.content_moderation');
 })->with([
     'mild profanity' => ['damn', 'low'],
@@ -433,7 +694,7 @@ it('uses Blasp English profanity detection and maps its severity to the alert', 
 ]);
 
 it('does not flag non-profanity abuse, hate speech, or threats', function (string $content) {
-    expect(app(ItemContentModerationService::class)->scan($content))->toBe([]);
+    expect(app(ItemContentModerationService::class)->scan($content)['findings'])->toBe([]);
 })->with([
     'personal abuse' => ['Nobody wants you here.'],
     'self-harm encouragement' => ['You should kill yourself.'],
@@ -562,9 +823,14 @@ it('does not rescan audits that are already clean or flagged', function (
     'flagged audit' => ['A trigger phrase', ItemContentScanStatus::FLAGGED, 1],
 ]);
 
-it('returns no findings for clean English content', function () {
-    expect(app(ItemContentModerationService::class)->scan('A calm place to build and share.'))
-        ->toBe([]);
+it('returns a clean provider result for clean English content', function () {
+    $result = app(ItemContentModerationService::class)->scan('A calm place to build and share.');
+
+    expect($result['findings'])->toBe([])
+        ->and($result['results'][0]['provider'])->toBe('blasp')
+        ->and($result['results'][0]['field_path'])->toBe('item.content')
+        ->and($result['results'][0]['category_results']['profanity']['flagged'])->toBeFalse()
+        ->and($result['results'][0]['scanned_at'])->toBeString();
 });
 
 it('does not create an alert when Blasp finds no profanity', function () {
@@ -582,6 +848,7 @@ it('does not create an alert when Blasp finds no profanity', function () {
     $this->assertDatabaseCount('security_alerts', 0);
     expect(ItemContentAudit::query()->sole()->contentVersion->scan_status)->toBe(ItemContentScanStatus::CLEAN);
     expect(ItemContentAudit::query()->sole()->contentVersion->findings)->toBe([]);
+    expect(ItemContentAudit::query()->sole()->contentVersion->moderation_results)->not->toBe([]);
     expect(ItemContentAudit::query()->sole()->contentVersion->severity)->toBeNull();
 });
 
@@ -602,37 +869,57 @@ it('retains the original content and marks a failed scan for retry', function ()
     $scanner = Mockery::mock(ItemContentModerationService::class);
     $scanner->shouldReceive('scan')
         ->once()
-        ->with($payload['content'])
+        ->with(itemContentAuditFields($payload))
         ->andThrow($failure);
 
-    expect(fn () => $job->handle($scanner, app(SecurityAlertService::class)))
-        ->toThrow(RuntimeException::class, $payload['content']);
+    $job->handle($scanner, app(SecurityAlertService::class));
 
     expect($audit->fresh()->contentVersion->content)->toBe($payload['content']);
     expect($audit->fresh()->contentVersion->scan_status)->toBe(ItemContentScanStatus::FAILED);
     expect($audit->fresh()->contentVersion->findings)->toBe([]);
     expect($audit->fresh()->contentVersion->severity)->toBeNull();
-
-    $job->failed($failure);
-    Log::shouldHaveReceived('error')->with(
-        'Item content moderation scan exhausted its retries.',
+    expect($audit->fresh()->moderation_status)->toBe(ItemContentScanStatus::FAILED);
+    $this->assertDatabaseHas('item_content_moderation_outbox', [
+        'audit_id' => $audit->id,
+        'status' => 'pending',
+        'last_error' => 'Moderation failed: RuntimeException',
+    ]);
+    Log::shouldHaveReceived('warning')->with(
+        'Item content moderation will be retried.',
         Mockery::on(fn (array $context): bool => $context === [
             'audit_id' => $audit->id,
-            'exception_class' => RuntimeException::class,
+            'attempt_count' => 1,
+            'status' => 'pending',
+            'error' => 'Moderation failed: RuntimeException',
         ]),
     )->once();
+
+    $dispatcher = app(ItemContentModerationOutboxDispatcher::class);
+    $dispatcher->requeuePending();
+    expect($dispatcher->dispatchDue())->toBe(1);
 
     $retryScanner = Mockery::mock(ItemContentModerationService::class);
     $retryScanner->shouldReceive('scan')
         ->once()
-        ->with($payload['content'])
-        ->andReturn([]);
+        ->with(itemContentAuditFields($payload))
+        ->andReturn([
+            'findings' => [],
+            'results' => [[
+                'provider' => 'blasp',
+                'model' => 'blasp-english',
+                'field_path' => 'book.pages[0]',
+                'category_results' => ['profanity' => ['flagged' => false, 'match_count' => 0]],
+                'scanned_at' => now()->toIso8601String(),
+                'findings' => [],
+            ]],
+        ]);
     $securityAlerts = Mockery::mock(SecurityAlertService::class);
     $securityAlerts->shouldNotReceive('createOrGroup');
-    $job->handle($retryScanner, $securityAlerts);
+    Queue::pushed(ScanItemContentAuditJob::class)->last()->handle($retryScanner, $securityAlerts);
 
     expect($audit->fresh()->contentVersion->content)->toBe($payload['content']);
     expect($audit->fresh()->contentVersion->scan_status)->toBe(ItemContentScanStatus::CLEAN);
+    expect($audit->fresh()->moderation_status)->toBe(ItemContentScanStatus::CLEAN);
 });
 
 it('accepts the shared item-content request contract fixture', function () {

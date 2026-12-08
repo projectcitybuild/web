@@ -6,7 +6,7 @@ export const sidebarMenu: SidebarSection[] = [
         'title': 'Logs',
         children: [
             {
-                title: 'Audit Logs',
+                title: 'System Logs',
                 route: '/audit',
                 icon: 'auditLogs',
             },
@@ -19,6 +19,11 @@ export const sidebarMenu: SidebarSection[] = [
                 title: 'OP Elevations',
                 route: '/audit/op-elevations',
                 icon: 'hourglass',
+            },
+            {
+                title: 'Item Content',
+                route: Routes.audit.itemContentAudits.list,
+                icon: 'sword',
             },
         ]
     },

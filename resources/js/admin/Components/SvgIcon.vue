@@ -46,6 +46,7 @@ import {
     IconSettings,
     IconShieldCheck,
     IconSun,
+    IconSword,
     IconTrash,
     IconUnlink,
     IconUser,
@@ -119,6 +120,7 @@ export const Icons = {
     flag: IconFlag,
     prompt: IconPrompt,
     userExclamation: IconUserExclamation,
+    sword: IconSword,
 } satisfies Record<string, Component>
 </script>
 

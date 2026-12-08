@@ -2,40 +2,60 @@
 
 namespace App\Domains\ItemContentModeration\Services;
 
-use App\Domains\SecurityAlerts\Data\SecurityAlertSeverity;
-use Blaspsoft\Blasp\Enums\Severity as BlaspSeverity;
-use Blaspsoft\Blasp\Facades\Blasp;
-use LogicException;
+use App\Domains\ItemContentModeration\Contracts\ItemContentModerationProvider;
 
-class ItemContentModerationService
+final class ItemContentModerationService
 {
+    public function __construct(
+        private readonly BlaspItemContentModerationProvider $blasp,
+        private readonly OpenAiItemContentModerationProvider $openAi,
+    ) {}
+
     /**
-     * @return list<array{rule_identifier: string, category: string, severity: string, match_count: int}>
+     * @param  string|array<string, string>  $content
+     * @return array{
+     *     results: list<array{
+     *         provider: string,
+     *         model: string,
+     *         field_path: string,
+     *         category_results: array<string, mixed>,
+     *         scanned_at: string,
+     *         findings: list<array<string, mixed>>
+     *     }>,
+     *     findings: list<array<string, mixed>>
+     * }
      */
-    public function scan(string $content): array
+    public function scan(string|array $content): array
     {
-        $result = Blasp::english()->check($content);
-        if (! $result->isOffensive()) {
-            return [];
+        $textFields = is_string($content)
+            ? ['item.content' => $content]
+            : $content;
+
+        /** @var list<ItemContentModerationProvider> $providers */
+        $providers = [$this->blasp];
+
+        if (config('item_content_moderation.openai.enabled')) {
+            $providers[] = $this->openAi;
         }
 
-        $detectedSeverity = $result->severity();
-        if ($detectedSeverity === null) {
-            throw new LogicException('Blasp returned an offensive result without a severity.');
+        $results = [];
+        $findings = [];
+        foreach ($providers as $provider) {
+            $providerResults = $provider->scan($textFields);
+
+            foreach ($providerResults as $providerResult) {
+                $results[] = $providerResult->toArray();
+
+                foreach ($providerResult->findings as $finding) {
+                    $finding['field_path'] = $providerResult->fieldPath;
+                    $findings[] = $finding;
+                }
+            }
         }
 
-        $severity = match ($detectedSeverity) {
-            BlaspSeverity::Mild => SecurityAlertSeverity::LOW,
-            BlaspSeverity::Moderate => SecurityAlertSeverity::MEDIUM,
-            BlaspSeverity::High => SecurityAlertSeverity::HIGH,
-            BlaspSeverity::Extreme => SecurityAlertSeverity::CRITICAL,
-        };
-
-        return [[
-            'rule_identifier' => 'blasp.profanity',
-            'category' => 'profanity',
-            'severity' => $severity->value,
-            'match_count' => $result->count(),
-        ]];
+        return [
+            'results' => $results,
+            'findings' => $findings,
+        ];
     }
 }

@@ -32,6 +32,7 @@ final class StoreItemContentAuditRequest extends FormRequest
             'player.name' => ['required', 'string', 'max:64'],
             'content_type' => ['required', Rule::enum(ItemContentType::class)],
             'content' => ['present'],
+            'text_fields' => ['sometimes', 'array'],
             'metadata' => ['required', 'array'],
         ];
     }
@@ -68,7 +69,15 @@ final class StoreItemContentAuditRequest extends FormRequest
                     return;
                 }
 
-                $allowedFields = ['event_id', 'occurred_at', 'player', 'content_type', 'content', 'metadata'];
+                $allowedFields = [
+                    'event_id',
+                    'occurred_at',
+                    'player',
+                    'content_type',
+                    'content',
+                    'text_fields',
+                    'metadata',
+                ];
                 if (array_diff(array_keys(get_object_vars($payload)), $allowedFields) !== []) {
                     $validator->errors()->add('payload', 'The item content request contains unsupported fields.');
                 }
@@ -80,6 +89,17 @@ final class StoreItemContentAuditRequest extends FormRequest
                     || mb_strlen($payload->content, 'UTF-8') > (int) config('item_content_moderation.max_content_characters')
                 ) {
                     $validator->errors()->add('content', 'The content field exceeds the maximum size.');
+                }
+
+                if (property_exists($payload, 'text_fields')) {
+                    if (! $payload->text_fields instanceof stdClass) {
+                        $validator->errors()->add('text_fields', 'The text fields must be a JSON object.');
+                    } elseif (
+                        is_string($payload->content_type ?? null)
+                        && ItemContentType::tryFrom($payload->content_type) !== null
+                    ) {
+                        $this->validateTextFields($payload->content_type, $payload->text_fields, $validator);
+                    }
                 }
 
                 if (property_exists($payload, 'player')) {
@@ -117,6 +137,65 @@ final class StoreItemContentAuditRequest extends FormRequest
         $payload = json_decode($this->getContent(), false, 16, JSON_THROW_ON_ERROR);
 
         return get_object_vars($payload->metadata);
+    }
+
+    /**
+     * @return array<string, string>|null
+     */
+    public function rawTextFields(): ?array
+    {
+        $payload = json_decode($this->getContent(), false, 16, JSON_THROW_ON_ERROR);
+        if (! property_exists($payload, 'text_fields')) {
+            return null;
+        }
+
+        return get_object_vars($payload->text_fields);
+    }
+
+    private function validateTextFields(string $contentType, stdClass $fields, Validator $validator): void
+    {
+        $values = get_object_vars($fields);
+        if (count($values) > 102) {
+            $validator->errors()->add('text_fields', 'The text fields object contains too many fields.');
+        }
+
+        $totalBytes = 0;
+        foreach ($values as $path => $value) {
+            $validPath = match (ItemContentType::from($contentType)) {
+                ItemContentType::SIGN => preg_match('/\Asign\.lines\[[0-3]\]\z/', $path) === 1,
+                ItemContentType::BOOK => preg_match('/\Abook\.(?:title|author|pages\[(?:[0-9]|[1-9][0-9])\])\z/', $path) === 1,
+                ItemContentType::ITEM_RENAME => $path === 'item.custom_name',
+            };
+
+            if (! $validPath) {
+                $validator->errors()->add("text_fields.{$path}", 'The text field path is not valid for this item type.');
+                continue;
+            }
+
+            if (! is_string($value)) {
+                $validator->errors()->add("text_fields.{$path}", 'Each text field must be a string.');
+                continue;
+            }
+
+            if (
+                in_array($path, ['book.title', 'book.author'], true)
+                && mb_strlen($value, 'UTF-8') > 64
+            ) {
+                $validator->errors()->add("text_fields.{$path}", 'Book titles and authors must be at most 64 characters.');
+            }
+
+            $totalBytes += strlen($value);
+            if (
+                strlen($value) > (int) config('item_content_moderation.max_content_bytes')
+                || mb_strlen($value, 'UTF-8') > (int) config('item_content_moderation.max_content_characters')
+            ) {
+                $validator->errors()->add("text_fields.{$path}", 'The text field exceeds the maximum size.');
+            }
+        }
+
+        if ($totalBytes > (int) config('item_content_moderation.max_content_bytes')) {
+            $validator->errors()->add('text_fields', 'The text fields exceed the maximum combined size.');
+        }
     }
 
     private function validateMetadata(string $contentType, stdClass $metadata, Validator $validator): void

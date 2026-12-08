@@ -3,6 +3,7 @@
 namespace App\Domains\ItemContentModeration\Jobs;
 
 use App\Domains\ItemContentModeration\Data\ItemContentScanStatus;
+use App\Domains\ItemContentModeration\Services\ItemContentModerationOutboxDispatcher;
 use App\Domains\ItemContentModeration\Services\ItemContentModerationService;
 use App\Domains\SecurityAlerts\Data\SecurityAlertData;
 use App\Domains\SecurityAlerts\Data\SecurityAlertSeverity;
@@ -14,15 +15,14 @@ use App\Models\SecurityAlert;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Throwable;
 
 final class ScanItemContentAuditJob implements ShouldQueue
 {
     use Queueable;
 
-    public int $tries = 5;
-    public array $backoff = [5, 30, 120];
+    public int $tries = 1;
+    public int $timeout = 30;
 
     public function __construct(
         public string $auditId,
@@ -31,19 +31,57 @@ final class ScanItemContentAuditJob implements ShouldQueue
     public function handle(
         ItemContentModerationService $moderation,
         SecurityAlertService $securityAlerts,
+        ?ItemContentModerationOutboxDispatcher $outbox = null,
     ): void {
-        $findings = [];
-        $severity = null;
+        $outbox ??= app(ItemContentModerationOutboxDispatcher::class);
 
         try {
-            DB::transaction(function () use ($moderation, $securityAlerts, &$findings, &$severity): void {
-                $audit = ItemContentAudit::query()
+            $state = DB::table('item_content_moderation_outbox')
+                ->where('audit_id', $this->auditId)
+                ->first();
+
+            if ($state === null) {
+                throw new \LogicException('The item content moderation outbox entry is missing.');
+            }
+            if ($state->status === 'completed' || $state->status === 'failed') {
+                return;
+            }
+            if ($state->status !== 'processing') {
+                return;
+            }
+
+            $audit = ItemContentAudit::query()->findOrFail($this->auditId);
+            $version = ItemContentVersion::query()->findOrFail($audit->content_version_id);
+            $scan = null;
+
+            if (! in_array($version->scan_status, [
+                ItemContentScanStatus::CLEAN,
+                ItemContentScanStatus::FLAGGED,
+            ], true)) {
+                if ($version->content === null) {
+                    throw new \LogicException('Pending item content is missing its original body.');
+                }
+                $textFields = $version->content_fields ?? $this->legacyTextFields(
+                    $version->content_type->value,
+                    $version->content,
+                    $audit->metadata,
+                );
+                $scan = $moderation->scan($textFields);
+            }
+
+            DB::transaction(function () use ($scan, $securityAlerts): void {
+                $outboxEntry = DB::table('item_content_moderation_outbox')
+                    ->where('audit_id', $this->auditId)
                     ->lockForUpdate()
-                    ->findOrFail($this->auditId);
-                if ($audit->security_alert_id !== null) {
+                    ->first();
+
+                if ($outboxEntry === null || $outboxEntry->status === 'completed') {
                     return;
                 }
 
+                $audit = ItemContentAudit::query()
+                    ->lockForUpdate()
+                    ->findOrFail($this->auditId);
                 $version = ItemContentVersion::query()
                     ->lockForUpdate()
                     ->findOrFail($audit->content_version_id);
@@ -52,14 +90,14 @@ final class ScanItemContentAuditJob implements ShouldQueue
                     ItemContentScanStatus::CLEAN,
                     ItemContentScanStatus::FLAGGED,
                 ], true)) {
-                    $findings = $version->findings;
-                    $severity = $version->severity;
+                    $findings = $version->findings ?? [];
+                    $moderationResults = $version->moderation_results ?? [];
                 } else {
-                    if ($version->content === null) {
-                        throw new \LogicException('Pending item content is missing its original body.');
+                    if ($scan === null) {
+                        throw new \LogicException('The item content scan result is missing.');
                     }
-
-                    $findings = $moderation->scan($version->content);
+                    $findings = $scan['findings'];
+                    $moderationResults = $scan['results'];
                     $severity = $findings === [] ? null : $this->highestSeverity($findings);
                     $scanStatus = $findings === []
                         ? ItemContentScanStatus::CLEAN
@@ -71,6 +109,7 @@ final class ScanItemContentAuditJob implements ShouldQueue
                     $version->forceFill([
                         'scan_status' => $scanStatus,
                         'findings' => $findings,
+                        'moderation_results' => $moderationResults,
                         'severity' => $severity,
                         'content_expires_at' => $version->last_seen_at->addDays(max(0, (int) config(
                             "item_content_moderation.retention.{$retentionKey}",
@@ -79,44 +118,59 @@ final class ScanItemContentAuditJob implements ShouldQueue
                     ])->save();
                 }
 
-                if ($version->scan_status !== ItemContentScanStatus::FLAGGED || $severity === null) {
-                    return;
+                $severity = $version->severity;
+                $moderationStatus = $version->scan_status === ItemContentScanStatus::FLAGGED
+                    ? ItemContentScanStatus::FLAGGED
+                    : ItemContentScanStatus::CLEAN;
+
+                if (
+                    $version->scan_status === ItemContentScanStatus::FLAGGED
+                    && $severity !== null
+                    && $audit->security_alert_id === null
+                ) {
+                    $alert = $securityAlerts->createOrGroup(
+                        new SecurityAlertData(
+                            eventId: $audit->event_id,
+                            type: 'minecraft.content_moderation',
+                            detector: $this->detector($findings),
+                            severity: $severity,
+                            occurredAt: $audit->occurred_at->utc(),
+                            playerUuid: $audit->player_uuid,
+                            playerName: $audit->player_name,
+                            title: 'Item content matched moderation rules',
+                            description: 'Item content matched '.count($findings).' moderation rule(s).',
+                            deduplicationKey: $this->activeDeduplicationKey($version)
+                                ?? $this->deduplicationKey($version, $findings),
+                            evidence: [
+                                'audit_id' => $audit->id,
+                                'content_version_id' => $version->id,
+                                'content_hash' => $version->content_hash,
+                                'content_type' => $version->content_type->value,
+                                'findings' => $findings,
+                            ],
+                        ),
+                    );
+
+                    $audit->forceFill(['security_alert_id' => $alert->id])->save();
                 }
 
-                $alert = $securityAlerts->createOrGroup(
-                    new SecurityAlertData(
-                        eventId: $audit->event_id,
-                        type: 'minecraft.content_moderation',
-                        detector: 'item_content.blasp',
-                        severity: $severity,
-                        occurredAt: $audit->occurred_at->utc(),
-                        playerUuid: $audit->player_uuid,
-                        playerName: $audit->player_name,
-                        title: 'Item content matched moderation rules',
-                        description: 'Item content matched '.count($findings).' moderation rule(s).',
-                        deduplicationKey: $this->activeDeduplicationKey($version)
-                            ?? $this->deduplicationKey($version, $findings),
-                        evidence: [
-                            'audit_id' => $audit->id,
-                            'content_version_id' => $version->id,
-                            'content_hash' => $version->content_hash,
-                            'content_type' => $version->content_type->value,
-                            'findings' => $findings,
-                        ],
-                    ),
-                );
-
-                $audit->forceFill(['security_alert_id' => $alert->id])->save();
+                $audit->forceFill(['moderation_status' => $moderationStatus])->save();
+                DB::table('item_content_moderation_outbox')
+                    ->where('audit_id', $this->auditId)
+                    ->update([
+                        'status' => 'completed',
+                        'processing_started_at' => null,
+                        'last_error' => null,
+                        'updated_at' => now(),
+                    ]);
             });
         } catch (Throwable $exception) {
-            $this->markScanFailed($findings, $severity);
-
-            throw $exception;
+            $outbox->recordScanFailure($this->auditId, $exception);
         }
     }
 
     /**
-     * @param  list<array{rule_identifier: string, category: string, severity: string, match_count: int}>  $findings
+     * @param  list<array<string, mixed>>  $findings
      */
     private function highestSeverity(array $findings): SecurityAlertSeverity
     {
@@ -139,7 +193,17 @@ final class ScanItemContentAuditJob implements ShouldQueue
     }
 
     /**
-     * @param  list<array{rule_identifier: string, category: string, severity: string, match_count: int}>  $findings
+     * @param  list<array<string, mixed>>  $findings
+     */
+    private function detector(array $findings): string
+    {
+        return collect($findings)->contains(fn (array $finding): bool => $finding['provider'] === 'openai')
+            ? 'item_content.moderation'
+            : 'item_content.blasp';
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $findings
      */
     private function deduplicationKey(ItemContentVersion $version, array $findings): string
     {
@@ -174,46 +238,25 @@ final class ScanItemContentAuditJob implements ShouldQueue
     }
 
     /**
-     * @param  list<array{rule_identifier: string, category: string, severity: string, match_count: int}>  $findings
+     * @param  array<string, mixed>  $metadata
+     * @return array<string, string>
      */
-    private function markScanFailed(array $findings, ?SecurityAlertSeverity $severity): void
+    private function legacyTextFields(string $contentType, string $content, array $metadata): array
     {
-        try {
-            DB::transaction(function () use ($findings, $severity): void {
-                $audit = ItemContentAudit::query()->find($this->auditId);
-                if ($audit === null) {
-                    return;
-                }
-
-                $version = ItemContentVersion::query()
-                    ->lockForUpdate()
-                    ->find($audit->content_version_id);
-                if ($version === null || in_array($version->scan_status, [
-                    ItemContentScanStatus::CLEAN,
-                    ItemContentScanStatus::FLAGGED,
-                ], true)) {
-                    return;
-                }
-
-                $version->forceFill([
-                    'scan_status' => ItemContentScanStatus::FAILED,
-                    'findings' => $findings,
-                    'severity' => $severity,
-                ])->save();
-            });
-        } catch (Throwable $exception) {
-            Log::error('Could not persist failed item content scan status.', [
-                'audit_id' => $this->auditId,
-                'exception_class' => $exception::class,
-            ]);
-        }
-    }
-
-    public function failed(?Throwable $exception): void
-    {
-        Log::error('Item content moderation scan exhausted its retries.', [
-            'audit_id' => $this->auditId,
-            'exception_class' => $exception === null ? null : $exception::class,
-        ]);
+        return match ($contentType) {
+            'sign' => collect(explode("\n", $content))
+                ->mapWithKeys(fn (string $line, int $index): array => ["sign.lines[{$index}]" => $line])
+                ->all(),
+            'book' => [
+                ...collect(explode("\n", $content))
+                    ->mapWithKeys(fn (string $page, int $index): array => ["book.pages[{$index}]" => $page])
+                    ->all(),
+                ...array_filter([
+                    'book.title' => $metadata['title'] ?? null,
+                    'book.author' => $metadata['author'] ?? null,
+                ], fn (mixed $value): bool => is_string($value)),
+            ],
+            default => ['item.custom_name' => $content],
+        };
     }
 }

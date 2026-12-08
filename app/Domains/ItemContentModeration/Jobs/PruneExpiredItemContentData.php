@@ -65,6 +65,7 @@ final class PruneExpiredItemContentData implements ShouldQueue
 
                 $version->forceFill([
                     'content' => null,
+                    'content_fields' => null,
                     'body_expired_at' => $now,
                     'content_expires_at' => $version->last_seen_at->addDays(max(
                         0,
