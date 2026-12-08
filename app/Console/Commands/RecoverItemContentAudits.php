@@ -13,13 +13,15 @@ final class RecoverItemContentAudits extends Command
 {
     public function handle(ItemContentModerationOutboxDispatcher $dispatcher): int
     {
-        $recovered = $dispatcher->recoverStuck();
-        $requeuedPending = $dispatcher->requeuePending();
-        $requeuedFailed = $this->option('failed') ? $dispatcher->requeueFailed() : 0;
-        $dispatched = $dispatcher->dispatchDue();
+        $result = $dispatcher->recoverAndDispatch((bool) $this->option('failed'));
 
         $this->table(['Recovered stuck', 'Pending requeued', 'Failed requeued', 'Dispatched'], [
-            [$recovered, $requeuedPending, $requeuedFailed, $dispatched],
+            [
+                $result['recovered'],
+                $result['pending_requeued'],
+                $result['failed_requeued'],
+                $result['dispatched'],
+            ],
         ]);
 
         return self::SUCCESS;

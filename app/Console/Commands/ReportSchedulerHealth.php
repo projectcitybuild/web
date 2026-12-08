@@ -2,20 +2,16 @@
 
 namespace App\Console\Commands;
 
-use App\Domains\HealthCheck\Data\SchedulerHealthCheck;
-use App\Domains\HealthCheck\HealthCheckReporter;
+use App\Domains\HealthCheck\UseCases\ReportSchedulerHealth as ReportSchedulerHealthUseCase;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
 #[Signature('healthcheck:scheduler')]
 final class ReportSchedulerHealth extends Command
 {
-    public function handle(): int
+    public function handle(ReportSchedulerHealthUseCase $reportSchedulerHealth): int
     {
-        $reporter = new HealthCheckReporter(
-            healthCheck: new SchedulerHealthCheck,
-        );
-        $reporter->success();
+        $reportSchedulerHealth->execute();
 
         return self::SUCCESS;
     }

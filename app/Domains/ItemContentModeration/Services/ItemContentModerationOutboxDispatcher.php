@@ -84,6 +84,24 @@ final class ItemContentModerationOutboxDispatcher
         return $dispatched;
     }
 
+    /**
+     * @return array{recovered: int, pending_requeued: int, failed_requeued: int, dispatched: int}
+     */
+    public function recoverAndDispatch(bool $includeFailed): array
+    {
+        $recovered = $this->recoverStuck();
+        $requeuedPending = $this->requeuePending();
+        $requeuedFailed = $includeFailed ? $this->requeueFailed() : 0;
+        $dispatched = $this->dispatchDue();
+
+        return [
+            'recovered' => $recovered,
+            'pending_requeued' => $requeuedPending,
+            'failed_requeued' => $requeuedFailed,
+            'dispatched' => $dispatched,
+        ];
+    }
+
     public function recoverStuck(): int
     {
         $stuckBefore = now()->subMinutes(max(

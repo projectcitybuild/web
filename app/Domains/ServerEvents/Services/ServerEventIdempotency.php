@@ -65,6 +65,42 @@ class ServerEventIdempotency
     }
 
     /**
+     * @param  Closure(object): void  $process
+     */
+    public function recoverStaleReservations(string $eventType, Closure $process): int
+    {
+        $receipts = DB::table('server_event_receipts')
+            ->where('event_type', $eventType)
+            ->whereNull('response_body')
+            ->whereNotNull('processing_payload')
+            ->where('updated_at', '<=', now()->subMinutes(5))
+            ->orderBy('created_at')
+            ->limit(100)
+            ->get();
+
+        $recovered = 0;
+
+        foreach ($receipts as $receipt) {
+            $claimed = DB::table('server_event_receipts')
+                ->where('server_id', $receipt->server_id)
+                ->where('event_type', $receipt->event_type)
+                ->where('event_id', $receipt->event_id)
+                ->whereNull('response_body')
+                ->where('updated_at', $receipt->updated_at)
+                ->update(['updated_at' => now()]);
+
+            if ($claimed !== 1) {
+                continue;
+            }
+
+            $process($receipt);
+            $recovered++;
+        }
+
+        return $recovered;
+    }
+
+    /**
      * @param  array<string, mixed>  $payload
      * @param  Closure(): (array<string, mixed>|JsonResponse)  $operation
      */
