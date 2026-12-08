@@ -14,6 +14,7 @@
         $apiOrigin = $apiScheme.'://'.$apiHost.($apiPort ? ':'.$apiPort : '');
     @endphp
     <meta name="api-base-url" content="{{ $apiOrigin }}" />
+    <meta name="sentry-dsn" content="{{ config('sentry.dsn') }}" />
     <script>
         (() => {
             const preference = window.localStorage.getItem('admin-theme');

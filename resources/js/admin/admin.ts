@@ -1,5 +1,6 @@
 import { createApp, h } from 'vue'
 import { createInertiaApp } from '@inertiajs/vue3'
+import * as Sentry from '@sentry/vue'
 import type { DefineComponent } from 'vue'
 import AdminAppLayout from './Layouts/Admin/AdminAppLayout.vue'
 import { adminAreas, isAdminPathWithin } from './Navigation/useAdminNavigation'
@@ -39,8 +40,13 @@ createInertiaApp({
         })
     },
     setup({ el, App, props, plugin }) {
-        createApp({ render: () => h(App, props) })
-            .use(plugin)
-            .mount(el)
+        const app = createApp({ render: () => h(App, props) }).use(plugin)
+        const sentryDsn = document.querySelector<HTMLMetaElement>('meta[name="sentry-dsn"]')?.content
+
+        if (sentryDsn) {
+            Sentry.init({ app, dsn: sentryDsn })
+        }
+
+        app.mount(el)
     },
 })
