@@ -193,6 +193,37 @@ describe('player world-time ingestion', function () {
             ->assertUnauthorized();
     });
 
+    it('locks player rows during the initial lookup', function () {
+        $player = MinecraftPlayer::factory()->create();
+        $playerQueries = [];
+
+        DB::listen(function (QueryExecuted $query) use (&$playerQueries): void {
+            $sql = strtolower($query->sql);
+
+            if (str_starts_with($sql, 'select') && str_contains($sql, ' from `players`')) {
+                $playerQueries[] = $sql;
+            }
+        });
+
+        $this->withServerToken()
+            ->postJson('http://api.localhost/v3/server/stats/world-times', [
+                'event_id' => (string) Str::uuid(),
+                'event_type' => 'minecraft.player_world_time',
+                'payload' => [
+                    'increments' => [[
+                        'player_uuid' => $player->uuid,
+                        'world_uuid' => (string) Str::uuid(),
+                        'game_mode' => 'survival',
+                        'duration_seconds' => 5,
+                    ]],
+                ],
+            ])
+            ->assertNoContent();
+
+        expect($playerQueries)->toHaveCount(1);
+        expect($playerQueries[0])->toContain('for update');
+    });
+
     it('increments the correct mode counters without replacing existing totals', function () {
         $player = MinecraftPlayer::factory()->create();
         $worldUuid = (string) Str::uuid();

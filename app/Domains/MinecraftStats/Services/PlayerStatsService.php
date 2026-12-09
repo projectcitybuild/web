@@ -24,7 +24,6 @@ class PlayerStatsService
     {
         DB::transaction(function () use ($increments): void {
             $players = $this->resolvePlayers($increments);
-            $this->lockPlayers($players);
             $worldTimeIncrements = $this->aggregateIncrements($increments, $players);
             $worldTimesByPair = $this->ensureWorldTimeRecords($worldTimeIncrements);
 
@@ -49,6 +48,8 @@ class PlayerStatsService
             ->values();
         $players = MinecraftPlayer::query()
             ->whereIn('uuid', $playerUuids)
+            ->orderBy('id')
+            ->lockForUpdate()
             ->get()
             ->keyBy('uuid');
 
@@ -60,21 +61,6 @@ class PlayerStatsService
 
         return $players;
     }
-
-    /**
-     * @param  EloquentCollection<string, MinecraftPlayer>  $players
-     */
-    private function lockPlayers(EloquentCollection $players): void
-    {
-        $playerIds = $players->pluck('id')->unique()->sort()->values();
-
-        MinecraftPlayer::query()
-            ->whereIn('id', $playerIds)
-            ->orderBy('id')
-            ->lockForUpdate()
-            ->get(['id']);
-    }
-
     /**
      * @param  list<array{
      *     player_uuid: string,

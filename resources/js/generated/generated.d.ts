@@ -56,6 +56,13 @@ declare namespace App {
                     "success" | "failure" | "unknown";
             }
         }
+        export namespace ItemContentModeration {
+            export namespace Data {
+                export type ItemContentScanStatus =
+                    "pending" | "clean" | "flagged" | "failed";
+                export type ItemContentType = "sign" | "book" | "item_rename";
+            }
+        }
         export namespace Permissions {
             export type WebManagePermission =
                 | "web.manage.roles.view"

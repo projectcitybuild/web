@@ -1203,6 +1203,39 @@
                 }
             }
         },
+        "/v3/server/audit/item-content": {
+            "post": {
+                "operationId": "minecraftItemContentAudit.store",
+                "tags": [
+                    "MinecraftItemContentAudit"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreItemContentAuditRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/v3/server/audit/command/op": {
             "post": {
                 "operationId": "minecraftOpAudit.store",
@@ -4117,6 +4150,15 @@
                 ],
                 "title": "GameIPBan"
             },
+            "ItemContentType": {
+                "type": "string",
+                "enum": [
+                    "sign",
+                    "book",
+                    "item_rename"
+                ],
+                "title": "ItemContentType"
+            },
             "MailCategory": {
                 "type": "string",
                 "enum": [
@@ -5125,6 +5167,64 @@
                     "critical"
                 ],
                 "title": "SecurityAlertSeverity"
+            },
+            "StoreItemContentAuditRequest": {
+                "type": "object",
+                "properties": {
+                    "event_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "occurred_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,9})?(?:Z|\\+00:00)$"
+                    },
+                    "player": {
+                        "type": "object",
+                        "properties": {
+                            "uuid": {
+                                "type": "string"
+                            },
+                            "name": {
+                                "type": "string",
+                                "maxLength": 64
+                            }
+                        },
+                        "required": [
+                            "uuid",
+                            "name"
+                        ]
+                    },
+                    "content_type": {
+                        "$ref": "#/components/schemas/ItemContentType"
+                    },
+                    "content": {
+                        "type": "string"
+                    },
+                    "text_fields": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "metadata": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "minItems": 1
+                    }
+                },
+                "required": [
+                    "event_id",
+                    "occurred_at",
+                    "player",
+                    "content_type",
+                    "content",
+                    "metadata"
+                ],
+                "title": "StoreItemContentAuditRequest"
             },
             "StoreMinecraftPlayerWorldTimesRequest": {
                 "type": "object",

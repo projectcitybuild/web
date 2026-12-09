@@ -47,6 +47,19 @@ export const EnvironmentLevel = {
     "local": "local",
 } as const
 
+export const ItemContentScanStatus = {
+    "pending": "pending",
+    "clean": "clean",
+    "flagged": "flagged",
+    "failed": "failed",
+} as const
+
+export const ItemContentType = {
+    "sign": "sign",
+    "book": "book",
+    "itemRename": "item_rename",
+} as const
+
 export const JobQueue = {
     "default": "default",
     "mail": "mail",

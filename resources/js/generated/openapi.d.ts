@@ -164,6 +164,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v3/server/audit/item-content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["minecraftItemContentAudit.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v3/server/audit/command/op": {
         parameters: {
             query?: never;
@@ -740,6 +756,11 @@ export interface components {
             unban_type: string | null;
         };
         /**
+         * ItemContentType
+         * @enum {string}
+         */
+        ItemContentType: "sign" | "book" | "item_rename";
+        /**
          * MailCategory
          * @enum {string}
          */
@@ -966,6 +987,21 @@ export interface components {
          * @enum {string}
          */
         SecurityAlertSeverity: "low" | "medium" | "high" | "critical";
+        /** StoreItemContentAuditRequest */
+        StoreItemContentAuditRequest: {
+            /** Format: uuid */
+            event_id: string;
+            /** Format: date-time */
+            occurred_at: string;
+            player: {
+                uuid: string;
+                name: string;
+            };
+            content_type: components["schemas"]["ItemContentType"];
+            content: string;
+            text_fields?: string[];
+            metadata: string[];
+        };
         /** StoreMinecraftPlayerWorldTimesRequest */
         StoreMinecraftPlayerWorldTimesRequest: {
             /** Format: uuid */
@@ -1580,6 +1616,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": string[];
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "minecraftItemContentAudit.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreItemContentAuditRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
                 };
             };
             422: components["responses"]["ValidationException"];
