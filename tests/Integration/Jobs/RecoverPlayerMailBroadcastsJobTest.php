@@ -57,5 +57,5 @@ it('dispatches distribution jobs for stale queued and processing broadcasts', fu
 });
 
 it('uses the maintenance queue', function () {
-    expect((new RecoverPlayerMailBroadcastsJob)->queue)->toBe(JobQueue::MAINTENANCE->value);
+    expect((new RecoverPlayerMailBroadcastsJob)->queue)->toBe(JobQueue::BULK->value);
 });

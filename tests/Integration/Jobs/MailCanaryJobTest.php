@@ -114,5 +114,5 @@ it('does not retry the accepted email when the monitor ping fails', function () 
 });
 
 it('uses the default queue', function () {
-    expect((new MailCanaryJob)->queue)->toBe(JobQueue::DEFAULT->value);
+    expect((new MailCanaryJob)->queue)->toBe(JobQueue::MAINTENANCE->value);
 });

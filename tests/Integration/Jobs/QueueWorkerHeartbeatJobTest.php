@@ -1,5 +1,6 @@
 <?php
 
+use App\Core\Data\JobQueue;
 use App\Domains\HealthCheck\Jobs\QueueWorkerHeartbeatJob;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Client\Request;
@@ -36,7 +37,7 @@ it('does not ping when the queue monitor is not configured', function () {
 });
 
 it('uses the default queue', function () {
-    expect((new QueueWorkerHeartbeatJob)->queue)->toBe('default');
+    expect((new QueueWorkerHeartbeatJob)->queue)->toBe(JobQueue::MAINTENANCE->value);
 });
 
 it('fails on unsuccessful monitor responses without exposing the ping URL', function () {
