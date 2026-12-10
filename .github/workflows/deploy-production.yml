@@ -3,21 +3,6 @@ name: Deploy Production
 on:
   workflow_dispatch:
     inputs:
-      major:
-        description: Major version
-        default: 0
-        required: true
-        type: number
-      minor:
-        description: Minor version
-        default: 0
-        required: true
-        type: number
-      patch:
-        description: Patch version
-        default: 0
-        required: true
-        type: number
       image-tag:
         description: Existing image tag to promote; leave empty to build and deploy main directly
         required: false
@@ -61,13 +46,13 @@ jobs:
 
       - name: Determine version tag
         id: git_tag
-        env:
-          VERSION_MAJOR: ${{ inputs.major }}
-          VERSION_MINOR: ${{ inputs.minor }}
-          VERSION_PATCH: ${{ inputs.patch }}
         run: |
-          VERSION_TAG="v${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_PATCH}"
-          echo "Input version: $VERSION_TAG"
+          BUILD_DATE=$(date -u +%Y.%m.%d)
+          LAST_BUILD=$(git tag --list "$BUILD_DATE+*" | sed -E 's/^[^+]+\+([0-9]+)\..*$/\1/' | sort -n | tail -n 1)
+          BUILD_NUMBER=$(( ${LAST_BUILD:-0} + 1 ))
+          SHORT_SHA=$(git rev-parse --short=7 HEAD)
+          VERSION_TAG="$BUILD_DATE+$BUILD_NUMBER.g$SHORT_SHA"
+          echo "Version tag: $VERSION_TAG"
           echo "VERSION_TAG=$VERSION_TAG" >> "$GITHUB_OUTPUT"
 
       - name: Create a new tag
@@ -84,9 +69,10 @@ jobs:
           VERSION_TAG: ${{ steps.git_tag.outputs.VERSION_TAG }}
           NOTES_FILE: ${{ runner.temp }}/release-notes.md
         run: |
-          PREVIOUS_TAGS=$(git tag --merged "$VERSION_TAG^" --list 'v[0-9]*')
+          RELEASE_TAG_PATTERNS=('v[0-9]*' '[0-9][0-9][0-9][0-9].[0-9][0-9].[0-9][0-9]+*')
+          PREVIOUS_TAGS=$(git tag --merged "$VERSION_TAG^" --list "${RELEASE_TAG_PATTERNS[@]}")
           if [ -n "$PREVIOUS_TAGS" ]; then
-            PREVIOUS_TAG=$(git describe --tags --abbrev=0 --match 'v[0-9]*' "$VERSION_TAG^")
+            PREVIOUS_TAG=$(git describe --tags --abbrev=0 --match "${RELEASE_TAG_PATTERNS[0]}" --match "${RELEASE_TAG_PATTERNS[1]}" "$VERSION_TAG^")
             echo "## Changes since $PREVIOUS_TAG" > "$NOTES_FILE"
             COMMIT_RANGE="$PREVIOUS_TAG..$VERSION_TAG"
           else
