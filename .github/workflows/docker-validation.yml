@@ -18,6 +18,8 @@ jobs:
             files: -f .docker/compose.yaml
           - name: deployment
             files: -f .docker/compose.yaml -f .docker/deployment/compose.server.yaml
+          - name: production
+            files: -f .docker/compose.yaml -f .docker/deployment/compose.server.yaml -f .docker/deployment/compose.production.yaml
           - name: dev-container
             files: -f .devcontainer/compose.yaml
           - name: proxy
@@ -33,6 +35,7 @@ jobs:
           sudo install -d -m 755 /etc/pcb-web
           printf 'ACME_EMAIL=ci@example.invalid\n' | sudo tee /etc/pcb-web/proxy.env >/dev/null
           printf 'validation-only\n' | sudo tee /etc/pcb-web/staging.db-root-password >/dev/null
+          printf 'validation-only\n' | sudo tee /etc/pcb-web/production.db-root-password >/dev/null
           mkdir -p .docker/deployment/proxy/sites
           cp .docker/images/proxy/Caddyfile .docker/deployment/proxy/Caddyfile
 
@@ -43,6 +46,11 @@ jobs:
           case "${{ matrix.name }}" in
             deployment)
               export ENVIRONMENT=staging DEPLOY_SLOT=blue
+              export IMAGE_REPO=ghcr.io/projectcitybuild/web IMAGE_TAG=ci
+              export APP_ENV_FILE="$GITHUB_WORKSPACE/.env"
+              ;;
+            production)
+              export ENVIRONMENT=production DEPLOY_SLOT=blue
               export IMAGE_REPO=ghcr.io/projectcitybuild/web IMAGE_TAG=ci
               export APP_ENV_FILE="$GITHUB_WORKSPACE/.env"
               ;;
@@ -62,18 +70,36 @@ jobs:
         run: |
           for environment in staging production; do
             export ENVIRONMENT="$environment"
+            compose_files=(-f .docker/compose.yaml -f .docker/deployment/compose.server.yaml)
+            if [ "$environment" = production ]; then
+              compose_files+=(-f .docker/deployment/compose.production.yaml)
+            fi
             config=$(docker compose --env-file .env \
-              -f .docker/compose.yaml \
-              -f .docker/deployment/compose.server.yaml \
+              "${compose_files[@]}" \
               config --format json)
             jq --exit-status --arg sha "$IMAGE_TAG" --arg environment "$environment" '
-              [.services.fpm.environment, .services.queue.environment, .services.scheduler.environment]
+              [
+                .services.fpm.environment,
+                .services["queue-critical"].environment,
+                .services["queue-interactive"].environment,
+                .services["queue-default"].environment,
+                .services["queue-bulk"].environment,
+                .services["queue-maintenance"].environment,
+                .services.scheduler.environment
+              ]
               | all(.[];
                   .APP_COMMIT_SHA == $sha
                   and .APP_VERSION == $sha
                   and .SENTRY_RELEASE == ("projectcitybuild@" + $sha)
                   and .SENTRY_ENVIRONMENT == $environment
               )
+            ' <<< "$config" >/dev/null
+            jq --exit-status --arg environment "$environment" '
+              .services["queue-critical"].scale == (if $environment == "production" then 2 else 1 end)
+              and .services["queue-interactive"].scale == (if $environment == "production" then 2 else 1 end)
+              and .services["queue-default"].scale == (if $environment == "production" then 2 else 1 end)
+              and .services["queue-bulk"].scale == 1
+              and .services["queue-maintenance"].scale == 1
             ' <<< "$config" >/dev/null
           done
 

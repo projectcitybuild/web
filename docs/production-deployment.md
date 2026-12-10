@@ -6,6 +6,8 @@ Local development uses `.devcontainer/compose.yaml` and `.devcontainer/compose.d
 
 Staging and production use `.docker/deployment/compose.server.yaml`. CI builds the PHP-FPM and nginx images. These images run without source-code mounts. Caddy settings are in `.docker/images/proxy/`.
 
+Staging runs one worker for each queue. Production adds `.docker/deployment/compose.production.yaml`, which scales the critical, interactive, and default queues to two workers each; bulk and maintenance remain at one.
+
 ## Server setup
 
 1. Create `/etc/pcb-web`. Set its owner to the deployment user and its mode to `0700`.

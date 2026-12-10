@@ -1,3 +1,12 @@
+x-dev-queue-worker: &dev-queue-worker
+  build:
+    context: ..
+    dockerfile: .docker/images/fpm/Dockerfile
+    target: dev-fpm
+  volumes:
+    - ..:/var/www/html
+  user: "1000:1000"
+
 services:
   cli:
     build:
@@ -19,16 +28,20 @@ services:
       - ..:/var/www/html
     user: "1000:1000"
 
-  queue:
-    build:
-      context: ..
-      dockerfile: .docker/images/fpm/Dockerfile
-      target: dev-fpm
-    command: php artisan queue:work redis --sleep=3 --tries=3 --timeout=90 --queue=critical,interactive,default,bulk,maintenance
-    restart: unless-stopped
-    volumes:
-      - ..:/var/www/html
-    user: "1000:1000"
+  queue-critical:
+    <<: *dev-queue-worker
+
+  queue-interactive:
+    <<: *dev-queue-worker
+
+  queue-default:
+    <<: *dev-queue-worker
+
+  queue-bulk:
+    <<: *dev-queue-worker
+
+  queue-maintenance:
+    <<: *dev-queue-worker
 
   scheduler:
     build:

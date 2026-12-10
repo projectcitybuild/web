@@ -1,0 +1,9 @@
+services:
+  queue-critical:
+    scale: 2
+
+  queue-interactive:
+    scale: 2
+
+  queue-default:
+    scale: 2

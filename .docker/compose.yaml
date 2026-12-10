@@ -1,3 +1,22 @@
+x-queue-worker: &queue-worker
+  image: ${IMAGE_REPO:-pcb-web}:${IMAGE_TAG:-local}-fpm
+  user: www-data
+  env_file:
+    - ${APP_ENV_FILE:-../.env}
+  environment:
+    APP_COMMIT_SHA: ${IMAGE_TAG:-unknown}
+    APP_VERSION: ${APP_VERSION:-${IMAGE_TAG:-unknown}}
+    SENTRY_RELEASE: projectcitybuild@${IMAGE_TAG:-unknown}
+    SENTRY_ENVIRONMENT: ${ENVIRONMENT:-local}
+  restart: unless-stopped
+  depends_on:
+    mariadb:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+  networks:
+    app: {}
+
 services:
   fpm:
     image: ${IMAGE_REPO:-pcb-web}:${IMAGE_TAG:-local}-fpm
@@ -22,25 +41,30 @@ services:
     networks:
       app: {}
 
-  queue:
-    image: ${IMAGE_REPO:-pcb-web}:${IMAGE_TAG:-local}-fpm
-    user: www-data
-    env_file:
-      - ${APP_ENV_FILE:-../.env}
-    environment:
-      APP_COMMIT_SHA: ${IMAGE_TAG:-unknown}
-      APP_VERSION: ${APP_VERSION:-${IMAGE_TAG:-unknown}}
-      SENTRY_RELEASE: projectcitybuild@${IMAGE_TAG:-unknown}
-      SENTRY_ENVIRONMENT: ${ENVIRONMENT:-local}
-    command: php artisan queue:work redis --sleep=3 --tries=3 --timeout=90 --queue=critical,interactive,default,bulk,maintenance
-    restart: unless-stopped
-    depends_on:
-      mariadb:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-    networks:
-      app: {}
+  queue-critical:
+    <<: *queue-worker
+    command: php artisan queue:work redis --sleep=3 --tries=3 --timeout=90 --queue=critical
+    scale: 1
+
+  queue-interactive:
+    <<: *queue-worker
+    command: php artisan queue:work redis --sleep=3 --tries=3 --timeout=90 --queue=interactive
+    scale: 1
+
+  queue-default:
+    <<: *queue-worker
+    command: php artisan queue:work redis --sleep=3 --tries=3 --timeout=90 --queue=default
+    scale: 1
+
+  queue-bulk:
+    <<: *queue-worker
+    command: php artisan queue:work redis --sleep=3 --tries=3 --timeout=90 --queue=bulk
+    scale: 1
+
+  queue-maintenance:
+    <<: *queue-worker
+    command: php artisan queue:work redis --sleep=3 --tries=3 --timeout=90 --queue=maintenance
+    scale: 1
 
   scheduler:
     image: ${IMAGE_REPO:-pcb-web}:${IMAGE_TAG:-local}-fpm

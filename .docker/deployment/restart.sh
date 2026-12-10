@@ -33,6 +33,7 @@ fi
 app_env_file="/etc/pcb-web/${environment}.env"
 compose_base="$deploy_path/compose.yaml"
 compose_server="$deploy_path/compose.server.yaml"
+compose_production="$deploy_path/compose.production.yaml"
 route_file="$deploy_root/proxy/sites/${environment}.caddy"
 infra_project="pcb-${environment}-infra"
 
@@ -42,6 +43,10 @@ for file in "$app_env_file" "$compose_base" "$compose_server" "$route_file"; do
         exit 1
     fi
 done
+if [[ $environment == production && ! -f $compose_production ]]; then
+    echo "Missing required restart file: $compose_production" >&2
+    exit 1
+fi
 
 exec 9>"$deploy_root/.deploy.lock"
 flock -x 9
@@ -73,9 +78,15 @@ export IMAGE_TAG="$image_tag"
 compose() {
     local project_name=$1
     shift
-    docker compose --env-file "$app_env_file" \
-        --project-name "$project_name" \
-        -f "$compose_base" -f "$compose_server" "$@"
+    if [[ $environment == production ]]; then
+        docker compose --env-file "$app_env_file" \
+            --project-name "$project_name" \
+            -f "$compose_base" -f "$compose_server" -f "$compose_production" "$@"
+    else
+        docker compose --env-file "$app_env_file" \
+            --project-name "$project_name" \
+            -f "$compose_base" -f "$compose_server" "$@"
+    fi
 }
 
 on_exit() {
@@ -112,6 +123,6 @@ compose "$infra_project" up -d --force-recreate --wait --wait-timeout 120 mariad
 
 echo "Recreating ${active_slot} application services for ${environment}"
 compose "$project" up -d --no-deps --force-recreate --wait --wait-timeout 120 \
-    fpm nginx queue scheduler
+    fpm nginx queue-critical queue-interactive queue-default queue-bulk queue-maintenance scheduler
 
 echo "Restarted ${environment} (${active_slot}) without changing the proxy route"

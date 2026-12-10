@@ -114,7 +114,12 @@ docker compose -f .devcontainer/compose.yaml --profile stripe up -d stripe-cli
 docker compose -f .devcontainer/compose.yaml logs -f stripe-cli
 ```
 
-The log shows a `whsec_...` signing secret. Set it as `STRIPE_WEBHOOK_SECRET` in `.env` so Laravel can verify forwarded events, then recreate the app containers to apply the updated environment: `docker compose -f .devcontainer/compose.yaml up -d --force-recreate fpm queue scheduler`.
+The log shows a `whsec_...` signing secret. Set it as `STRIPE_WEBHOOK_SECRET` in `.env` so Laravel can verify forwarded events, then recreate the app containers to apply the updated environment:
+
+```sh
+docker compose -f .devcontainer/compose.yaml up -d --force-recreate \
+    fpm queue-critical queue-interactive queue-default queue-bulk queue-maintenance scheduler
+```
 
 Stop forwarding with `docker compose -f .devcontainer/compose.yaml --profile stripe stop stripe-cli`. The host command is needed because the Dev Container does not mount the Docker socket.
 

@@ -38,6 +38,7 @@ app_env_file="/etc/pcb-web/${environment}.env"
 proxy_env_file=/etc/pcb-web/proxy.env
 compose_base="$deploy_path/compose.yaml"
 compose_server="$deploy_path/compose.server.yaml"
+compose_production="$deploy_path/compose.production.yaml"
 proxy_compose="$deploy_path/proxy-compose.yaml"
 proxy_caddyfile="$deploy_path/Caddyfile"
 route_file="$proxy_root/sites/${environment}.caddy"
@@ -59,6 +60,10 @@ for file in "$compose_base" "$compose_server" "$proxy_compose" "$proxy_caddyfile
         exit 1
     fi
 done
+if [ "$environment" = production ] && [ ! -f "$compose_production" ]; then
+    echo "Missing deployment file: $compose_production" >&2
+    exit 1
+fi
 
 mkdir -p "$deploy_root" "$release_root" "$proxy_root/sites"
 exec 9>"$deploy_root/.deploy.lock"
@@ -87,9 +92,15 @@ export IMAGE_TAG="$image_tag"
 compose() {
     project_name=$1
     shift
-    docker compose --env-file "$app_env_file" \
-        --project-name "$project_name" \
-        -f "$compose_base" -f "$compose_server" "$@"
+    if [ "$environment" = production ]; then
+        docker compose --env-file "$app_env_file" \
+            --project-name "$project_name" \
+            -f "$compose_base" -f "$compose_server" -f "$compose_production" "$@"
+    else
+        docker compose --env-file "$app_env_file" \
+            --project-name "$project_name" \
+            -f "$compose_base" -f "$compose_server" "$@"
+    fi
 }
 
 restore_route() {
@@ -118,7 +129,9 @@ cleanup() {
         if [ "$scheduler_switched" -eq 1 ] && [ "$rollback_failed" -eq 0 ]; then
             compose "$project" stop --timeout 30 scheduler >/dev/null 2>&1 || true
             if [ "$had_old_route" -eq 1 ]; then
-                compose "$old_project" up -d --no-deps queue scheduler >/dev/null 2>&1 || true
+                compose "$old_project" up -d --no-deps \
+                    queue-critical queue-interactive queue-default queue-bulk queue-maintenance scheduler \
+                    >/dev/null 2>&1 || true
             fi
         fi
         if [ "$rollback_failed" -eq 0 ]; then
@@ -160,7 +173,8 @@ fi
 echo "MariaDB and Redis are healthy"
 
 echo "Pulling candidate images for ${new_slot}"
-compose "$project" pull fpm nginx queue scheduler
+compose "$project" pull \
+    fpm nginx queue-critical queue-interactive queue-default queue-bulk queue-maintenance scheduler
 echo "Starting candidate PHP-FPM and nginx services"
 compose "$project" up -d --no-deps --wait --wait-timeout 120 fpm nginx
 compose "$project" exec -T --user root fpm chown -R www-data:www-data storage
@@ -177,7 +191,8 @@ if [ "$had_old_route" -eq 1 ]; then
     compose "$old_project" stop --timeout 30 scheduler
 fi
 scheduler_switched=1
-compose "$project" up -d --no-deps queue scheduler
+compose "$project" up -d --no-deps \
+    queue-critical queue-interactive queue-default queue-bulk queue-maintenance scheduler
 scheduler_id=$(compose "$project" ps -q scheduler)
 if [ -z "$scheduler_id" ] || [ "$(docker inspect --format '{{.State.Running}}' "$scheduler_id")" != true ]; then
     echo "New scheduler did not start" >&2

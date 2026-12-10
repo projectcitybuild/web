@@ -7,7 +7,23 @@ services:
         aliases:
           - ${ENVIRONMENT}-${DEPLOY_SLOT}-fpm
 
-  queue:
+  queue-critical:
+    volumes:
+      - app-storage:/var/www/html/storage
+
+  queue-interactive:
+    volumes:
+      - app-storage:/var/www/html/storage
+
+  queue-default:
+    volumes:
+      - app-storage:/var/www/html/storage
+
+  queue-bulk:
+    volumes:
+      - app-storage:/var/www/html/storage
+
+  queue-maintenance:
     volumes:
       - app-storage:/var/www/html/storage
 

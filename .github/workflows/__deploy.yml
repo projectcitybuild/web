@@ -148,6 +148,7 @@ jobs:
           scp "${ssh_options[@]}" \
             .docker/compose.yaml \
             .docker/deployment/compose.server.yaml \
+            .docker/deployment/compose.production.yaml \
             .docker/images/proxy/proxy-compose.yaml \
             .docker/images/proxy/Caddyfile \
             .docker/deployment/deploy.sh \
