@@ -15,6 +15,13 @@ class PostEventToServer
         array $payload,
     ): void {
         $token = $this->getServerToken($server);
+        if ($token === null) {
+            Log::warning('Minecraft server event was skipped because no server token is configured.', [
+                'server_id' => $server->id,
+            ]);
+            return;
+        }
+
         $url = $this->getServerAddress($server).'/'.$path;
 
         Log::info('Sending event to Minecraft server', [
@@ -41,6 +48,6 @@ class PostEventToServer
 
     private function getServerToken(Server $server): ?ServerToken
     {
-        return ServerToken::where('server_id', $server->id)->firstOrFail();
+        return ServerToken::where('server_id', $server->id)->first();
     }
 }

@@ -11,6 +11,7 @@ use App\Models\Server;
 use App\Models\ServerToken;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Mockery\MockInterface;
 
 it('sends post request to given server', function () {
@@ -39,6 +40,28 @@ it('sends post request to given server', function () {
             $request->method() == 'POST' &&
             $request['foo'] == 'bar';
     });
+});
+
+it('skips sending an event when the server has no token', function () {
+    Http::fake();
+    Log::spy();
+    $server = Server::factory()->create([
+        'ip' => '192.168.0.1',
+        'web_port' => '8080',
+    ]);
+
+    (new PostEventToServer)->send(
+        server: $server,
+        path: 'foo/bar',
+        payload: ['foo' => 'bar'],
+    );
+
+    Http::assertNothingSent();
+    Log::shouldHaveReceived('warning')
+        ->with('Minecraft server event was skipped because no server token is configured.', [
+            'server_id' => $server->id,
+        ])
+        ->once();
 });
 
 it('is dispatched on MinecraftPlayerUpdated event', function () {
