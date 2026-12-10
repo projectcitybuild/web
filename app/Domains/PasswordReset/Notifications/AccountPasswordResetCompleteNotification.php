@@ -3,6 +3,7 @@
 namespace App\Domains\PasswordReset\Notifications;
 
 use App\Core\Data\JobQueue;
+use App\Core\Data\NotificationChannel;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -19,7 +20,7 @@ final class AccountPasswordResetCompleteNotification extends Notification implem
      */
     public function via($notifiable)
     {
-        return ['mail'];
+        return [NotificationChannel::MAIL->value];
     }
 
     /**
@@ -28,7 +29,7 @@ final class AccountPasswordResetCompleteNotification extends Notification implem
     public function viaQueues(): array
     {
         return [
-            'mail' => JobQueue::CRITICAL->value,
+            NotificationChannel::MAIL->value => JobQueue::CRITICAL->value,
         ];
     }
 

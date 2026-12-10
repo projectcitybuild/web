@@ -2,6 +2,7 @@
 
 namespace App\Domains\Pim\Services;
 
+use App\Core\Data\NotificationChannel;
 use App\Core\Domains\MinecraftUUID\Data\MinecraftUUID;
 use App\Domains\Pim\Exceptions\AlreadyElevatedException;
 use App\Domains\Pim\Exceptions\NotElevatedException;
@@ -41,7 +42,7 @@ class OpElevationService
 
         $channel = config('discord.webhook_op_elevation_channel', default: '');
         throw_if($channel === '', 'discord.webhook_op_elevation_channel is missing');
-        Notification::route('discord', $channel)->notify(
+        Notification::route(NotificationChannel::DISCORD->value, $channel)->notify(
             new OpGrantedNotification($elevation),
         );
 
@@ -64,7 +65,7 @@ class OpElevationService
 
         $channel = config('discord.webhook_op_elevation_channel', default: '');
         throw_if($channel === '', 'discord.webhook_op_elevation_channel is missing');
-        Notification::route('discord', $channel)->notify(
+        Notification::route(NotificationChannel::DISCORD->value, $channel)->notify(
             new OpRevokedNotification($elevation),
         );
 

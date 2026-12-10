@@ -2,6 +2,7 @@
 
 namespace App\Domains\EmailChange\UseCases;
 
+use App\Core\Data\NotificationChannel;
 use App\Core\Support\Laravel\SignedURL\SignedURLGenerator;
 use App\Core\Utilities\SecureTokenGenerator;
 use App\Domains\EmailChange\Notifications\VerifyNewEmailAddressNotification;
@@ -35,7 +36,7 @@ final class SendEmailChangeEmail
             ]);
         });
 
-        Notification::route('mail', $newEmailAddress)->notify(
+        Notification::route(NotificationChannel::MAIL->value, $newEmailAddress)->notify(
             new VerifyNewEmailAddressNotification(
                 confirmLink: $this->signedURLGenerator->make(
                     routeName: 'front.account.settings.email.update',

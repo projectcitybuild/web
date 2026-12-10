@@ -1,5 +1,6 @@
 <?php
 
+use App\Core\Data\NotificationChannel;
 use App\Core\Domains\MinecraftUUID\Data\MinecraftUUID;
 use App\Domains\MinecraftStats\Data\PlayerStatIncrement;
 use App\Domains\Pim\Notifications\OpRevokedNotification;
@@ -81,7 +82,7 @@ it('sends discord message when the player has no alias', function () {
         function (OpRevokedNotification $notification, array $channels, object $notifiable) use ($player): bool {
             $message = $notification->toDiscord($notifiable);
 
-            return $channels === ['discord']
+            return $channels === [NotificationChannel::DISCORD->value]
                 && $message->embeds[0]->author?->name === $player->uuid;
         },
     );

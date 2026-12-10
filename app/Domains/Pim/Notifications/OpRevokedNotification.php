@@ -3,6 +3,7 @@
 namespace App\Domains\Pim\Notifications;
 
 use App\Core\Data\JobQueue;
+use App\Core\Data\NotificationChannel;
 use App\Core\Domains\Discord\Data\DiscordAuthor;
 use App\Core\Domains\Discord\Data\DiscordEmbed;
 use App\Core\Domains\Discord\Data\DiscordEmbedField;
@@ -33,7 +34,7 @@ class OpRevokedNotification extends Notification implements ShouldQueue
      */
     public function via($notifiable)
     {
-        return ['discord'];
+        return [NotificationChannel::DISCORD->value];
     }
 
     /**
@@ -42,7 +43,7 @@ class OpRevokedNotification extends Notification implements ShouldQueue
     public function viaQueues(): array
     {
         return [
-            'discord' => JobQueue::CRITICAL->value,
+            NotificationChannel::DISCORD->value => JobQueue::CRITICAL->value,
         ];
     }
 

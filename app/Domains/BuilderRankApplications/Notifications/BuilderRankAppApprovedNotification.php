@@ -3,6 +3,7 @@
 namespace App\Domains\BuilderRankApplications\Notifications;
 
 use App\Core\Data\JobQueue;
+use App\Core\Data\NotificationChannel;
 use App\Models\BuilderRankApplication;
 use App\Models\Role;
 use Illuminate\Bus\Queueable;
@@ -32,7 +33,7 @@ class BuilderRankAppApprovedNotification extends Notification implements ShouldQ
      */
     public function via($notifiable)
     {
-        return ['mail'];
+        return [NotificationChannel::MAIL->value];
     }
 
     /**
@@ -41,7 +42,7 @@ class BuilderRankAppApprovedNotification extends Notification implements ShouldQ
     public function viaQueues(): array
     {
         return [
-            'mail' => JobQueue::INTERACTIVE->value,
+            NotificationChannel::MAIL->value => JobQueue::INTERACTIVE->value,
         ];
     }
 

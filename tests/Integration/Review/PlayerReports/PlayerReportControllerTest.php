@@ -1,5 +1,6 @@
 <?php
 
+use App\Core\Data\NotificationChannel;
 use App\Domains\Permissions\WebReviewPermission;
 use App\Domains\PlayerReports\Data\PlayerReportStatus;
 use App\Domains\PlayerReports\Data\PlayerReportVisibility;
@@ -233,7 +234,7 @@ it('lets permitted staff assign reports and email an optional completion message
     Notification::assertSentOnDemand(
         PlayerReportCompletedNotification::class,
         fn (PlayerReportCompletedNotification $notification, array $channels, object $notifiable): bool => $notification->message === 'We have reviewed your report and taken appropriate action.'
-            && $notifiable->routes['mail'] === 'reporter@example.com',
+            && $notifiable->routes[NotificationChannel::MAIL->value] === 'reporter@example.com',
     );
 });
 

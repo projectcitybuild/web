@@ -1,5 +1,6 @@
 <?php
 
+use App\Core\Data\NotificationChannel;
 use App\Domains\BuilderRankApplications\Notifications\BuilderRankAppReminderNotification;
 use App\Models\Account;
 use App\Models\BuilderRankApplication;
@@ -41,7 +42,7 @@ it('sends reminders for open builder rank applications that are due', function (
     Notification::assertSentOnDemand(
         BuilderRankAppReminderNotification::class,
         function ($notification, $channels, $notifiable) use ($openApps) {
-            expect($channels)->toContain('discord');
+            expect($channels)->toContain(NotificationChannel::DISCORD->value);
             expect($notification->openApps->pluck('id')->sort()->values())
                 ->toEqual($openApps->pluck('id')->sort()->values());
 

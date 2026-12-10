@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin\Review\PlayerReports;
 
+use App\Core\Data\NotificationChannel;
 use App\Domains\Permissions\AuthorizesPermissions;
 use App\Domains\Permissions\WebReviewPermission;
 use App\Domains\PlayerReports\Data\PlayerReportStatus;
@@ -225,7 +226,7 @@ final class PlayerReportController extends WebController
                 reportSubject: $playerReport->subject,
                 message: $playerReport->completion_message,
             );
-            Notification::route('mail', $playerReport->reporter_email)
+            Notification::route(NotificationChannel::MAIL->value, $playerReport->reporter_email)
                 ->notify($notification);
         }
 

@@ -2,6 +2,7 @@
 
 namespace App\Core\Domains\Discord;
 
+use App\Core\Data\NotificationChannel;
 use App\Models\DonationPerk;
 use Illuminate\Notifications\ChannelManager;
 use Illuminate\Support\Facades\Notification;
@@ -13,7 +14,7 @@ final class DiscordServiceProvider extends ServiceProvider
     {
         Notification::resolved(function (ChannelManager $service) {
             $service->extend(
-                'discord',
+                NotificationChannel::DISCORD->value,
                 fn ($app) => new DiscordNotificationChannel(new DiscordWebhook),
             );
         });

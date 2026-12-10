@@ -2,6 +2,7 @@
 
 namespace App\Domains\Pim\Services;
 
+use App\Core\Data\NotificationChannel;
 use App\Domains\Pim\Notifications\OpCommandUsedNotification;
 use App\Models\CommandAudit;
 use Illuminate\Http\Response;
@@ -30,7 +31,7 @@ class OpAuditService
 
         $channel = config('discord.webhook_op_elevation_channel', default: '');
         throw_if($channel === '', 'discord.webhook_op_elevation_channel is missing');
-        Notification::route('discord', $channel)->notify(
+        Notification::route(NotificationChannel::DISCORD->value, $channel)->notify(
             new OpCommandUsedNotification($audit),
         );
 

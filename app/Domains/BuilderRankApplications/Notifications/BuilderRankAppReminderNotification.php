@@ -3,6 +3,7 @@
 namespace App\Domains\BuilderRankApplications\Notifications;
 
 use App\Core\Data\JobQueue;
+use App\Core\Data\NotificationChannel;
 use App\Core\Domains\Discord\Data\DiscordAuthor;
 use App\Core\Domains\Discord\Data\DiscordEmbed;
 use App\Core\Domains\Discord\Data\DiscordEmbedField;
@@ -35,7 +36,7 @@ class BuilderRankAppReminderNotification extends Notification implements ShouldQ
      */
     public function via($notifiable)
     {
-        return ['discord'];
+        return [NotificationChannel::DISCORD->value];
     }
 
     /**
@@ -44,7 +45,7 @@ class BuilderRankAppReminderNotification extends Notification implements ShouldQ
     public function viaQueues(): array
     {
         return [
-            'discord' => JobQueue::DEFAULT->value,
+            NotificationChannel::DISCORD->value => JobQueue::DEFAULT->value,
         ];
     }
 

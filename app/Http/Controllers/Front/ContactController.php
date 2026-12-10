@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Front;
 
+use App\Core\Data\NotificationChannel;
 use App\Domains\Contact\Notifications\ContactNotification;
 use App\Http\Controllers\WebController;
 use App\Http\Requests\ContactRequest;
@@ -31,12 +32,12 @@ final class ContactController extends WebController
 
         $discordChannel = config('discord.webhook_contact_channel');
         throw_if(empty($discordChannel), 'No discord channel set for contact form');
-        Notification::route('discord', $discordChannel)
+        Notification::route(NotificationChannel::DISCORD->value, $discordChannel)
             ->notify($notification);
 
         $email = config('mail.admin_email');
         throw_if(empty($email), 'No admin email set for contact form');
-        Notification::route('mail', $email)
+        Notification::route(NotificationChannel::MAIL->value, $email)
             ->notify($notification);
 
         Log::info('Contact form submitted', [

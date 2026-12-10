@@ -3,6 +3,7 @@
 namespace App\Domains\Mfa\Notifications;
 
 use App\Core\Data\JobQueue;
+use App\Core\Data\NotificationChannel;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -27,7 +28,7 @@ class MfaBackupCodeRegeneratedNotification extends Notification implements Shoul
      */
     public function via($notifiable)
     {
-        return ['mail'];
+        return [NotificationChannel::MAIL->value];
     }
 
     /**
@@ -36,7 +37,7 @@ class MfaBackupCodeRegeneratedNotification extends Notification implements Shoul
     public function viaQueues(): array
     {
         return [
-            'mail' => JobQueue::CRITICAL->value,
+            NotificationChannel::MAIL->value => JobQueue::CRITICAL->value,
         ];
     }
 

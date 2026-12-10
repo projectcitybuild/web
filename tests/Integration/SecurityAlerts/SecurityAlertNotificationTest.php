@@ -1,6 +1,7 @@
 <?php
 
 use App\Core\Data\JobQueue;
+use App\Core\Data\NotificationChannel;
 use App\Core\Domains\Discord\Data\DiscordMessage;
 use App\Core\Domains\Discord\DiscordWebhook;
 use App\Domains\SecurityAlerts\Notifications\SecurityAlertCreatedNotification;
@@ -17,7 +18,7 @@ it('queues alert notifications on the critical queue with retry handling', funct
     Queue::fake([SendQueuedNotifications::class]);
     $alert = SecurityAlert::factory()->create();
 
-    Notification::route('discord', 'https://discord.example.test/webhooks/security-alerts')
+    Notification::route(NotificationChannel::DISCORD->value, 'https://discord.example.test/webhooks/security-alerts')
         ->notify(new SecurityAlertCreatedNotification($alert->id));
 
     $job = Queue::pushed(SendQueuedNotifications::class)->sole();
@@ -33,7 +34,7 @@ it('queues resolved alert notifications on the critical queue with retry handlin
         'resolution_reason' => 'false_positive',
     ]);
 
-    Notification::route('discord', 'https://discord.example.test/webhooks/security-alerts')
+    Notification::route(NotificationChannel::DISCORD->value, 'https://discord.example.test/webhooks/security-alerts')
         ->notify(new SecurityAlertResolvedNotification($alert->id));
 
     $job = Queue::pushed(SendQueuedNotifications::class)->sole();

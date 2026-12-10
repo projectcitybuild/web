@@ -2,6 +2,7 @@
 
 namespace App\Domains\MinecraftRegistration\UseCases;
 
+use App\Core\Data\NotificationChannel;
 use App\Core\Domains\MinecraftUUID\Data\MinecraftUUID;
 use App\Domains\MinecraftRegistration\Notifications\MinecraftRegistrationCodeNotification;
 use App\Models\MinecraftRegistration;
@@ -32,7 +33,7 @@ class SendMinecraftRegisterCodeEmail
             ->where('id', '!=', $registration->id)
             ->delete();
 
-        Notification::route('mail', $email)->notify(
+        Notification::route(NotificationChannel::MAIL->value, $email)->notify(
             new MinecraftRegistrationCodeNotification($code),
         );
 

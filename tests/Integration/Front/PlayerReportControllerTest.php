@@ -1,5 +1,6 @@
 <?php
 
+use App\Core\Data\NotificationChannel;
 use App\Domains\Captcha\Validator\CaptchaValidator;
 use App\Domains\PlayerReports\Data\PlayerReportVisibility;
 use App\Domains\PlayerReports\Notifications\PlayerReportCreatedNotification;
@@ -73,12 +74,12 @@ it('creates a guest report and stores its evidence privately', function () {
         function (PlayerReportCreatedNotification $notification, array $channels) use ($report): bool {
             $message = $notification->toDiscord($report);
 
-            return $channels === ['discord']
+            return $channels === [NotificationChannel::DISCORD->value]
                 && $message->content === 'A new player report has been submitted.'
                 && $message->embeds[0]->url === route(RoutesWebAdmin::REVIEW_PLAYER_REPORTS_SHOW, $report);
         },
     );
-    expect($report->routeNotificationFor('discord'))->toBe('https://example.test/standard-webhook');
+    expect($report->routeNotificationFor(NotificationChannel::DISCORD->value))->toBe('https://example.test/standard-webhook');
 });
 
 it('associates a signed-in reporter with their account', function () {
@@ -116,7 +117,7 @@ it('associates a signed-in reporter with their account', function () {
         'visibility' => PlayerReportVisibility::ADMINISTRATORS->value,
     ]);
     Notification::assertSentTo($report, PlayerReportCreatedNotification::class);
-    expect($report->routeNotificationFor('discord'))->toBe('https://example.test/admin-webhook');
+    expect($report->routeNotificationFor(NotificationChannel::DISCORD->value))->toBe('https://example.test/admin-webhook');
 });
 
 it('rejects incomplete reports without creating a record', function () {

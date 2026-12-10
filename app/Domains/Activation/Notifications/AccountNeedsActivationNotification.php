@@ -3,6 +3,7 @@
 namespace App\Domains\Activation\Notifications;
 
 use App\Core\Data\JobQueue;
+use App\Core\Data\NotificationChannel;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -21,7 +22,7 @@ final class AccountNeedsActivationNotification extends Notification implements S
      */
     public function via($notifiable): array
     {
-        return ['mail'];
+        return [NotificationChannel::MAIL->value];
     }
 
     /**
@@ -30,7 +31,7 @@ final class AccountNeedsActivationNotification extends Notification implements S
     public function viaQueues(): array
     {
         return [
-            'mail' => JobQueue::INTERACTIVE->value,
+            NotificationChannel::MAIL->value => JobQueue::INTERACTIVE->value,
         ];
     }
 

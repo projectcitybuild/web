@@ -1,5 +1,6 @@
 <?php
 
+use App\Core\Data\NotificationChannel;
 use App\Domains\MinecraftRegistration\Notifications\MinecraftRegistrationCodeNotification;
 use App\Models\MinecraftRegistration;
 use Illuminate\Support\Carbon;
@@ -90,7 +91,7 @@ it('sends an email with a code', function () {
     Notification::assertSentOnDemand(
         MinecraftRegistrationCodeNotification::class,
         function (MinecraftRegistrationCodeNotification $notification, array $channels, object $notifiable) {
-            return $notifiable->routes['mail'] === $this->validBody['email'];
+            return $notifiable->routes[NotificationChannel::MAIL->value] === $this->validBody['email'];
         }
     );
 });

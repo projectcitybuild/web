@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Core\Data\NotificationChannel;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -18,7 +19,7 @@ final class PlayerReportCompletedNotification extends Notification
 
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        return [NotificationChannel::MAIL];
     }
 
     public function toMail(object $notifiable): MailMessage

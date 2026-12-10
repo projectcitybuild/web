@@ -3,6 +3,7 @@
 namespace App\Domains\Donations\Notifications;
 
 use App\Core\Data\JobQueue;
+use App\Core\Data\NotificationChannel;
 use App\Http\Routes\RoutesWebFront;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -28,7 +29,7 @@ class DonationEndedNotification extends Notification implements ShouldQueue
      */
     public function via($notifiable)
     {
-        return ['mail'];
+        return [NotificationChannel::MAIL->value];
     }
 
     /**
@@ -37,7 +38,7 @@ class DonationEndedNotification extends Notification implements ShouldQueue
     public function viaQueues(): array
     {
         return [
-            'mail' => JobQueue::INTERACTIVE->value,
+            NotificationChannel::MAIL->value => JobQueue::INTERACTIVE->value,
         ];
     }
 

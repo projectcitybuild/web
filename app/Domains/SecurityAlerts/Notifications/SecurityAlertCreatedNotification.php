@@ -3,6 +3,7 @@
 namespace App\Domains\SecurityAlerts\Notifications;
 
 use App\Core\Data\JobQueue;
+use App\Core\Data\NotificationChannel;
 use App\Core\Domains\Discord\Data\DiscordEmbed;
 use App\Core\Domains\Discord\Data\DiscordEmbedField;
 use App\Core\Domains\Discord\Data\DiscordMessage;
@@ -29,13 +30,13 @@ final class SecurityAlertCreatedNotification extends Notification implements Sho
 
     public function via(object $notifiable): array
     {
-        return ['discord'];
+        return [NotificationChannel::DISCORD->value];
     }
 
     public function viaQueues(): array
     {
         return [
-            'discord' => JobQueue::CRITICAL->value,
+            NotificationChannel::DISCORD->value => JobQueue::CRITICAL->value,
         ];
     }
 

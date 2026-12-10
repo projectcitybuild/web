@@ -2,6 +2,7 @@
 
 namespace Tests\Integration\Front;
 
+use App\Core\Data\NotificationChannel;
 use App\Domains\EmailChange\Notifications\VerifyNewEmailAddressNotification;
 use App\Models\Account;
 use App\Models\EmailChange;
@@ -28,7 +29,7 @@ it('changes the email address', function () {
     ]);
 
     Notification::assertSentTo(
-        Notification::route('mail', $newEmail),
+        Notification::route(NotificationChannel::MAIL->value, $newEmail),
         VerifyNewEmailAddressNotification::class,
     );
 });

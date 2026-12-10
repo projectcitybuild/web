@@ -2,6 +2,7 @@
 
 namespace App\Domains\BuilderRankApplications\Services;
 
+use App\Core\Data\NotificationChannel;
 use App\Domains\BuilderRankApplications\Notifications\BuilderRankAppReminderNotification;
 use App\Models\BuilderRankApplication;
 use Illuminate\Support\Facades\DB;
@@ -31,7 +32,7 @@ final class BuilderRankReminderService
                 $app->next_reminder_at = now()->addDays(3);
                 $app->save();
             }
-            Notification::route('discord', $channel)
+            Notification::route(NotificationChannel::DISCORD->value, $channel)
                 ->notify(
                     new BuilderRankAppReminderNotification($openApps)
                         ->afterCommit()

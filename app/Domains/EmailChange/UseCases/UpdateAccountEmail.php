@@ -2,6 +2,7 @@
 
 namespace App\Domains\EmailChange\UseCases;
 
+use App\Core\Data\NotificationChannel;
 use App\Domains\EmailChange\Notifications\EmailChangedNotification;
 use App\Models\Account;
 use App\Models\EmailChange;
@@ -24,7 +25,7 @@ final class UpdateAccountEmail
             $emailChangeRequest->delete();
         });
 
-        Notification::route(channel: 'mail', route: $oldEmail)->notify(
+        Notification::route(channel: NotificationChannel::MAIL->value, route: $oldEmail)->notify(
             new EmailChangedNotification(newEmail: $newEmail),
         );
     }

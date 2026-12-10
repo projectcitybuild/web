@@ -2,6 +2,7 @@
 
 namespace App\Core\Domains\Discord;
 
+use App\Core\Data\NotificationChannel;
 use App\Core\Domains\Discord\Data\DiscordMessage;
 use Illuminate\Notifications\Notification;
 
@@ -13,7 +14,7 @@ class DiscordNotificationChannel
 
     public function send($notifiable, Notification $notification)
     {
-        if (! $url = $notifiable->routeNotificationFor('discord', $notification)) {
+        if (! $url = $notifiable->routeNotificationFor(NotificationChannel::DISCORD->value, $notification)) {
             return;
         }
 

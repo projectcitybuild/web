@@ -3,6 +3,7 @@
 namespace App\Domains\MinecraftRegistration\Notifications;
 
 use App\Core\Data\JobQueue;
+use App\Core\Data\NotificationChannel;
 use App\Http\Routes\RoutesWebFront;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -22,7 +23,7 @@ final class MinecraftRegistrationCompleteNotification extends Notification imple
      */
     public function via($notifiable): array
     {
-        return ['mail'];
+        return [NotificationChannel::MAIL->value];
     }
 
     /**
@@ -31,7 +32,7 @@ final class MinecraftRegistrationCompleteNotification extends Notification imple
     public function viaQueues(): array
     {
         return [
-            'mail' => JobQueue::INTERACTIVE->value,
+            NotificationChannel::MAIL->value => JobQueue::INTERACTIVE->value,
         ];
     }
 

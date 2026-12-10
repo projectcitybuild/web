@@ -2,6 +2,7 @@
 
 namespace App\Domains\EmailChange\Notifications;
 
+use App\Core\Data\NotificationChannel;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -20,7 +21,7 @@ final class VerifyNewEmailAddressNotification extends Notification
      */
     public function via($notifiable): array
     {
-        return ['mail'];
+        return [NotificationChannel::MAIL];
     }
 
     /**
