@@ -1105,6 +1105,17 @@ it('returns a clean provider result for clean English content', function () {
         ->and($result['results'][0]['scanned_at'])->toBeString();
 });
 
+it('does not flag the phrase test 3 as profanity', function () {
+    $result = app(ItemContentModerationService::class)->scan([
+        'sign.lines[0]' => 'test 3',
+        'sign.lines[1]' => 'test 4',
+        'sign.lines[2]' => 'test 5',
+    ]);
+
+    expect($result['findings'])->toBe([])
+        ->and($result['results'][0]['category_results']['profanity']['flagged'])->toBeFalse();
+});
+
 it('does not create an alert when Blasp finds no profanity', function () {
     Queue::fake([ScanItemContentAuditJob::class]);
     $payload = itemContentAuditPayload(['content' => 'Safe local text']);

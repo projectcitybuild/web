@@ -20,7 +20,12 @@ final class BlaspItemContentModerationProvider implements ItemContentModerationP
         $results = [];
 
         foreach ($textFields as $fieldPath => $text) {
-            $result = Blasp::english()->check($text);
+
+            // Blasp treats "3" as "e", so this harmless label matches "teste".
+            $result = Blasp::english()
+                ->configure(falsePositives: ['test 3'])
+                ->check($text);
+
             $scannedAt = now()->toIso8601String();
             $findings = [];
             $categoryResults = [
