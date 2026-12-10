@@ -2,6 +2,7 @@
 
 namespace App\Domains\MinecraftEventBus\Jobs;
 
+use App\Core\Data\JobQueue;
 use App\Domains\MinecraftEventBus\UseCases\PostEventToServer;
 use App\Models\MinecraftConfig;
 use App\Models\Server;
@@ -17,6 +18,7 @@ class NotifyMinecraftConfigUpdatedJob implements ShouldQueue
         public MinecraftConfig $config,
     ) {
         $this->server = $server->withoutRelations();
+        $this->onQueue(JobQueue::INTERACTIVE->value);
     }
 
     public function handle(PostEventToServer $postEventToServer): void

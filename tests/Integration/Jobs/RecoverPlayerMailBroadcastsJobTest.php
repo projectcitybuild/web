@@ -1,5 +1,6 @@
 <?php
 
+use App\Core\Data\JobQueue;
 use App\Domains\PlayerMail\Data\PlayerMailBroadcastStatus;
 use App\Domains\PlayerMail\Jobs\DistributePlayerMailJob;
 use App\Domains\PlayerMail\Jobs\RecoverPlayerMailBroadcastsJob;
@@ -53,4 +54,8 @@ it('dispatches distribution jobs for stale queued and processing broadcasts', fu
         fn (DistributePlayerMailJob $job): bool => $job->broadcastId === $processingBroadcast->id
             && $job->expectedLastPlayerId === 25,
     );
+});
+
+it('uses the maintenance queue', function () {
+    expect((new RecoverPlayerMailBroadcastsJob)->queue)->toBe(JobQueue::MAINTENANCE->value);
 });

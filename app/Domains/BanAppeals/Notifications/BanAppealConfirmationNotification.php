@@ -46,8 +46,8 @@ class BanAppealConfirmationNotification extends Notification implements ShouldQu
     public function viaQueues(): array
     {
         return [
-            'mail' => JobQueue::MAIL->value,
-            'discord' => JobQueue::DISCORD->value,
+            'mail' => JobQueue::INTERACTIVE->value,
+            'discord' => JobQueue::DEFAULT->value,
         ];
     }
 

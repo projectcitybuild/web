@@ -36,7 +36,7 @@ class MfaBackupCodeRegeneratedNotification extends Notification implements Shoul
     public function viaQueues(): array
     {
         return [
-            'mail' => JobQueue::MAIL->value,
+            'mail' => JobQueue::CRITICAL->value,
         ];
     }
 

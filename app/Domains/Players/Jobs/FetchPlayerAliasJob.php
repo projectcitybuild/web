@@ -2,6 +2,7 @@
 
 namespace App\Domains\Players\Jobs;
 
+use App\Core\Data\JobQueue;
 use App\Core\Domains\MinecraftUUID\Data\MinecraftUUID;
 use App\Core\Domains\MinecraftUUID\UseCases\LookupMinecraftUUID;
 use App\Models\MinecraftPlayer;
@@ -17,7 +18,9 @@ class FetchPlayerAliasJob implements ShouldQueue
 
     public function __construct(
         public MinecraftPlayer $player,
-    ) {}
+    ) {
+        $this->onQueue(JobQueue::DEFAULT->value);
+    }
 
     public function handle(LookupMinecraftUUID $lookup)
     {

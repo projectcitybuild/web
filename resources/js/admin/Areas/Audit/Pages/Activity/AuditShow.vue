@@ -20,7 +20,7 @@ defineProps<AdminSharedPageProps & AdminInertiaPageProps['audit/Activity/AuditSh
         >
             <template #actions>
                 <LinkButton :href="indexUrl" variant="outline">
-                    Back to audit logs
+                    Back to system logs
                 </LinkButton>
             </template>
         </PageHeader>

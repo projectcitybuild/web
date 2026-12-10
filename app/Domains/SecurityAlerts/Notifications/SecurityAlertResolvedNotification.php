@@ -33,7 +33,7 @@ final class SecurityAlertResolvedNotification extends Notification implements Sh
     public function viaQueues(): array
     {
         return [
-            'discord' => JobQueue::DISCORD->value,
+            'discord' => JobQueue::CRITICAL->value,
         ];
     }
 

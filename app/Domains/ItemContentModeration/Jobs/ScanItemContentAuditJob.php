@@ -2,6 +2,7 @@
 
 namespace App\Domains\ItemContentModeration\Jobs;
 
+use App\Core\Data\JobQueue;
 use App\Domains\ItemContentModeration\Data\ItemContentScanStatus;
 use App\Domains\ItemContentModeration\Services\ItemContentModerationOutboxDispatcher;
 use App\Domains\ItemContentModeration\Services\ItemContentModerationService;
@@ -28,7 +29,9 @@ final class ScanItemContentAuditJob implements ShouldQueue
     public function __construct(
         public string $auditId,
         public ?string $attemptToken = null,
-    ) {}
+    ) {
+        $this->onQueue(JobQueue::DEFAULT->value);
+    }
 
     public function handle(
         ItemContentModerationService $moderation,

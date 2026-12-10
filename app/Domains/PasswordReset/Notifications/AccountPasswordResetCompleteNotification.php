@@ -28,7 +28,7 @@ final class AccountPasswordResetCompleteNotification extends Notification implem
     public function viaQueues(): array
     {
         return [
-            'mail' => JobQueue::MAIL->value,
+            'mail' => JobQueue::CRITICAL->value,
         ];
     }
 

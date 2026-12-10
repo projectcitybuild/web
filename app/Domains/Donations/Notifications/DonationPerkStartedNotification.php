@@ -44,7 +44,7 @@ class DonationPerkStartedNotification extends Notification implements ShouldQueu
     public function viaQueues(): array
     {
         return [
-            'mail' => JobQueue::MAIL->value,
+            'mail' => JobQueue::INTERACTIVE->value,
         ];
     }
 

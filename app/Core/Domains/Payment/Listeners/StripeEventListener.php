@@ -2,6 +2,7 @@
 
 namespace App\Core\Domains\Payment\Listeners;
 
+use App\Core\Data\JobQueue;
 use App\Core\Domains\Payment\Data\PaymentType;
 use App\Core\Domains\Payment\Events\PaymentCreated;
 use App\Core\Domains\Payment\UseCases\RecordPayment;
@@ -22,6 +23,11 @@ use Stripe\StripeClient;
  */
 class StripeEventListener implements ShouldQueue
 {
+    public function viaQueue(): string
+    {
+        return JobQueue::CRITICAL->value;
+    }
+
     public function __construct(
         private readonly StripeClient $stripeClient,
         private readonly RecordPayment $recordPayment,

@@ -27,7 +27,7 @@ class DistributePlayerMailJob implements ShouldBeUnique, ShouldQueue
         public readonly int $broadcastId,
         public readonly int $expectedLastPlayerId,
     ) {
-        $this->onQueue(JobQueue::PLAYER_MAIL->value);
+        $this->onQueue(JobQueue::BULK->value);
     }
 
     public function handle(): void

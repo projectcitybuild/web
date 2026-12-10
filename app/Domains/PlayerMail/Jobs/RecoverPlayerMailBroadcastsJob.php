@@ -18,7 +18,7 @@ class RecoverPlayerMailBroadcastsJob implements ShouldBeUnique, ShouldQueue
 
     public function __construct()
     {
-        $this->onQueue(JobQueue::PLAYER_MAIL->value);
+        $this->onQueue(JobQueue::BULK->value);
     }
 
     public function handle(): void

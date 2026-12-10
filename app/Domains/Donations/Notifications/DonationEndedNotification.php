@@ -36,7 +36,7 @@ class DonationEndedNotification extends Notification implements ShouldQueue
     public function viaQueues(): array
     {
         return [
-            'mail' => JobQueue::MAIL->value,
+            'mail' => JobQueue::INTERACTIVE->value,
         ];
     }
 

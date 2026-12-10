@@ -1,5 +1,6 @@
 <?php
 
+use App\Core\Data\JobQueue;
 use App\Domains\SecurityAlerts\Jobs\ProcessSecurityAlertJob;
 use App\Domains\SecurityAlerts\Services\SecurityAlertService;
 use App\Domains\ServerEvents\Services\ServerEventIdempotency;
@@ -237,6 +238,7 @@ it('reserves and processes a valid alert once and replays its durable receipt', 
     $job = Queue::pushed(ProcessSecurityAlertJob::class)->sole();
     expect($job->serverId)->toBe($serverToken->server_id);
     expect($job->eventId)->toBe($payload['event_id']);
+    expect($job->queue)->toBe(JobQueue::CRITICAL->value);
     $job->handle(app(ServerEventIdempotency::class), app(SecurityAlertService::class));
 
     $this->assertDatabaseCount('security_alerts', 1);

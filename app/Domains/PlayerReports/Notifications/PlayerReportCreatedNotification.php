@@ -29,7 +29,7 @@ final class PlayerReportCreatedNotification extends Notification implements Shou
     public function viaQueues(): array
     {
         return [
-            'discord' => JobQueue::DISCORD->value,
+            'discord' => JobQueue::DEFAULT->value,
         ];
     }
 

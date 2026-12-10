@@ -61,10 +61,11 @@ export const ItemContentType = {
 } as const
 
 export const JobQueue = {
+    "critical": "critical",
+    "interactive": "interactive",
     "default": "default",
-    "mail": "mail",
-    "playerMail": "player-mail",
-    "discordMessage": "discord-message",
+    "bulk": "bulk",
+    "maintenance": "maintenance",
 } as const
 
 export const MailCategory = {

@@ -43,7 +43,7 @@ class BuilderRankAppReminderNotification extends Notification implements ShouldQ
     public function viaQueues(): array
     {
         return [
-            'discord' => JobQueue::DISCORD->value,
+            'discord' => JobQueue::DEFAULT->value,
         ];
     }
 

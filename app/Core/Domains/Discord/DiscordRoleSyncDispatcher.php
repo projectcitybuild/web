@@ -2,6 +2,7 @@
 
 namespace App\Core\Domains\Discord;
 
+use App\Core\Data\JobQueue;
 use App\Core\Domains\Discord\Jobs\SyncDiscordRoleJob;
 use App\Models\Account;
 use App\Models\ExternalAccount;
@@ -30,7 +31,7 @@ final class DiscordRoleSyncDispatcher
         string $discordUserId,
         ?string $accountEvent = null,
     ): void {
-        SyncDiscordRoleJob::dispatch($discordUserId, $accountEvent)->afterCommit();
+        $this->dispatchRoleSync($discordUserId, $accountEvent, JobQueue::INTERACTIVE);
     }
 
     public function dispatchForAllLinkedAccounts(): void
@@ -40,8 +41,19 @@ final class DiscordRoleSyncDispatcher
             ->select(['id', 'provider_user_id'])
             ->chunkById(100, function (Collection $externalAccounts): void {
                 foreach ($externalAccounts as $externalAccount) {
-                    $this->dispatchForDiscordUserId($externalAccount->provider_user_id);
+                    $this->dispatchRoleSync($externalAccount->provider_user_id, null, JobQueue::BULK);
                 }
             });
+    }
+
+    private function dispatchRoleSync(
+        string $discordUserId,
+        ?string $accountEvent,
+        JobQueue $queue,
+    ): void {
+        $job = new SyncDiscordRoleJob($discordUserId, $accountEvent);
+        $job->onQueue($queue->value);
+
+        dispatch($job)->afterCommit();
     }
 }

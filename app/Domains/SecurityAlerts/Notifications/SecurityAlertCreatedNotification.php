@@ -34,7 +34,7 @@ final class SecurityAlertCreatedNotification extends Notification implements Sho
     public function viaQueues(): array
     {
         return [
-            'discord' => JobQueue::DISCORD->value,
+            'discord' => JobQueue::CRITICAL->value,
         ];
     }
 

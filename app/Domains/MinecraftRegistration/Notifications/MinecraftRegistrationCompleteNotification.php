@@ -30,7 +30,7 @@ final class MinecraftRegistrationCompleteNotification extends Notification imple
     public function viaQueues(): array
     {
         return [
-            'mail' => JobQueue::MAIL->value,
+            'mail' => JobQueue::INTERACTIVE->value,
         ];
     }
 

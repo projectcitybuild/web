@@ -42,7 +42,7 @@ class OpCommandUsedNotification extends Notification implements ShouldQueue
     public function viaQueues(): array
     {
         return [
-            'discord' => JobQueue::DISCORD->value,
+            'discord' => JobQueue::DEFAULT->value,
         ];
     }
 

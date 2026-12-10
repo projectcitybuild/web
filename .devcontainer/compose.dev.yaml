@@ -24,7 +24,7 @@ services:
       context: ..
       dockerfile: .docker/images/fpm/Dockerfile
       target: dev-fpm
-    command: php artisan queue:work redis --sleep=3 --tries=3 --timeout=90 --queue=mail,discord-message,player-mail,default
+    command: php artisan queue:work redis --sleep=3 --tries=3 --timeout=90 --queue=critical,interactive,default,bulk,maintenance
     restart: unless-stopped
     volumes:
       - ..:/var/www/html

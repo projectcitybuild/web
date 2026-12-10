@@ -532,7 +532,9 @@ it('validates role mappings and queues syncs when mappings are changed', functio
     $updatedAudit = $mapping->audits()->where('event', 'updated')->firstOrFail();
     expect((bool) $updatedAudit->old_values['enabled'])->toBeTrue()
         ->and((bool) $updatedAudit->new_values['enabled'])->toBeFalse();
-    Bus::assertDispatched(SyncDiscordRoleJob::class, fn (SyncDiscordRoleJob $job): bool => $job->discordUserId === $externalAccount->provider_user_id);
+    Bus::assertDispatched(SyncDiscordRoleJob::class, fn (SyncDiscordRoleJob $job): bool => $job->discordUserId === $externalAccount->provider_user_id
+        && $job->queue === JobQueue::BULK->value
+    );
 
     $this->post(route('manage.discord-role-mappings.store'), [
         'role_id' => $role->id,

@@ -30,7 +30,7 @@ final class MinecraftRegistrationCodeNotification extends Notification implement
     public function viaQueues(): array
     {
         return [
-            'mail' => JobQueue::MAIL->value,
+            'mail' => JobQueue::INTERACTIVE->value,
         ];
     }
 

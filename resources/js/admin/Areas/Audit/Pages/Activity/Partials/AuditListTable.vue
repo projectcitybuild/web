@@ -34,7 +34,7 @@ function eventVariant(event: string): 'default' | 'success' | 'info' | 'warning'
 </script>
 
 <template>
-    <DataTable :fields="fields" :rows="props.audits" :sort="props.sort" :direction="props.direction" :on-sort="props.onSort" empty-message="No audit logs match these filters.">
+    <DataTable :fields="fields" :rows="props.audits" :sort="props.sort" :direction="props.direction" :on-sort="props.onSort" empty-message="No system logs match these filters.">
         <template #actor="{ item }">
             <span class="font-medium text-foreground">{{ item.actor }}</span>
         </template>

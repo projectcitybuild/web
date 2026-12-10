@@ -30,7 +30,7 @@ final class AccountNeedsActivationNotification extends Notification implements S
     public function viaQueues(): array
     {
         return [
-            'mail' => JobQueue::MAIL->value,
+            'mail' => JobQueue::INTERACTIVE->value,
         ];
     }
 

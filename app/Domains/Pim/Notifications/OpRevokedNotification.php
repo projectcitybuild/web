@@ -42,7 +42,7 @@ class OpRevokedNotification extends Notification implements ShouldQueue
     public function viaQueues(): array
     {
         return [
-            'discord' => JobQueue::DISCORD->value,
+            'discord' => JobQueue::CRITICAL->value,
         ];
     }
 

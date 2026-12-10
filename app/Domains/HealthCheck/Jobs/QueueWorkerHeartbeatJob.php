@@ -14,7 +14,7 @@ class QueueWorkerHeartbeatJob implements ShouldQueue
 
     public function __construct()
     {
-        $this->onQueue(JobQueue::DEFAULT->value);
+        $this->onQueue(JobQueue::MAINTENANCE->value);
     }
 
     public function handle(): void

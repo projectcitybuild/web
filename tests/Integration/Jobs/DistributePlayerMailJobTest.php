@@ -1,5 +1,6 @@
 <?php
 
+use App\Core\Data\JobQueue;
 use App\Domains\PlayerMail\Data\MailCategory;
 use App\Domains\PlayerMail\Data\PlayerMailBroadcastStatus;
 use App\Domains\PlayerMail\Jobs\DistributePlayerMailJob;
@@ -50,6 +51,6 @@ it('distributes announcements in resumable batches without duplicating recipient
     Queue::assertPushed(DistributePlayerMailJob::class);
 });
 
-it('uses the player mail queue', function () {
-    expect((new DistributePlayerMailJob(1, 0))->queue)->toBe('player-mail');
+it('uses the bulk queue', function () {
+    expect((new DistributePlayerMailJob(1, 0))->queue)->toBe(JobQueue::BULK->value);
 });

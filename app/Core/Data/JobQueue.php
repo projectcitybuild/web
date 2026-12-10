@@ -4,18 +4,29 @@ namespace App\Core\Data;
 
 enum JobQueue: string
 {
+    // Time-sensitive operations that directly affect correctness or security.
+    case CRITICAL = 'critical';
+
+    // Short operations initiated by users or expected to complete quickly.
+    case INTERACTIVE = 'interactive';
+
+    // Normal asynchronous application work.
     case DEFAULT = 'default';
-    case MAIL = 'mail';
-    case PLAYER_MAIL = 'player-mail';
-    case DISCORD = 'discord-message';
+
+    // High-volume operations that can take time and should not interfere with interactive workloads.
+    case BULK = 'bulk';
+
+    // Periodic housekeeping and recovery operations.
+    case MAINTENANCE = 'maintenance';
 
     public function label(): string
     {
         return match ($this) {
+            self::CRITICAL => 'Critical',
+            self::INTERACTIVE => 'Interactive',
             self::DEFAULT => 'Default',
-            self::MAIL => 'Mail',
-            self::PLAYER_MAIL => 'Player mail',
-            self::DISCORD => 'Discord messages',
+            self::BULK => 'Bulk',
+            self::MAINTENANCE => 'Maintenance',
         };
     }
 

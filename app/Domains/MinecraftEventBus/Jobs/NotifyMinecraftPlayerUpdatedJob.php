@@ -2,6 +2,7 @@
 
 namespace App\Domains\MinecraftEventBus\Jobs;
 
+use App\Core\Data\JobQueue;
 use App\Core\Domains\MinecraftUUID\Data\MinecraftUUID;
 use App\Domains\MinecraftEventBus\UseCases\PostEventToServer;
 use App\Models\Server;
@@ -17,6 +18,7 @@ class NotifyMinecraftPlayerUpdatedJob implements ShouldQueue
         public readonly MinecraftUUID $uuid,
     ) {
         $this->server = $server->withoutRelations();
+        $this->onQueue(JobQueue::INTERACTIVE->value);
     }
 
     public function handle(PostEventToServer $postToServer): void

@@ -2,6 +2,7 @@
 
 namespace App\Domains\MinecraftEventBus\Jobs;
 
+use App\Core\Data\JobQueue;
 use App\Domains\MinecraftEventBus\UseCases\PostEventToServer;
 use App\Models\GameIPBan;
 use App\Models\Server;
@@ -17,6 +18,7 @@ class NotifyIpBannedJob implements ShouldQueue
         public GameIPBan $ban,
     ) {
         $this->server = $server->withoutRelations();
+        $this->onQueue(JobQueue::CRITICAL->value);
     }
 
     public function handle(PostEventToServer $postEventToServer): void

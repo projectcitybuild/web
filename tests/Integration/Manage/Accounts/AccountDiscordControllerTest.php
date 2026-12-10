@@ -1,5 +1,6 @@
 <?php
 
+use App\Core\Data\JobQueue;
 use App\Core\Domains\Discord\Jobs\SyncDiscordRoleJob;
 use App\Domains\Permissions\WebManagePermission;
 use App\Models\Account;
@@ -25,7 +26,8 @@ it('queues a role sync for a linked Discord account', function () {
 
     Bus::assertDispatched(
         SyncDiscordRoleJob::class,
-        fn (SyncDiscordRoleJob $job): bool => $job->discordUserId === $externalAccount->provider_user_id,
+        fn (SyncDiscordRoleJob $job): bool => $job->discordUserId === $externalAccount->provider_user_id
+            && $job->queue === JobQueue::INTERACTIVE->value,
     );
 });
 

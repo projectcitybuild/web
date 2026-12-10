@@ -36,7 +36,7 @@ class MfaEnabledNotification extends Notification implements ShouldQueue
     public function viaQueues(): array
     {
         return [
-            'mail' => JobQueue::MAIL->value,
+            'mail' => JobQueue::CRITICAL->value,
         ];
     }
 

@@ -50,11 +50,11 @@ function paginationLabel(label: string): string {
 </script>
 
 <template>
-    <Head title="Audit Logs" />
+    <Head title="System Logs" />
 
     <div class="space-y-6">
         <PageHeader
-            title="Audit Logs"
+            title="System Logs"
             description="Review user and system changes across the platform."
         />
 
@@ -62,7 +62,7 @@ function paginationLabel(label: string): string {
             :from="audits.from"
             :to="audits.to"
             :total="audits.total"
-            count-label="audit logs"
+            count-label="system logs"
             :filter-count="activeFilterCount"
         >
             <template #filters>

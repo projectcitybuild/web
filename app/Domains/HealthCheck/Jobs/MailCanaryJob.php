@@ -19,7 +19,7 @@ class MailCanaryJob implements ShouldQueue
 
     public function __construct()
     {
-        $this->onQueue(JobQueue::MAIL->value);
+        $this->onQueue(JobQueue::MAINTENANCE->value);
     }
 
     public function handle(): void

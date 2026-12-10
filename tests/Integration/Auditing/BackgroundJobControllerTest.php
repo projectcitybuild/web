@@ -24,7 +24,7 @@ it('aggregates completed jobs into throughput buckets and queue totals', functio
 
     BackgroundJobRun::factory()->create([
         'job_name' => 'App\\Jobs\\SendMail',
-        'queue' => JobQueue::MAIL->value,
+        'queue' => JobQueue::INTERACTIVE->value,
         'status' => BackgroundJobRunStatus::SUCCEEDED,
         'queued_at' => now()->subMinutes(21),
         'started_at' => now()->subMinutes(20),
@@ -33,7 +33,7 @@ it('aggregates completed jobs into throughput buckets and queue totals', functio
     ]);
     BackgroundJobRun::factory()->create([
         'job_name' => 'App\\Jobs\\SendDiscordMessage',
-        'queue' => JobQueue::DISCORD->value,
+        'queue' => JobQueue::DEFAULT->value,
         'status' => BackgroundJobRunStatus::FAILED,
         'queued_at' => now()->subMinutes(26),
         'started_at' => now()->subMinutes(25),
@@ -66,16 +66,16 @@ it('aggregates completed jobs into throughput buckets and queue totals', functio
             ->where('dashboard.summary.averageDurationMs', 200)
             ->where('dashboard.buckets.94.succeeded', 1)
             ->where('dashboard.buckets.94.failed', 1)
-            ->where('dashboard.queueBuckets.1.queue', JobQueue::MAIL->value)
+            ->where('dashboard.queueBuckets.1.queue', JobQueue::INTERACTIVE->value)
             ->where('dashboard.queueBuckets.1.buckets.94.succeeded', 1)
             ->where('dashboard.queueBuckets.1.buckets.94.failed', 0)
-            ->where('dashboard.queueBuckets.3.queue', JobQueue::DISCORD->value)
-            ->where('dashboard.queueBuckets.3.buckets.94.succeeded', 0)
-            ->where('dashboard.queueBuckets.3.buckets.94.failed', 1)
-            ->where('dashboard.queueBreakdown.1.queue', JobQueue::MAIL->value)
+            ->where('dashboard.queueBuckets.2.queue', JobQueue::DEFAULT->value)
+            ->where('dashboard.queueBuckets.2.buckets.94.succeeded', 0)
+            ->where('dashboard.queueBuckets.2.buckets.94.failed', 1)
+            ->where('dashboard.queueBreakdown.1.queue', JobQueue::INTERACTIVE->value)
             ->where('dashboard.queueBreakdown.1.count', 1)
-            ->where('dashboard.queueBreakdown.3.queue', JobQueue::DISCORD->value)
-            ->where('dashboard.queueBreakdown.3.count', 1)
+            ->where('dashboard.queueBreakdown.2.queue', JobQueue::DEFAULT->value)
+            ->where('dashboard.queueBreakdown.2.count', 1)
             ->where('dashboard.queueHealth.pending', 1)
             ->where('dashboard.queueHealth.running', 1)
             ->where('dashboard.queueHealth.failed', 1)
@@ -109,7 +109,7 @@ it('groups queue key prefixes under their logical queues', function () {
         'completed_at' => now()->subMinutes(2),
     ]);
     BackgroundJobRun::factory()->create([
-        'queue' => 'queues:player-mail',
+        'queue' => 'queues:bulk',
         'status' => BackgroundJobRunStatus::SUCCEEDED,
         'completed_at' => now()->subMinute(),
     ]);
@@ -117,14 +117,14 @@ it('groups queue key prefixes under their logical queues', function () {
     $this->actingAs($account)
         ->get(route('auditing.background-jobs.index', ['range' => '24h']))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('dashboard.queueBreakdown.0.queue', JobQueue::DEFAULT->value)
-            ->where('dashboard.queueBreakdown.0.label', 'Default')
-            ->where('dashboard.queueBreakdown.0.count', 1)
-            ->where('dashboard.queueBuckets.0.buckets.95.succeeded', 1)
-            ->where('dashboard.queueBreakdown.2.queue', JobQueue::PLAYER_MAIL->value)
-            ->where('dashboard.queueBreakdown.2.label', 'Player mail')
+            ->where('dashboard.queueBreakdown.2.queue', JobQueue::DEFAULT->value)
+            ->where('dashboard.queueBreakdown.2.label', 'Default')
             ->where('dashboard.queueBreakdown.2.count', 1)
             ->where('dashboard.queueBuckets.2.buckets.95.succeeded', 1)
+            ->where('dashboard.queueBreakdown.3.queue', JobQueue::BULK->value)
+            ->where('dashboard.queueBreakdown.3.label', 'Bulk')
+            ->where('dashboard.queueBreakdown.3.count', 1)
+            ->where('dashboard.queueBuckets.3.buckets.95.succeeded', 1)
         );
 });
 

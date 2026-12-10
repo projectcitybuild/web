@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 
-it('queues alert notifications on the Discord queue with retry handling', function () {
+it('queues alert notifications on the critical queue with retry handling', function () {
     Queue::fake([SendQueuedNotifications::class]);
     $alert = SecurityAlert::factory()->create();
 
@@ -20,12 +20,12 @@ it('queues alert notifications on the Discord queue with retry handling', functi
         ->notify(new SecurityAlertCreatedNotification($alert->id));
 
     $job = Queue::pushed(SendQueuedNotifications::class)->sole();
-    expect($job->queue)->toBe(JobQueue::DISCORD->value);
+    expect($job->queue)->toBe(JobQueue::CRITICAL->value);
     expect($job->tries)->toBe(5);
     expect($job->backoff())->toBe([10, 60, 300]);
 });
 
-it('queues resolved alert notifications on the Discord queue with retry handling', function () {
+it('queues resolved alert notifications on the critical queue with retry handling', function () {
     Queue::fake([SendQueuedNotifications::class]);
     $alert = SecurityAlert::factory()->create([
         'status' => 'closed',
@@ -36,7 +36,7 @@ it('queues resolved alert notifications on the Discord queue with retry handling
         ->notify(new SecurityAlertResolvedNotification($alert->id));
 
     $job = Queue::pushed(SendQueuedNotifications::class)->sole();
-    expect($job->queue)->toBe(JobQueue::DISCORD->value);
+    expect($job->queue)->toBe(JobQueue::CRITICAL->value);
     expect($job->tries)->toBe(5);
     expect($job->backoff())->toBe([10, 60, 300]);
 });

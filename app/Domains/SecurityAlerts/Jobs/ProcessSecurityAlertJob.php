@@ -2,6 +2,7 @@
 
 namespace App\Domains\SecurityAlerts\Jobs;
 
+use App\Core\Data\JobQueue;
 use App\Domains\SecurityAlerts\Data\SecurityAlertData;
 use App\Domains\SecurityAlerts\Services\SecurityAlertService;
 use App\Domains\ServerEvents\Services\ServerEventIdempotency;
@@ -24,7 +25,9 @@ final class ProcessSecurityAlertJob implements ShouldQueue
         public int $serverId,
         public string $eventId,
         public array $payload,
-    ) {}
+    ) {
+        $this->onQueue(JobQueue::CRITICAL->value);
+    }
 
     public function handle(
         ServerEventIdempotency $idempotency,

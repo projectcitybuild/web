@@ -48,14 +48,14 @@ it('uses a queued scheduled task display name for recent activity', function () 
 
 it('stores the logical queue name instead of the Redis queue key', function () {
     $job = new BackgroundJobTrackingTestJob;
-    $payload = app(BackgroundJobRunTracker::class)->creatingPayload('redis', 'queues:player-mail', [
+    $payload = app(BackgroundJobRunTracker::class)->creatingPayload('redis', 'queues:bulk', [
         'displayName' => BackgroundJobTrackingTestJob::class,
         'data' => ['command' => $job],
     ]);
 
     $run = BackgroundJobRun::query()->findOrFail($payload['background_job_run_id']);
 
-    expect($run->queue)->toBe(JobQueue::PLAYER_MAIL->value);
+    expect($run->queue)->toBe(JobQueue::BULK->value);
 });
 
 it('updates the same tracking run when a queued job is retried', function () {

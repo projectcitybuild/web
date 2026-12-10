@@ -1,5 +1,6 @@
 <?php
 
+use App\Core\Data\JobQueue;
 use App\Domains\HealthCheck\Jobs\MailCanaryJob;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Client\Request;
@@ -112,6 +113,6 @@ it('does not retry the accepted email when the monitor ping fails', function () 
     Http::assertSentCount(3);
 });
 
-it('uses the existing mail queue', function () {
-    expect((new MailCanaryJob)->queue)->toBe('mail');
+it('uses the default queue', function () {
+    expect((new MailCanaryJob)->queue)->toBe(JobQueue::DEFAULT->value);
 });

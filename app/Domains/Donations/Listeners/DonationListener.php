@@ -2,6 +2,7 @@
 
 namespace App\Domains\Donations\Listeners;
 
+use App\Core\Data\JobQueue;
 use App\Core\Domains\Payment\Events\PaymentCreated;
 use App\Domains\Donations\UseCases\ProcessDonation;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -9,6 +10,11 @@ use Illuminate\Support\Facades\Log;
 
 class DonationListener implements ShouldQueue
 {
+    public function viaQueue(): string
+    {
+        return JobQueue::CRITICAL->value;
+    }
+
     public function __construct(
         private readonly ProcessDonation $processDonation,
     ) {}

@@ -2,6 +2,7 @@
 
 namespace App\Domains\ItemContentModeration\Jobs;
 
+use App\Core\Data\JobQueue;
 use App\Domains\ItemContentModeration\Data\ItemContentScanStatus;
 use App\Domains\SecurityAlerts\Data\SecurityAlertSeverity;
 use App\Domains\SecurityAlerts\Data\SecurityAlertStatus;
@@ -19,6 +20,11 @@ final class PruneExpiredItemContentData implements ShouldQueue
     public int $tries = 3;
 
     private const BATCH_SIZE = 250;
+
+    public function __construct()
+    {
+        $this->onQueue(JobQueue::MAINTENANCE->value);
+    }
 
     public function handle(): void
     {
