@@ -12,7 +12,7 @@
     "devDependencies": {
         "@tailwindcss/vite": "^4.3.5",
         "@types/node": "^26.6.6",
-        "axios": "^1.21.1",
+        "axios": "^1.22.0",
         "laravel-vite-plugin": "^3.2.1",
         "openapi-typescript": "7.13.0",
         "tailwindcss": "^4.3.5",
