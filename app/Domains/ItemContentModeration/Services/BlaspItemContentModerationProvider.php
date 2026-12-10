@@ -42,22 +42,24 @@ final class BlaspItemContentModerationProvider implements ItemContentModerationP
                 }
 
                 $severity = match ($detectedSeverity) {
-                    BlaspSeverity::Mild => SecurityAlertSeverity::LOW,
-                    BlaspSeverity::Moderate => SecurityAlertSeverity::MEDIUM,
-                    BlaspSeverity::High => SecurityAlertSeverity::HIGH,
-                    BlaspSeverity::Extreme => SecurityAlertSeverity::CRITICAL,
+                    BlaspSeverity::Mild => null, // Not worth alerting
+                    BlaspSeverity::Moderate => SecurityAlertSeverity::LOW,
+                    BlaspSeverity::High => SecurityAlertSeverity::MEDIUM,
+                    BlaspSeverity::Extreme => SecurityAlertSeverity::HIGH,
                 };
                 $categoryResults['profanity']['flagged'] = true;
-                $findings[] = [
-                    'rule_identifier' => 'blasp.profanity',
-                    'category' => 'profanity',
-                    'severity' => $severity->value,
-                    'match_count' => $result->count(),
-                    'provider' => 'blasp',
-                    'model' => 'blasp-english',
-                    'category_results' => $categoryResults,
-                    'scanned_at' => $scannedAt,
-                ];
+                if ($severity !== null) {
+                    $findings[] = [
+                        'rule_identifier' => 'blasp.profanity',
+                        'category' => 'profanity',
+                        'severity' => $severity->value,
+                        'match_count' => $result->count(),
+                        'provider' => 'blasp',
+                        'model' => 'blasp-english',
+                        'category_results' => $categoryResults,
+                        'scanned_at' => $scannedAt,
+                    ];
+                }
             }
 
             $results[] = new ItemContentModerationResultData(

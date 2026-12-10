@@ -912,10 +912,9 @@ it('creates concise structured alerts and only notifies Discord for high or crit
         ->not->toContain($payload['content']);
     Notification::assertSentToTimes($alert, SecurityAlertCreatedNotification::class, $notificationCount);
 })->with([
-    'mild severity' => ['mild', 'low', 0],
-    'moderate severity' => ['moderate', 'medium', 0],
-    'high severity' => ['high', 'high', 1],
-    'extreme severity' => ['extreme', 'critical', 1],
+    'moderate severity' => ['moderate', 'low', 0],
+    'high severity' => ['high', 'medium', 0],
+    'extreme severity' => ['extreme', 'high', 1],
 ]);
 
 it('uses Blasp English profanity detection and maps its severity to the alert', function (
@@ -954,9 +953,8 @@ it('uses Blasp English profanity detection and maps its severity to the alert', 
     expect($moderationResult['provider'])->toBe('blasp');
     expect(SecurityAlert::query()->sole()->type)->toBe('minecraft.content_moderation');
 })->with([
-    'mild profanity' => ['damn', 'low'],
-    'punctuation-obfuscated profanity' => ['f.u.c.k', 'high'],
-    'strong profanity' => ['shithead', 'high'],
+    'punctuation-obfuscated profanity' => ['f.u.c.k', 'medium'],
+    'strong profanity' => ['shithead', 'medium'],
 ]);
 
 it('does not flag non-profanity abuse, hate speech, or threats', function (string $content) {
@@ -989,8 +987,8 @@ it('groups identical server content and category fingerprints instead of event I
         'content' => 'A trigger phrase',
     ]);
     fakeBlaspDetections([
-        $first['content'] => 'high',
-        $differentContent['content'] => 'high',
+        $first['content'] => 'extreme',
+        $differentContent['content'] => 'extreme',
     ]);
     $serverToken = ServerToken::factory()->create();
     foreach ([$first, $same, $differentContent, $differentPlayer] as $payload) {
@@ -1022,7 +1020,7 @@ it('reuses a completed flagged scan for new events and groups their alert occurr
     config(['discord.webhook_security_alert_channel' => 'https://discord.example.test/security-alerts']);
 
     $first = itemContentAuditPayload(['content' => 'A trigger phrase']);
-    fakeBlaspDetections([$first['content'] => 'high']);
+    fakeBlaspDetections([$first['content'] => 'extreme']);
     $serverToken = ServerToken::factory()->create();
     $this->withServerToken($serverToken)
         ->postJson('http://api.localhost/v3/server/audit/item-content', $first)
@@ -1064,7 +1062,7 @@ it('does not rescan audits that are already clean or flagged', function (
     Queue::fake([ScanItemContentAuditJob::class]);
     Notification::fake();
     config(['discord.webhook_security_alert_channel' => 'https://discord.example.test/security-alerts']);
-    fakeBlaspDetections(['A trigger phrase' => 'high']);
+    fakeBlaspDetections(['A trigger phrase' => 'extreme']);
     $this->withServerToken()
         ->postJson('http://api.localhost/v3/server/audit/item-content', itemContentAuditPayload([
             'content' => $content,
@@ -1114,6 +1112,15 @@ it('does not flag the phrase test 3 as profanity', function () {
 
     expect($result['findings'])->toBe([])
         ->and($result['results'][0]['category_results']['profanity']['flagged'])->toBeFalse();
+});
+
+it('does not include mild Blasp detections in findings', function () {
+    fakeBlaspDetections(['A mild profanity' => 'mild']);
+
+    $result = app(ItemContentModerationService::class)->scan('A mild profanity');
+
+    expect($result['findings'])->toBe([])
+        ->and($result['results'][0]['findings'])->toBe([]);
 });
 
 it('does not create an alert when Blasp finds no profanity', function () {
@@ -1284,7 +1291,7 @@ it('retains unresolved high-severity content and its events until moderation is 
         'item_content_moderation.retention.flagged_content_days' => 0,
         'item_content_moderation.retention.flagged_audit_event_days' => 0,
     ]);
-    fakeBlaspDetections(['A trigger phrase' => 'high']);
+    fakeBlaspDetections(['A trigger phrase' => 'extreme']);
 
     $this->withServerToken()
         ->postJson('http://api.localhost/v3/server/audit/item-content', itemContentAuditPayload([
