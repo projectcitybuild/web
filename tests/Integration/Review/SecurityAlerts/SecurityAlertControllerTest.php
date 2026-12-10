@@ -2,12 +2,14 @@
 
 use App\Domains\Permissions\WebReviewPermission;
 use App\Domains\SecurityAlerts\Data\SecurityAlertResolutionReason;
+use App\Domains\SecurityAlerts\Notifications\SecurityAlertResolvedNotification;
 use App\Models\Account;
 use App\Models\ItemContentAudit;
 use App\Models\ItemContentVersion;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\SecurityAlert;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 
 function createSecurityAlertReviewer(array $permissions): Account
@@ -342,4 +344,34 @@ it('records assignments, notes, closure reasons, and reopening in the investigat
         'security_alert_id' => $alert->id,
         'action' => 'reopened',
     ]);
+});
+
+it('sends a Discord notification after a security alert is resolved', function () {
+    Notification::fake();
+    config(['discord.webhook_security_alert_channel' => 'https://discord.example.test/security-alerts']);
+
+    $reviewer = createSecurityAlertReviewer([
+        WebReviewPermission::SECURITY_ALERTS_VIEW,
+        WebReviewPermission::SECURITY_ALERTS_UPDATE,
+    ]);
+    $alert = SecurityAlert::factory()->create(['severity' => 'low']);
+
+    $this->actingAs($reviewer)
+        ->post(route('review.security-alerts.close', $alert), [
+            'resolution_reason' => 'invalid',
+        ])
+        ->assertSessionHasErrors(['resolution_reason']);
+
+    $this->actingAs($reviewer)
+        ->post(route('review.security-alerts.close', $alert), [
+            'resolution_reason' => SecurityAlertResolutionReason::FALSE_POSITIVE->value,
+        ])
+        ->assertRedirect(route('review.security-alerts.show', $alert));
+
+    $this->assertDatabaseHas('security_alerts', [
+        'id' => $alert->id,
+        'status' => 'closed',
+        'resolution_reason' => SecurityAlertResolutionReason::FALSE_POSITIVE->value,
+    ]);
+    Notification::assertSentToTimes($alert, SecurityAlertResolvedNotification::class, 1);
 });

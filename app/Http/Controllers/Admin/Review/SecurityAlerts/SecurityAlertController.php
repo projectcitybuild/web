@@ -7,6 +7,7 @@ use App\Domains\Permissions\WebReviewPermission;
 use App\Domains\SecurityAlerts\Data\SecurityAlertResolutionReason;
 use App\Domains\SecurityAlerts\Data\SecurityAlertSeverity;
 use App\Domains\SecurityAlerts\Data\SecurityAlertStatus;
+use App\Domains\SecurityAlerts\Notifications\SecurityAlertResolvedNotification;
 use App\Http\Controllers\Admin\RendersAdminApp;
 use App\Http\Controllers\WebController;
 use App\Http\Data\AdminSecurityAlertData;
@@ -21,6 +22,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Response;
@@ -203,6 +205,16 @@ final class SecurityAlertController extends WebController
 
             return ['resolution_reason' => $reason->value];
         });
+
+        $webhook = $securityAlert->routeNotificationForDiscord();
+
+        if (! is_string($webhook) || trim($webhook) === '') {
+            Log::warning('A resolved security alert was persisted without a Discord notification channel.', [
+                'alert_id' => $securityAlert->id,
+            ]);
+        } else {
+            $securityAlert->notify((new SecurityAlertResolvedNotification($securityAlert->id))->afterCommit());
+        }
 
         return $this->redirectToAlert($securityAlert, 'Alert closed.');
     }

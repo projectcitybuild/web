@@ -11,7 +11,7 @@ use App\Http\Controllers\Api\v3\Players\Homes\MinecraftPlayerHomeNameController;
 use App\Http\Controllers\Api\v3\Players\Mail\MinecraftPlayerMailController;
 use App\Http\Controllers\Api\v3\Players\MinecraftPlayerBanController;
 use App\Http\Controllers\Api\v3\Players\MinecraftPlayerController;
-use App\Http\Controllers\Api\v3\Server\MinecraftCommandExecutionController;
+use App\Http\Controllers\Api\v3\Server\MinecraftCommandExecutionAuditController;
 use App\Http\Controllers\Api\v3\Server\MinecraftConfigController;
 use App\Http\Controllers\Api\v3\Server\MinecraftConnectionAuthController;
 use App\Http\Controllers\Api\v3\Server\MinecraftConnectionEndController;
@@ -63,7 +63,7 @@ Route::domain(config('app.api_url'))->group(function () {
                 Route::post('votes', [MinecraftVoteController::class, 'store']);
                 Route::post('pim/op/grant', [MinecraftOpElevationController::class, 'grant']);
                 Route::post('pim/op/revoke', [MinecraftOpElevationController::class, 'revoke']);
-                Route::post('audit/command-executions', [MinecraftCommandExecutionController::class, 'store']);
+                Route::post('audit/command-executions', [MinecraftCommandExecutionAuditController::class, 'store']);
                 Route::post('audit/item-content', [MinecraftItemContentAuditController::class, 'store']);
                 Route::post('alerts', [MinecraftSecurityAlertController::class, 'store']);
 

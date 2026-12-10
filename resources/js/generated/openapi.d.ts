@@ -109,7 +109,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["minecraftCommandExecution.store"];
+        post: operations["minecraftCommandExecutionAudit.store"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1414,7 +1414,7 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
-    "minecraftCommandExecution.store": {
+    "minecraftCommandExecutionAudit.store": {
         parameters: {
             query?: never;
             header?: never;

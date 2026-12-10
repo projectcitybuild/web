@@ -4,7 +4,7 @@ namespace App\Domains\ItemContentModeration\Services;
 
 use App\Domains\ItemContentModeration\Contracts\ItemContentModerationProvider;
 
-final class ItemContentModerationService
+class ItemContentModerationService
 {
     public function __construct(
         private readonly BlaspItemContentModerationProvider $blasp,

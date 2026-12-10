@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
-final class MinecraftCommandExecutionController
+final class MinecraftCommandExecutionAuditController
 {
     /**
      * @response array{accepted: int, duplicated: int, rejected: int, errors: array<string, list<string>>}

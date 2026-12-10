@@ -4,6 +4,7 @@ use App\Core\Data\JobQueue;
 use App\Core\Domains\Discord\Data\DiscordMessage;
 use App\Core\Domains\Discord\DiscordWebhook;
 use App\Domains\SecurityAlerts\Notifications\SecurityAlertCreatedNotification;
+use App\Domains\SecurityAlerts\Notifications\SecurityAlertResolvedNotification;
 use App\Models\SecurityAlert;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Notifications\SendQueuedNotifications;
@@ -17,6 +18,22 @@ it('queues alert notifications on the Discord queue with retry handling', functi
 
     Notification::route('discord', 'https://discord.example.test/webhooks/security-alerts')
         ->notify(new SecurityAlertCreatedNotification($alert->id));
+
+    $job = Queue::pushed(SendQueuedNotifications::class)->sole();
+    expect($job->queue)->toBe(JobQueue::DISCORD->value);
+    expect($job->tries)->toBe(5);
+    expect($job->backoff())->toBe([10, 60, 300]);
+});
+
+it('queues resolved alert notifications on the Discord queue with retry handling', function () {
+    Queue::fake([SendQueuedNotifications::class]);
+    $alert = SecurityAlert::factory()->create([
+        'status' => 'closed',
+        'resolution_reason' => 'false_positive',
+    ]);
+
+    Notification::route('discord', 'https://discord.example.test/webhooks/security-alerts')
+        ->notify(new SecurityAlertResolvedNotification($alert->id));
 
     $job = Queue::pushed(SendQueuedNotifications::class)->sole();
     expect($job->queue)->toBe(JobQueue::DISCORD->value);
@@ -43,6 +60,19 @@ it('mentions the configured staff role', function () {
     expect($message->embeds[0]->url)->toBe(route('review.security-alerts.show', $alert));
     expect($message->embeds[0]->fields[0]->value)->toBe('LOW');
     expect($message->embeds[0]->fields[1]->value)->toBe('ExamplePlayer');
+});
+
+it('includes resolution details in the Discord notification', function () {
+    $alert = SecurityAlert::factory()->create([
+        'status' => 'closed',
+        'resolution_reason' => 'false_positive',
+    ]);
+
+    $message = (new SecurityAlertResolvedNotification($alert->id))->toDiscord($alert);
+
+    expect($message->embeds[0]->title)->toBe('Resolved: Invalid item detected');
+    expect($message->embeds[0]->color)->toBe('36A64F');
+    expect($message->embeds[0]->fields[3]->value)->toBe('FALSE POSITIVE');
 });
 
 it('surfaces transient Discord webhook failures so queued delivery can retry', function () {
