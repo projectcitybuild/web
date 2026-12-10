@@ -51,10 +51,11 @@ final class ScanItemContentAuditJob implements ShouldQueue
         try {
             $claimed = DB::table('item_content_moderation_outbox')
                 ->where('audit_id', $this->auditId)
-                ->where('status', 'processing')
+                ->whereIn('status', ['dispatching', 'dispatched'])
                 ->where('attempt_token', $attemptToken)
                 ->whereNull('processing_started_at')
                 ->update([
+                    'status' => 'processing',
                     'processing_started_at' => now(),
                     'updated_at' => now(),
                 ]);

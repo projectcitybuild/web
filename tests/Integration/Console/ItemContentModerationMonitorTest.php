@@ -28,7 +28,7 @@ it('creates and groups a staff alert while moderation monitoring finds issues', 
     $dispatchedAudit = ItemContentAudit::factory()->create();
     DB::table('item_content_moderation_outbox')->insert([
         'audit_id' => $dispatchedAudit->id,
-        'status' => 'processing',
+        'status' => 'dispatched',
         'attempt_count' => 1,
         'next_attempt_at' => now()->subMinutes(20),
         'dispatched_at' => now()->subMinutes(20),

@@ -34,7 +34,7 @@ it('requeues and dispatches pending scans without requeueing failed scans', func
 
     $this->assertDatabaseHas('item_content_moderation_outbox', [
         'audit_id' => $pendingAudit->id,
-        'status' => 'processing',
+        'status' => 'dispatched',
         'attempt_count' => 2,
     ]);
     $this->assertDatabaseHas('item_content_moderation_outbox', [
@@ -64,7 +64,7 @@ it('requeues failed scans when the failed option is supplied', function () {
 
     $this->assertDatabaseHas('item_content_moderation_outbox', [
         'audit_id' => $failedAudit->id,
-        'status' => 'processing',
+        'status' => 'dispatched',
         'attempt_count' => 1,
     ]);
     Queue::assertPushed(ScanItemContentAuditJob::class, 1);

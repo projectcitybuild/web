@@ -46,7 +46,7 @@ final class ItemContentModerationOutboxDispatcher
                     ->where('status', 'pending')
                     ->where('attempt_count', $outbox->attempt_count)
                     ->update([
-                        'status' => 'processing',
+                        'status' => 'dispatching',
                         'attempt_count' => $nextAttemptCount,
                         'dispatched_at' => now(),
                         'attempt_token' => $attemptToken,
@@ -74,18 +74,39 @@ final class ItemContentModerationOutboxDispatcher
 
             try {
                 Bus::dispatch(new ScanItemContentAuditJob((string) $auditId, $attemptToken));
-                $dispatched++;
             } catch (Throwable $exception) {
                 $this->recordFailure(
                     (string) $auditId,
                     $attemptCount,
                     $attemptToken,
                     'Queue dispatch failed: '.$this->failureDescription($exception),
+                    ['dispatching'],
                 );
+
+                continue;
             }
+
+            $this->markDispatched((string) $auditId, $attemptToken);
+            $dispatched++;
         }
 
         return $dispatched;
+    }
+
+    /**
+     * Moves a successfully enqueued attempt from dispatching to dispatched. A worker may already have
+     * claimed the job, in which case the entry is no longer dispatching and nothing changes.
+     */
+    private function markDispatched(string $auditId, string $attemptToken): void
+    {
+        DB::table('item_content_moderation_outbox')
+            ->where('audit_id', $auditId)
+            ->where('status', 'dispatching')
+            ->where('attempt_token', $attemptToken)
+            ->update([
+                'status' => 'dispatched',
+                'updated_at' => now(),
+            ]);
     }
 
     /**
@@ -106,81 +127,59 @@ final class ItemContentModerationOutboxDispatcher
         ];
     }
 
+    /**
+     * Recovers only work whose state proves it was abandoned: a dispatch lease that expired before the
+     * enqueue finished, or a worker claim that stopped making progress. Entries that are dispatched and
+     * waiting in the queue are never recovered from elapsed time alone.
+     */
     public function recoverStuck(): int
     {
         $stuckBefore = now()->subMinutes(max(
             1,
             (int) config('item_content_moderation.outbox.stuck_after_minutes', 15),
         ));
-        $queueStartBefore = now()->subMinutes(max(
-            1,
-            (int) config('item_content_moderation.outbox.queue_start_timeout_minutes', 5),
-        ));
-        $stuckIds = DB::table('item_content_moderation_outbox')
-            ->where('status', 'processing')
-            ->where(function ($query) use ($stuckBefore, $queueStartBefore): void {
+        $batchSize = max(1, (int) config('item_content_moderation.outbox.batch_size', 100));
+
+        $stuckEntries = DB::table('item_content_moderation_outbox')
+            ->where(function ($query) use ($stuckBefore): void {
                 $query->where(function ($query) use ($stuckBefore): void {
-                    $query->whereNotNull('processing_started_at')
+                    $query->where('status', 'dispatching')
+                        ->where('dispatched_at', '<=', $stuckBefore);
+                })->orWhere(function ($query) use ($stuckBefore): void {
+                    $query->where('status', 'processing')
                         ->where('processing_started_at', '<=', $stuckBefore);
-                })->orWhere(function ($query) use ($queueStartBefore): void {
-                    $query->whereNull('processing_started_at')
-                        ->whereNotNull('dispatched_at')
-                        ->where('dispatched_at', '<=', $queueStartBefore);
                 });
             })
             ->orderByRaw('COALESCE(processing_started_at, dispatched_at)')
-            ->limit(max(1, (int) config('item_content_moderation.outbox.batch_size', 100)))
-            ->pluck('audit_id');
+            ->limit($batchSize)
+            ->get(['audit_id', 'status', 'attempt_count', 'attempt_token']);
 
         $recovered = 0;
-        foreach ($stuckIds as $auditId) {
-            $recovered += DB::transaction(function () use ($auditId, $stuckBefore, $queueStartBefore): int {
-                $outbox = DB::table('item_content_moderation_outbox')
-                    ->where('audit_id', $auditId)
-                    ->where('status', 'processing')
-                    ->first();
+        foreach ($stuckEntries as $entry) {
+            $recovered += DB::transaction(function () use ($entry, $stuckBefore): int {
+                $isDispatchLease = $entry->status === 'dispatching';
+                $maxAttempts = max(1, (int) config('item_content_moderation.outbox.max_attempts', 10));
+                $exhausted = $entry->attempt_count >= $maxAttempts;
 
-                if ($outbox === null) {
-                    return 0;
-                }
-
-                $wasNeverClaimed = $outbox->processing_started_at === null;
-                $exhausted = $outbox->attempt_count >= max(
-                    1,
-                    (int) config('item_content_moderation.outbox.max_attempts', 10),
-                );
-                $status = $exhausted ? 'failed' : 'pending';
-                $staleEntry = DB::table('item_content_moderation_outbox')
-                    ->where('audit_id', $auditId)
-                    ->where('status', 'processing');
-
-                if ($wasNeverClaimed) {
-                    $staleEntry->whereNull('processing_started_at')
-                        ->whereNotNull('dispatched_at')
-                        ->where('dispatched_at', '<=', $queueStartBefore);
-                } else {
-                    $staleEntry->where('processing_started_at', '<=', $stuckBefore);
-                }
-                if ($outbox->attempt_token === null) {
-                    $staleEntry->whereNull('attempt_token');
-                } else {
-                    $staleEntry->where('attempt_token', $outbox->attempt_token);
-                }
-
-                $updated = $staleEntry->update([
-                    'status' => $status,
-                    'next_attempt_at' => now(),
-                    'attempt_token' => null,
-                    'processing_started_at' => null,
-                    'last_error' => $wasNeverClaimed
-                        ? 'Recovered a scan dispatch that never started.'
-                        : 'Recovered a scan dispatch that remained processing.',
-                    'updated_at' => now(),
-                ]);
+                $updated = DB::table('item_content_moderation_outbox')
+                    ->where('audit_id', $entry->audit_id)
+                    ->where('status', $entry->status)
+                    ->where('attempt_token', $entry->attempt_token)
+                    ->where($isDispatchLease ? 'dispatched_at' : 'processing_started_at', '<=', $stuckBefore)
+                    ->update([
+                        'status' => $exhausted ? 'failed' : 'pending',
+                        'next_attempt_at' => now(),
+                        'attempt_token' => null,
+                        'processing_started_at' => null,
+                        'last_error' => $isDispatchLease
+                            ? 'Recovered a scan dispatch that did not finish enqueueing.'
+                            : 'Recovered a scan job that stopped while processing.',
+                        'updated_at' => now(),
+                    ]);
 
                 if ($updated === 1 && $exhausted) {
                     DB::table('item_content_audits')
-                        ->where('id', $auditId)
+                        ->where('id', $entry->audit_id)
                         ->update([
                             'moderation_status' => 'failed',
                             'updated_at' => now(),
@@ -238,21 +237,30 @@ final class ItemContentModerationOutboxDispatcher
             (int) $outbox->attempt_count,
             $attemptToken,
             'Moderation failed: '.$this->failureDescription($exception),
+            ['dispatching', 'dispatched', 'processing'],
         );
     }
 
-    private function recordFailure(string $auditId, int $attemptCount, string $attemptToken, string $error): void
-    {
+    /**
+     * @param  list<string>  $expectedStatuses  Only an entry in one of these states, with a matching token, is updated.
+     */
+    private function recordFailure(
+        string $auditId,
+        int $attemptCount,
+        string $attemptToken,
+        string $error,
+        array $expectedStatuses,
+    ): void {
         $maxAttempts = max(1, (int) config('item_content_moderation.outbox.max_attempts', 10));
         $exhausted = $attemptCount >= $maxAttempts;
         $baseDelay = max(1, (int) config('item_content_moderation.outbox.retry_base_seconds', 5));
         $maxDelay = max($baseDelay, (int) config('item_content_moderation.outbox.retry_max_seconds', 900));
         $delay = min($maxDelay, $baseDelay * (2 ** min(20, max(0, $attemptCount - 1))));
 
-        $updated = DB::transaction(function () use ($auditId, $attemptToken, $error, $exhausted, $delay): bool {
+        $updated = DB::transaction(function () use ($auditId, $attemptToken, $error, $exhausted, $delay, $expectedStatuses): bool {
             $updated = DB::table('item_content_moderation_outbox')
                 ->where('audit_id', $auditId)
-                ->where('status', 'processing')
+                ->whereIn('status', $expectedStatuses)
                 ->where('attempt_token', $attemptToken)
                 ->update([
                     'status' => $exhausted ? 'failed' : 'pending',

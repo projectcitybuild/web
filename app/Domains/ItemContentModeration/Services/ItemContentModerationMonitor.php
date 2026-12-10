@@ -39,14 +39,13 @@ final class ItemContentModerationMonitor
             ->count();
 
         $dispatchedNotStarted = DB::table('item_content_moderation_outbox')
-            ->where('status', 'processing')
-            ->whereNull('processing_started_at')
+            ->where('status', 'dispatched')
             ->whereNotNull('dispatched_at')
             ->where('dispatched_at', '<=', now()->subMinutes($queueStartTimeout))
             ->count();
 
         $repeatedFailures = DB::table('item_content_moderation_outbox')
-            ->whereIn('status', ['pending', 'processing', 'failed'])
+            ->whereIn('status', ['pending', 'dispatching', 'dispatched', 'processing', 'failed'])
             ->where('attempt_count', '>=', $repeatedFailureThreshold)
             ->count();
 
