@@ -376,3 +376,60 @@ it('sends a Discord notification after a security alert is resolved', function (
     ]);
     Notification::assertSentToTimes($alert, SecurityAlertResolvedNotification::class, 1);
 });
+
+it('does not reactivate the deduplication key when reopening an alert that a newer alert already holds', function () {
+    $reviewer = createSecurityAlertReviewer([
+        WebReviewPermission::SECURITY_ALERTS_VIEW,
+        WebReviewPermission::SECURITY_ALERTS_UPDATE,
+    ]);
+    $closedAlert = SecurityAlert::factory()->create([
+        'deduplication_key' => 'shared-key',
+        'active_deduplication_key' => null,
+        'status' => 'closed',
+        'closed_at' => now(),
+        'closed_by' => $reviewer->id,
+        'resolution_reason' => SecurityAlertResolutionReason::FALSE_POSITIVE->value,
+    ]);
+    SecurityAlert::factory()->create([
+        'deduplication_key' => 'shared-key',
+        'active_deduplication_key' => 'shared-key',
+        'status' => 'open',
+    ]);
+
+    $this->actingAs($reviewer)
+        ->post(route(RoutesWebAdmin::REVIEW_SECURITY_ALERTS_REOPEN, $closedAlert))
+        ->assertRedirect(route(RoutesWebAdmin::REVIEW_SECURITY_ALERTS_SHOW, $closedAlert));
+
+    $this->assertDatabaseHas('security_alerts', [
+        'id' => $closedAlert->id,
+        'status' => 'open',
+        'active_deduplication_key' => null,
+    ]);
+});
+
+it('records closure without a Discord notification when no security alert channel is configured', function () {
+    Notification::fake();
+    config(['discord.webhook_security_alert_channel' => null]);
+
+    $reviewer = createSecurityAlertReviewer([
+        WebReviewPermission::SECURITY_ALERTS_VIEW,
+        WebReviewPermission::SECURITY_ALERTS_UPDATE,
+    ]);
+    $alert = SecurityAlert::factory()->create();
+
+    $this->actingAs($reviewer)
+        ->post(route(RoutesWebAdmin::REVIEW_SECURITY_ALERTS_CLOSE, $alert), [
+            'resolution_reason' => SecurityAlertResolutionReason::FALSE_POSITIVE->value,
+        ])
+        ->assertRedirect(route(RoutesWebAdmin::REVIEW_SECURITY_ALERTS_SHOW, $alert));
+
+    $this->assertDatabaseHas('security_alerts', [
+        'id' => $alert->id,
+        'status' => 'closed',
+    ]);
+    $this->assertDatabaseHas('security_alert_activities', [
+        'security_alert_id' => $alert->id,
+        'action' => 'closed',
+    ]);
+    Notification::assertNothingSent();
+});
