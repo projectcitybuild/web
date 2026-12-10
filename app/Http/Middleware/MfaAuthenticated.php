@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Http\Routes\RoutesWebFront;
 use Closure;
 use Illuminate\Contracts\Routing\ResponseFactory;
 use Illuminate\Http\Request;
@@ -23,7 +24,7 @@ class MfaAuthenticated
         if ($this->accountDoesntNeedMfa($request)) {
             return $next($request);
         }
-        return $this->responseFactory->redirectGuest(route('front.login.mfa'));
+        return $this->responseFactory->redirectGuest(route(RoutesWebFront::FRONT_LOGIN_MFA));
     }
 
     private function accountDoesntNeedMfa(Request $request): bool

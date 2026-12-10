@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\MfaAuthenticated;
 use App\Http\Middleware\RequireMfaEnabled;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\Account;
 use App\Models\MinecraftPlayer;
 use Illuminate\Support\Facades\Gate;
@@ -63,7 +64,7 @@ it('shares the authenticated account name and avatar with the auditing area', fu
     ]);
 
     $this->actingAs($account)
-        ->get(route('auditing.index'))
+        ->get(route(RoutesWebAdmin::AUDITING_INDEX))
         ->assertOk()
         ->assertViewIs('admin.app')
         ->assertInertia(fn (Assert $page) => $page

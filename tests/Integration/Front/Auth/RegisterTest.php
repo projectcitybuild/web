@@ -1,6 +1,7 @@
 <?php
 
 use App\Domains\Activation\Notifications\AccountNeedsActivationNotification;
+use App\Http\Routes\RoutesWebFront;
 use App\Models\Account;
 use App\Models\Role;
 use Illuminate\Support\Facades\Notification;
@@ -10,18 +11,18 @@ uses(RegistrationTestHelpers::class);
 
 it('redirects to account settings if logged in', function () {
     $this->actingAs(Account::factory()->create())
-        ->get(route('front.register'))
-        ->assertRedirect(route('front.account.profile'));
+        ->get(route(RoutesWebFront::FRONT_REGISTER))
+        ->assertRedirect(route(RoutesWebFront::FRONT_ACCOUNT_PROFILE));
 });
 
 it('shows a page', function () {
-    $this->get(route('front.register'))
+    $this->get(route(RoutesWebFront::FRONT_REGISTER))
         ->assertSuccessful();
 });
 
 describe('validation errors', function () {
     it('throws if fields are missing', function () {
-        $this->post(route('front.register.submit'), [])
+        $this->post(route(RoutesWebFront::FRONT_REGISTER_SUBMIT), [])
             ->assertInvalid(['email', 'username', 'password', 'captcha-response', 'terms']);
     });
 
@@ -32,7 +33,7 @@ describe('validation errors', function () {
         $formData = $this->validFormDataFor($unactivatedAccount);
         $formData['password'] = '123';
 
-        $this->post(route('front.register.submit'), $formData)
+        $this->post(route(RoutesWebFront::FRONT_REGISTER_SUBMIT), $formData)
             ->assertInvalid(['password']);
     });
 
@@ -45,7 +46,7 @@ describe('validation errors', function () {
         $unactivatedAccount = $this->createUnactivatedAccount(['username' => 'taken']);
         $formData = $this->validFormDataFor($unactivatedAccount);
 
-        $this->post(route('front.register.submit'), $formData)
+        $this->post(route(RoutesWebFront::FRONT_REGISTER_SUBMIT), $formData)
             ->assertInvalid(['username']);
     });
 
@@ -58,7 +59,7 @@ describe('validation errors', function () {
         $unactivatedAccount = $this->createUnactivatedAccount(['email' => 'me@pcbmc.co']);
         $formData = $this->validFormDataFor($unactivatedAccount);
 
-        $this->post(route('front.register.submit'), $formData)
+        $this->post(route(RoutesWebFront::FRONT_REGISTER_SUBMIT), $formData)
             ->assertInvalid(['email']);
     });
 
@@ -68,7 +69,7 @@ describe('validation errors', function () {
         $unactivatedAccount = $this->createUnactivatedAccount();
         $formData = $this->validFormDataFor($unactivatedAccount);
 
-        $this->post(route('front.register.submit'), $formData)
+        $this->post(route(RoutesWebFront::FRONT_REGISTER_SUBMIT), $formData)
             ->assertInvalid(['captcha-response']);
     });
 });
@@ -83,7 +84,7 @@ describe('successful submit', function () {
         $unactivatedAccount = $this->createUnactivatedAccount();
         $formData = $this->validFormDataFor($unactivatedAccount);
 
-        $this->post(route('front.register.submit'), $formData)
+        $this->post(route(RoutesWebFront::FRONT_REGISTER_SUBMIT), $formData)
             ->assertSessionHasNoErrors()
             ->assertValid(['email', 'username', 'password', 'captcha-response', 'terms']);
 
@@ -97,7 +98,7 @@ describe('successful submit', function () {
     it('hashes the password', function () {
         $unactivatedAccount = $this->createUnactivatedAccount();
         $formData = $this->validFormDataFor($unactivatedAccount);
-        $this->post(route('front.register.submit'), $formData);
+        $this->post(route(RoutesWebFront::FRONT_REGISTER_SUBMIT), $formData);
 
         $account = Account::where('email', $unactivatedAccount->email)->firstOrFail();
 
@@ -111,7 +112,7 @@ describe('successful submit', function () {
         $unactivatedAccount = $this->createUnactivatedAccount();
         $formData = $this->validFormDataFor($unactivatedAccount);
 
-        $this->post(route('front.register.submit'), $formData);
+        $this->post(route(RoutesWebFront::FRONT_REGISTER_SUBMIT), $formData);
 
         $account = Account::where('email', $unactivatedAccount->email)->firstOrFail();
 
@@ -123,7 +124,7 @@ describe('successful submit', function () {
         $formData = $this->validFormDataFor($unactivatedAccount);
 
         $this->assertGuest();
-        $this->post(route('front.register.submit'), $formData);
+        $this->post(route(RoutesWebFront::FRONT_REGISTER_SUBMIT), $formData);
 
         $account = Account::whereEmail($formData['email'])->firstOrFail();
         $this->assertAuthenticatedAs($account);
@@ -133,7 +134,7 @@ describe('successful submit', function () {
         $unactivatedAccount = $this->createUnactivatedAccount();
         $formData = $this->validFormDataFor($unactivatedAccount);
 
-        $this->post(route('front.register.submit'), $formData)
-            ->assertRedirect(route('front.activate'));
+        $this->post(route(RoutesWebFront::FRONT_REGISTER_SUBMIT), $formData)
+            ->assertRedirect(route(RoutesWebFront::FRONT_ACTIVATE));
     });
 });

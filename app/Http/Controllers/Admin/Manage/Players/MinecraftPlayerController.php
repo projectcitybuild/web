@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\SortsAdminLists;
 use App\Http\Controllers\WebController;
 use App\Http\Data\MinecraftPlayerData;
 use App\Http\Filters\LikeFilter;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\MinecraftPlayer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -118,7 +119,7 @@ class MinecraftPlayerController extends WebController
             ],
         );
 
-        return to_route('manage.players.show', $player)
+        return to_route(RoutesWebAdmin::MANAGE_PLAYERS_SHOW, $player)
             ->with(['success' => 'Player created successfully.']);
     }
 
@@ -155,7 +156,7 @@ class MinecraftPlayerController extends WebController
 
         $player->update($validated);
 
-        return to_route('manage.players.show', $player)
+        return to_route(RoutesWebAdmin::MANAGE_PLAYERS_SHOW, $player)
             ->with(['success' => 'Player updated successfully.']);
     }
 

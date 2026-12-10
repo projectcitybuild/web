@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Core\Domains\Auditing\AuditAttributes;
 use App\Core\Domains\Auditing\Contracts\LinkableAuditModel;
 use App\Core\Utilities\Traits\HasStaticTable;
+use App\Http\Routes\RoutesWebAdmin;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -61,7 +62,7 @@ final class GameIPBan extends Model implements AuditableContract, LinkableAuditM
 
     public function getActivitySubjectLink(): ?string
     {
-        return route('manage.ip-bans.edit', $this);
+        return route(RoutesWebAdmin::MANAGE_IP_BANS_EDIT, $this);
     }
 
     public function getActivitySubjectName(): ?string

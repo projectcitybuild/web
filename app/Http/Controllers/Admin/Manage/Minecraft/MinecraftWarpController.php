@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\RendersAdminApp;
 use App\Http\Controllers\Admin\SortsAdminLists;
 use App\Http\Controllers\WebController;
 use App\Http\Data\MinecraftWarpData;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\MinecraftWarp;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -76,7 +77,7 @@ class MinecraftWarpController extends WebController
 
         MinecraftWarp::create($validated);
 
-        return to_route('manage.minecraft.warps.index')
+        return to_route(RoutesWebAdmin::MANAGE_MINECRAFT_WARPS_INDEX)
             ->with(['success' => 'Warp created successfully.']);
     }
 
@@ -100,7 +101,7 @@ class MinecraftWarpController extends WebController
 
         $warp->update($validated);
 
-        return to_route('manage.minecraft.warps.index')
+        return to_route(RoutesWebAdmin::MANAGE_MINECRAFT_WARPS_INDEX)
             ->with(['success' => 'Warp updated successfully.']);
     }
 
@@ -110,7 +111,7 @@ class MinecraftWarpController extends WebController
 
         $warp->delete();
 
-        return to_route('manage.minecraft.warps.index')
+        return to_route(RoutesWebAdmin::MANAGE_MINECRAFT_WARPS_INDEX)
             ->with(['success' => 'Warp '.$warp->name.' deleted successfully.']);
     }
 }

@@ -2,6 +2,7 @@
 
 use App\Domains\Permissions\WebManagePermission;
 use App\Http\Data\AdminGameIPBanData;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\GameIPBan;
 use App\Models\MinecraftPlayer;
 use Illuminate\Testing\Fluent\AssertableJson as Assert;
@@ -26,7 +27,7 @@ it('serializes IP ban list and edit pages through the IP ban DTO', function () {
         ]);
 
     $this->actingAs($manager)
-        ->get(route('manage.ip-bans.edit', $ban))
+        ->get(route(RoutesWebAdmin::MANAGE_IP_BANS_EDIT, $ban))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('IPBans/IPBanEdit')
@@ -51,7 +52,7 @@ it('serializes IP ban list and edit pages through the IP ban DTO', function () {
 
     $version = $this->actingAs($manager)
         ->withHeader('X-Inertia', 'true')
-        ->get(route('manage.ip-bans.index'))
+        ->get(route(RoutesWebAdmin::MANAGE_IP_BANS_INDEX))
         ->headers->get('X-Inertia-Version');
 
     $this->withHeaders([
@@ -60,7 +61,7 @@ it('serializes IP ban list and edit pages through the IP ban DTO', function () {
         'X-Inertia-Partial-Component' => 'IPBans/IPBanList',
         'X-Inertia-Partial-Data' => 'bans',
     ])
-        ->get(route('manage.ip-bans.index'))
+        ->get(route(RoutesWebAdmin::MANAGE_IP_BANS_INDEX))
         ->assertOk()
         ->assertJsonPath('props.bans.data.1.id', $ban->id)
         ->assertJsonPath('props.bans.data.1.banner_player.alias', 'ContractIPBanner');

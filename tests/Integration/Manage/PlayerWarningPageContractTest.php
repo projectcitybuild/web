@@ -1,6 +1,7 @@
 <?php
 
 use App\Domains\Permissions\WebManagePermission;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\PlayerWarning;
 use Illuminate\Testing\Fluent\AssertableJson as Assert;
 use Tests\Support\StaffAccountFactory;
@@ -20,7 +21,7 @@ it('serializes warning list and edit pages through the warning DTO', function ()
     $warning->load('warnedPlayer', 'warnerPlayer');
 
     $this->actingAs($manager)
-        ->get(route('manage.warnings.edit', $warning))
+        ->get(route(RoutesWebAdmin::MANAGE_WARNINGS_EDIT, $warning))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('Warnings/WarningEdit')
@@ -31,7 +32,7 @@ it('serializes warning list and edit pages through the warning DTO', function ()
 
     $version = $this->actingAs($manager)
         ->withHeader('X-Inertia', 'true')
-        ->get(route('manage.warnings.index'))
+        ->get(route(RoutesWebAdmin::MANAGE_WARNINGS_INDEX))
         ->headers->get('X-Inertia-Version');
 
     $this->withHeaders([
@@ -40,7 +41,7 @@ it('serializes warning list and edit pages through the warning DTO', function ()
         'X-Inertia-Partial-Component' => 'Warnings/WarningList',
         'X-Inertia-Partial-Data' => 'warnings',
     ])
-        ->get(route('manage.warnings.index'))
+        ->get(route(RoutesWebAdmin::MANAGE_WARNINGS_INDEX))
         ->assertOk()
         ->assertJsonPath('props.warnings.data.0.id', $warning->id)
         ->assertJsonPath('props.warnings.data.0.warned_player.id', $warning->warned_player_id)

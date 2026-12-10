@@ -1,6 +1,7 @@
 <?php
 
 use App\Domains\Permissions\WebManagePermission;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\MinecraftWarp;
 use Illuminate\Testing\Fluent\AssertableJson as Assert;
 use Tests\Support\StaffAccountFactory;
@@ -17,7 +18,7 @@ it('serializes warp list and edit pages through the warp DTO', function () {
     $warp = MinecraftWarp::factory()->create(['name' => 'contract_warp']);
 
     $this->actingAs($manager)
-        ->get(route('manage.minecraft.warps.edit', $warp))
+        ->get(route(RoutesWebAdmin::MANAGE_MINECRAFT_WARPS_EDIT, $warp))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('Warps/WarpEdit')
@@ -27,7 +28,7 @@ it('serializes warp list and edit pages through the warp DTO', function () {
 
     $version = $this->actingAs($manager)
         ->withHeader('X-Inertia', 'true')
-        ->get(route('manage.minecraft.warps.index'))
+        ->get(route(RoutesWebAdmin::MANAGE_MINECRAFT_WARPS_INDEX))
         ->headers->get('X-Inertia-Version');
 
     $this->withHeaders([
@@ -36,7 +37,7 @@ it('serializes warp list and edit pages through the warp DTO', function () {
         'X-Inertia-Partial-Component' => 'Warps/WarpList',
         'X-Inertia-Partial-Data' => 'warps',
     ])
-        ->get(route('manage.minecraft.warps.index'))
+        ->get(route(RoutesWebAdmin::MANAGE_MINECRAFT_WARPS_INDEX))
         ->assertOk()
         ->assertJsonPath('props.warps.data.0.id', $warp->id)
         ->assertJsonPath('props.warps.data.0.name', 'contract_warp');

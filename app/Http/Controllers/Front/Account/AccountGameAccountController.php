@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Front\Account;
 
 use App\Http\Controllers\WebController;
+use App\Http\Routes\RoutesWebFront;
 use App\Models\MinecraftPlayer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -11,7 +12,7 @@ class AccountGameAccountController extends WebController
 {
     public function index(): RedirectResponse
     {
-        return redirect()->route('front.account.profile');
+        return redirect()->route(RoutesWebFront::FRONT_ACCOUNT_PROFILE);
     }
 
     public function destroy(MinecraftPlayer $minecraftPlayer, Request $request)

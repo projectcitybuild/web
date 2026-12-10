@@ -15,6 +15,7 @@ use App\Domains\Permissions\WebReviewPermission;
 use App\Http\Controllers\Admin\RendersAdminApp;
 use App\Http\Data\AdminBanAppealData;
 use App\Http\Requests\BanAppealUpdateRequest;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\BanAppeal;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -106,7 +107,7 @@ class BanAppealController
 
         $banAppeal->notify(new BanAppealUpdatedNotification($banAppeal->showLink()));
 
-        return to_route('review.ban-appeals.show', $banAppeal)
+        return to_route(RoutesWebAdmin::REVIEW_BAN_APPEALS_SHOW, $banAppeal)
             ->with(['success' => 'Ban appeal updated and closed']);
     }
 }

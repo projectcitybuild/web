@@ -1,6 +1,7 @@
 <?php
 
 use App\Domains\Permissions\WebManagePermission;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\Account;
 use App\Models\Donation;
 use App\Models\Payment;
@@ -32,7 +33,7 @@ it('serializes donation list and edit pages through the donation DTO', function 
     ]);
 
     $this->actingAs($manager)
-        ->get(route('manage.donations.edit', $donation))
+        ->get(route(RoutesWebAdmin::MANAGE_DONATIONS_EDIT, $donation))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('Donations/DonationEdit')
@@ -42,7 +43,7 @@ it('serializes donation list and edit pages through the donation DTO', function 
 
     $version = $this->actingAs($manager)
         ->withHeader('X-Inertia', 'true')
-        ->get(route('manage.donations.index'))
+        ->get(route(RoutesWebAdmin::MANAGE_DONATIONS_INDEX))
         ->headers->get('X-Inertia-Version');
 
     $this->withHeaders([
@@ -51,7 +52,7 @@ it('serializes donation list and edit pages through the donation DTO', function 
         'X-Inertia-Partial-Component' => 'Donations/DonationList',
         'X-Inertia-Partial-Data' => 'donations',
     ])
-        ->get(route('manage.donations.index'))
+        ->get(route(RoutesWebAdmin::MANAGE_DONATIONS_INDEX))
         ->assertOk()
         ->assertJsonPath('props.donations.data.0.id', $donation->id)
         ->assertJsonPath('props.donations.data.0.account.username', 'contract-donor')

@@ -46,7 +46,7 @@
 
         <x-front::form-shell
             method="post"
-            action="{{ route('front.rank-up.submit') }}"
+            action="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_RANK_UP_SUBMIT) }}"
         >
             @csrf
 

@@ -3,6 +3,8 @@
 use App\Domains\Captcha\Validator\CaptchaValidator;
 use App\Domains\PlayerReports\Data\PlayerReportVisibility;
 use App\Domains\PlayerReports\Notifications\PlayerReportCreatedNotification;
+use App\Http\Routes\RoutesWebAdmin;
+use App\Http\Routes\RoutesWebFront;
 use App\Models\Account;
 use App\Models\PlayerReport;
 use Illuminate\Http\UploadedFile;
@@ -10,7 +12,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 
 it('renders the report guidance and single-page form', function () {
-    $this->get(route('report'))
+    $this->get(route(RoutesWebFront::REPORT))
         ->assertOk()
         ->assertSeeText('Understanding the player report process')
         ->assertSeeText('Step 1 of 3')
@@ -34,7 +36,7 @@ it('creates a guest report and stores its evidence privately', function () {
     });
     Storage::fake('player-reports');
 
-    $response = $this->post(route('report.submit'), [
+    $response = $this->post(route(RoutesWebFront::REPORT_SUBMIT), [
         'reporter_name' => 'ReporterName',
         'reporter_contact' => 'Discord: reporter',
         'reporter_email' => 'reporter@example.com',
@@ -52,7 +54,7 @@ it('creates a guest report and stores its evidence privately', function () {
     $report = PlayerReport::query()->with('attachments')->firstOrFail();
 
     $response
-        ->assertRedirect(route('report'))
+        ->assertRedirect(route(RoutesWebFront::REPORT))
         ->assertSessionHas('success')
         ->assertSessionHas('report_id', $report->id);
 
@@ -73,7 +75,7 @@ it('creates a guest report and stores its evidence privately', function () {
 
             return $channels === ['discord']
                 && $message->content === 'A new player report has been submitted.'
-                && $message->embeds[0]->url === route('review.player-reports.show', $report);
+                && $message->embeds[0]->url === route(RoutesWebAdmin::REVIEW_PLAYER_REPORTS_SHOW, $report);
         },
     );
     expect($report->routeNotificationFor('discord'))->toBe('https://example.test/standard-webhook');
@@ -95,7 +97,7 @@ it('associates a signed-in reporter with their account', function () {
     $account = Account::factory()->create();
 
     $this->actingAs($account)
-        ->post(route('report.submit'), [
+        ->post(route(RoutesWebFront::REPORT_SUBMIT), [
             'reporter_name' => 'ReporterName',
             'reporter_contact' => 'Discord: reporter',
             'reported_player_name' => 'ReportedPlayer',
@@ -105,7 +107,7 @@ it('associates a signed-in reporter with their account', function () {
             'captcha-response' => 'valid-token',
             'details' => '',
         ])
-        ->assertRedirect(route('report'));
+        ->assertRedirect(route(RoutesWebFront::REPORT));
 
     $report = PlayerReport::query()->firstOrFail();
     $this->assertDatabaseHas('player_reports', [
@@ -126,18 +128,18 @@ it('rejects incomplete reports without creating a record', function () {
         }
     });
 
-    $this->from(route('report'))
-        ->post(route('report.submit'), [
+    $this->from(route(RoutesWebFront::REPORT))
+        ->post(route(RoutesWebFront::REPORT_SUBMIT), [
             'reporter_name' => 'ReporterName',
             'reporter_contact' => 'Discord: reporter',
             'reporter_email' => 'invalid-email',
             'captcha-response' => 'valid-token',
             'details' => '',
         ])
-        ->assertRedirect(route('report'))
+        ->assertRedirect(route(RoutesWebFront::REPORT))
         ->assertSessionHasErrors(['reporter_email', 'reported_player_name', 'subject', 'report_details', 'visibility']);
 
-    $this->get(route('report'))
+    $this->get(route(RoutesWebFront::REPORT))
         ->assertOk()
         ->assertSee('id="reporter_email-error"', false)
         ->assertSee('aria-describedby="reporter_email-hint reporter_email-error"', false)
@@ -158,8 +160,8 @@ it('redirects oversized attachments back with a validation error', function () {
         }
     });
 
-    $this->from(route('report'))
-        ->post(route('report.submit'), [
+    $this->from(route(RoutesWebFront::REPORT))
+        ->post(route(RoutesWebFront::REPORT_SUBMIT), [
             'reporter_name' => 'ReporterName',
             'reporter_contact' => 'Discord: reporter',
             'reported_player_name' => 'ReportedPlayer',
@@ -172,10 +174,10 @@ it('redirects oversized attachments back with a validation error', function () {
                 UploadedFile::fake()->create('oversized.pdf', 5121, 'application/pdf'),
             ],
         ])
-        ->assertRedirectToRoute('report')
+        ->assertRedirectToRoute(RoutesWebFront::REPORT)
         ->assertSessionHasErrors(['attachments.0']);
 
-    $this->get(route('report'))
+    $this->get(route(RoutesWebFront::REPORT))
         ->assertOk()
         ->assertSeeText('5120 kilobytes');
 
@@ -191,8 +193,8 @@ it('rejects unsupported attachment types without creating a report', function ()
         }
     });
 
-    $this->from(route('report'))
-        ->post(route('report.submit'), [
+    $this->from(route(RoutesWebFront::REPORT))
+        ->post(route(RoutesWebFront::REPORT_SUBMIT), [
             'reporter_name' => 'ReporterName',
             'reporter_contact' => 'Discord: reporter',
             'reported_player_name' => 'ReportedPlayer',

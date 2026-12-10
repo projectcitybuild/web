@@ -10,6 +10,7 @@ use App\Domains\Login\Exceptions\InvalidLoginCredentialsException;
 use App\Domains\Login\UseCases\LoginAccount;
 use App\Http\Controllers\WebController;
 use App\Http\Middleware\MfaAuthenticated;
+use App\Http\Routes\RoutesWebFront;
 use App\Models\Account;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -76,12 +77,12 @@ final class OidcReauthenticationController extends WebController
         $request->session()->regenerate(true);
 
         if (! $account->activated) {
-            $request->session()->put('url.intended', route('front.oidc.reauth', [
+            $request->session()->put('url.intended', route(RoutesWebFront::FRONT_OIDC_REAUTH, [
                 'transaction' => $challenge->transactionId,
                 'challenge' => $challenge->token,
             ]));
 
-            return redirect()->route('front.activate');
+            return redirect()->route(RoutesWebFront::FRONT_ACTIVATE);
         }
 
         if ($account->is_totp_enabled) {

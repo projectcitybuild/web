@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Core\Domains\Auditing\Contracts\LinkableAuditModel;
 use App\Core\Utilities\Traits\HasStaticTable;
+use App\Http\Routes\RoutesWebAdmin;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Auditable;
@@ -43,7 +44,7 @@ class MinecraftWarp extends Model implements AuditableContract, LinkableAuditMod
 
     public function getActivitySubjectLink(): ?string
     {
-        return route('manage.minecraft.warps.edit', $this);
+        return route(RoutesWebAdmin::MANAGE_MINECRAFT_WARPS_EDIT, $this);
     }
 
     public function getActivitySubjectName(): ?string

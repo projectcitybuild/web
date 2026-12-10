@@ -1,6 +1,7 @@
 <?php
 
 use App\Domains\Commands\Data\CommandActorType;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\Account;
 use App\Models\CommandExecution;
 use App\Models\MinecraftPlayer;
@@ -83,7 +84,7 @@ it('filters and sorts command usage for administrators', function () {
         ],
     ]);
 
-    $this->get(route('auditing.command-executions.index', [
+    $this->get(route(RoutesWebAdmin::AUDITING_COMMAND_EXECUTIONS_INDEX, [
         'search' => 'Alpha',
         'actor_type' => CommandActorType::PLAYER->value,
         'outcome' => 'success',
@@ -139,7 +140,7 @@ it('filters command usage by command text', function () {
         ],
     ]);
 
-    $this->get(route('auditing.command-executions.index', ['search' => 'home']))
+    $this->get(route(RoutesWebAdmin::AUDITING_COMMAND_EXECUTIONS_INDEX, ['search' => 'home']))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('CommandExecutions/CommandExecutionList')
@@ -150,7 +151,7 @@ it('filters command usage by command text', function () {
 
 it('rejects invalid command usage filter values', function () {
     $this->actingAs($this->adminAccount())
-        ->get(route('auditing.command-executions.index', [
+        ->get(route(RoutesWebAdmin::AUDITING_COMMAND_EXECUTIONS_INDEX, [
             'actor_type' => 'invalid',
             'outcome' => 'invalid',
         ]))
@@ -159,6 +160,6 @@ it('rejects invalid command usage filter values', function () {
 
 it('forbids non-administrators from viewing command usage', function () {
     $this->actingAs(Account::factory()->create())
-        ->get(route('auditing.command-executions.index'))
+        ->get(route(RoutesWebAdmin::AUDITING_COMMAND_EXECUTIONS_INDEX))
         ->assertForbidden();
 });

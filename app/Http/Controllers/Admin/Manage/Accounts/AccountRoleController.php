@@ -8,6 +8,7 @@ use App\Domains\Permissions\WebManagePermission;
 use App\Http\Controllers\Admin\RendersAdminApp;
 use App\Http\Controllers\WebController;
 use App\Http\Data\AdminAccountRoleData;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\Account;
 use App\Models\Role;
 use Illuminate\Http\RedirectResponse;
@@ -52,7 +53,7 @@ class AccountRoleController extends WebController
         );
         $dispatcher->dispatchForAccount($account);
 
-        return to_route('manage.accounts.show', $account)
+        return to_route(RoutesWebAdmin::MANAGE_ACCOUNTS_SHOW, $account)
             ->with(['success' => 'Roles updated successfully.']);
     }
 }

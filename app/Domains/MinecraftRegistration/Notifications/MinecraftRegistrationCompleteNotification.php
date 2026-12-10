@@ -3,6 +3,7 @@
 namespace App\Domains\MinecraftRegistration\Notifications;
 
 use App\Core\Data\JobQueue;
+use App\Http\Routes\RoutesWebFront;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -47,7 +48,7 @@ final class MinecraftRegistrationCompleteNotification extends Notification imple
             ->line('---')
             ->line('## What\'s next?')
             ->line('If you wish to finish setting-up your Project City Build account, you will need to set a password.')
-            ->action('Reset your password', route('front.password-reset.create'))
+            ->action('Reset your password', route(RoutesWebFront::FRONT_PASSWORD_RESET_CREATE))
             ->line('This step is optional, but we highly recommend it as it grants you access to your player stats, settings and more.')
             ->line('---')
             ->line('## Discord')

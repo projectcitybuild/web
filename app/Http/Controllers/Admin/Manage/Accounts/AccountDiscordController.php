@@ -7,6 +7,7 @@ use App\Domains\Discord\UseCases\DisconnectDiscordAccount;
 use App\Domains\Permissions\AuthorizesPermissions;
 use App\Domains\Permissions\WebManagePermission;
 use App\Http\Controllers\WebController;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\Account;
 use Illuminate\Http\RedirectResponse;
 
@@ -20,7 +21,7 @@ final class AccountDiscordController extends WebController
 
         $discordUserId = $disconnectDiscordAccount->execute($account);
 
-        return to_route('manage.accounts.show', $account)
+        return to_route(RoutesWebAdmin::MANAGE_ACCOUNTS_SHOW, $account)
             ->with('success', $discordUserId === null
                 ? 'No Discord account was linked.'
                 : 'Discord account disconnected successfully.');
@@ -33,13 +34,13 @@ final class AccountDiscordController extends WebController
         $discordUserId = $account->discordAccount()->value('provider_user_id');
 
         if (! is_string($discordUserId)) {
-            return to_route('manage.accounts.show', $account)
+            return to_route(RoutesWebAdmin::MANAGE_ACCOUNTS_SHOW, $account)
                 ->with('error', 'Link a Discord account before requesting a role sync.');
         }
 
         $dispatcher->dispatchForDiscordUserId($discordUserId);
 
-        return to_route('manage.accounts.show', $account)
+        return to_route(RoutesWebAdmin::MANAGE_ACCOUNTS_SHOW, $account)
             ->with('success', 'A Discord role sync has been queued.');
     }
 }

@@ -430,8 +430,8 @@
     <div
         id="donation-dialog-app"
         data-authenticated="{{ auth()->check() ? 'true' : 'false' }}"
-        data-login-url="{{ route('front.login') }}"
-        data-checkout-url="{{ route('front.donations.checkout') }}"
+        data-login-url="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_LOGIN) }}"
+        data-checkout-url="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_DONATIONS_CHECKOUT) }}"
         data-csrf-token="{{ csrf_token() }}"
     ></div>
 @endpush

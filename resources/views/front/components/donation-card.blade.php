@@ -5,7 +5,7 @@
 
     <p class="text-sm text-gray-400 leading-relaxed">
         Donations are essential to keeping our server up and running.
-        As a token of appreciation, donors enjoy exclusive perks, such as additional commands, custom-colored names, and <a href="{{ route('front.donate') }}" class="underline">much more</a>.
+        As a token of appreciation, donors enjoy exclusive perks, such as additional commands, custom-colored names, and <a href="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_DONATE) }}" class="underline">much more</a>.
     </p>
     <p class="text-sm text-gray-400 leading-relaxed">
         Your support helps us maintain and improve the experience for everyone!
@@ -49,7 +49,7 @@
             type="submit"
             variant="filled"
             scheme="secondary"
-            href="{{ route('front.donate') }}"
+            href="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_DONATE) }}"
             class="w-full"
         >
             <svg class="w-6 h-6 text-white" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24">

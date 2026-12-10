@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\MfaAuthenticated;
 use App\Http\Middleware\RequireMfaEnabled;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\MinecraftConfig;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -22,7 +23,7 @@ it('renders the remote config with its explicit page shape', function () {
     ]);
 
     $this->actingAs($account)
-        ->get(route('manage.minecraft.config.create'))
+        ->get(route(RoutesWebAdmin::MANAGE_MINECRAFT_CONFIG_CREATE))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('MinecraftConfig/MinecraftConfig')

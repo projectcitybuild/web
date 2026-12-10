@@ -1,6 +1,7 @@
 <?php
 
 use App\Domains\Permissions\WebManagePermission;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\Account;
 use App\Models\MinecraftPlayer;
 use App\Models\MinecraftPlayerSession;
@@ -41,7 +42,7 @@ it('serializes player list, show, and edit pages through the player DTO', functi
     ]);
 
     $this->actingAs($manager)
-        ->get(route('manage.players.show', $player))
+        ->get(route(RoutesWebAdmin::MANAGE_PLAYERS_SHOW, $player))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('Players/PlayerShow')
@@ -52,7 +53,7 @@ it('serializes player list, show, and edit pages through the player DTO', functi
             ->where('player.account.username', 'contract-player-account')
         );
 
-    $this->get(route('manage.players.edit', $player))
+    $this->get(route(RoutesWebAdmin::MANAGE_PLAYERS_EDIT, $player))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('Players/PlayerEdit')
@@ -62,7 +63,7 @@ it('serializes player list, show, and edit pages through the player DTO', functi
 
     $version = $this->actingAs($manager)
         ->withHeader('X-Inertia', 'true')
-        ->get(route('manage.players.index'))
+        ->get(route(RoutesWebAdmin::MANAGE_PLAYERS_INDEX))
         ->headers->get('X-Inertia-Version');
 
     $this->withHeaders([
@@ -71,7 +72,7 @@ it('serializes player list, show, and edit pages through the player DTO', functi
         'X-Inertia-Partial-Component' => 'Players/PlayerList',
         'X-Inertia-Partial-Data' => 'players',
     ])
-        ->get(route('manage.players.index'))
+        ->get(route(RoutesWebAdmin::MANAGE_PLAYERS_INDEX))
         ->assertOk()
         ->assertJsonPath('props.players.data.0.id', $player->id)
         ->assertJsonMissingPath('props.players.data.0.votes_count')
@@ -85,7 +86,7 @@ it('shows zero votes for a player without vote history', function () {
     $player = MinecraftPlayer::factory()->create();
 
     $this->actingAs($manager)
-        ->get(route('manage.players.show', $player))
+        ->get(route(RoutesWebAdmin::MANAGE_PLAYERS_SHOW, $player))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('player.votes_count', 0)
@@ -98,13 +99,13 @@ it('updates a player linked to an account', function () {
     $player = MinecraftPlayer::factory()->create();
 
     $this->actingAs($manager)
-        ->put(route('manage.players.update', $player), [
+        ->put(route(RoutesWebAdmin::MANAGE_PLAYERS_UPDATE, $player), [
             'uuid' => $player->uuid,
             'alias' => $player->alias,
             'nickname' => null,
             'account_id' => $account->id,
         ])
-        ->assertRedirect(route('manage.players.show', $player));
+        ->assertRedirect(route(RoutesWebAdmin::MANAGE_PLAYERS_SHOW, $player));
 
     expect($player->fresh()->account_id)->toBe($account->id);
 });

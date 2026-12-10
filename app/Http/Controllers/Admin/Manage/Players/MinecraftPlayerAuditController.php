@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin\Manage\Players;
 
 use App\Http\Controllers\WebController;
 use App\Http\Data\AdminAuditListEntryData;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\Account;
 use App\Models\Audit;
 use App\Models\MinecraftPlayer;
@@ -57,7 +58,7 @@ class MinecraftPlayerAuditController extends WebController
                     event: $audit->event,
                     subject: $subjectType.($audit->auditable_id !== null ? ' #'.$audit->auditable_id : ''),
                     createdAt: $audit->created_at->toIso8601String(),
-                    showUrl: route('auditing.activity.audit.show', $audit),
+                    showUrl: route(RoutesWebAdmin::AUDITING_ACTIVITY_AUDIT_SHOW, $audit),
                 ))->toArray();
             });
 

@@ -6,6 +6,7 @@ use App\Domains\EmailChange\UseCases\SendEmailChangeEmail;
 use App\Domains\EmailChange\UseCases\UpdateAccountEmail;
 use App\Http\Controllers\WebController;
 use App\Http\Requests\AccountChangeEmailRequest;
+use App\Http\Routes\RoutesWebFront;
 use App\Models\EmailChange;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -48,7 +49,7 @@ final class UpdateEmailController extends WebController
 
         if ($changeRequest === null) {
             return redirect()
-                ->route('front.account.settings.email')
+                ->route(RoutesWebFront::FRONT_ACCOUNT_SETTINGS_EMAIL)
                 ->withErrors(['error' => 'Invalid or expired link']);
         }
         if ($changeRequest->account->id !== $account->id) {
@@ -61,7 +62,7 @@ final class UpdateEmailController extends WebController
         );
 
         return redirect()
-            ->route('front.account.settings.email')
+            ->route(RoutesWebFront::FRONT_ACCOUNT_SETTINGS_EMAIL)
             ->with(['success' => 'Your email address has been updated']);
     }
 }

@@ -1,6 +1,7 @@
 <?php
 
 use App\Domains\Permissions\WebManagePermission;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\Account;
 use App\Models\Permission;
 use App\Models\Role;
@@ -45,7 +46,7 @@ it('serializes role and assigned permission pages through their DTOs', function 
 
     $version = $this->actingAs($manager)
         ->withHeader('X-Inertia', 'true')
-        ->get(route('manage.roles.index'))
+        ->get(route(RoutesWebAdmin::MANAGE_ROLES_INDEX))
         ->headers->get('X-Inertia-Version');
 
     $this->withHeaders([
@@ -54,7 +55,7 @@ it('serializes role and assigned permission pages through their DTOs', function 
         'X-Inertia-Partial-Component' => 'Roles/RoleList',
         'X-Inertia-Partial-Data' => 'roles',
     ])
-        ->get(route('manage.roles.index'))
+        ->get(route(RoutesWebAdmin::MANAGE_ROLES_INDEX))
         ->assertOk()
         ->assertJsonFragment([
             'id' => $role->id,

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Front\Auth\Mfa;
 use App\Domains\Login\UseCases\LogoutAccount;
 use App\Domains\Mfa\Notifications\MfaBackupCodeUsedNotification;
 use App\Http\Controllers\WebController;
+use App\Http\Routes\RoutesWebFront;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 
@@ -35,7 +36,7 @@ class MfaRecoveryController extends WebController
         $request->session()->regenerateToken();
 
         return redirect()
-            ->route('front.login')
+            ->route(RoutesWebFront::FRONT_LOGIN)
             ->with('success', 'MFA removed. Please login again');
     }
 }

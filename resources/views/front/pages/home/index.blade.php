@@ -110,7 +110,7 @@
                                     </a>
                                 </li>
                                 <li>
-                                    <a href="{{ route('front.maps') }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-blue-300 hover:text-blue-200">
+                                    <a href="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_MAPS) }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-blue-300 hover:text-blue-200">
                                         Real-time map <span aria-hidden="true">→</span>
                                     </a>
                                 </li>
@@ -133,7 +133,7 @@
                                     </a>
                                 </li>
                                 <li>
-                                    <a href="{{ route('front.maps') }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-blue-300 hover:text-blue-200">
+                                    <a href="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_MAPS) }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-blue-300 hover:text-blue-200">
                                         Real-time map <span aria-hidden="true">→</span>
                                     </a>
                                 </li>
@@ -228,7 +228,7 @@
                         <h2 id="connect-heading" class="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Ready to connect?</h2>
                         <p class="mt-3 leading-7 text-gray-300">Find the server address and step-by-step connection instructions.</p>
                     </div>
-                    <a href="{{ route('front.connect') }}" class="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-amber-400 px-5 py-3 text-sm font-bold text-gray-950 transition duration-200 hover:-translate-y-0.5 hover:bg-amber-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 active:translate-y-0 motion-reduce:hover:translate-y-0 motion-reduce:transition-none">
+                    <a href="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_CONNECT) }}" class="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-amber-400 px-5 py-3 text-sm font-bold text-gray-950 transition duration-200 hover:-translate-y-0.5 hover:bg-amber-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 active:translate-y-0 motion-reduce:hover:translate-y-0 motion-reduce:transition-none">
                         How to connect
                         <span aria-hidden="true">→</span>
                     </a>

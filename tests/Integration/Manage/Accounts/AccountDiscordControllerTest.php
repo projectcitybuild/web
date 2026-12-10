@@ -3,6 +3,7 @@
 use App\Core\Data\JobQueue;
 use App\Core\Domains\Discord\Jobs\SyncDiscordRoleJob;
 use App\Domains\Permissions\WebManagePermission;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\Account;
 use App\Models\ExternalAccount;
 use Illuminate\Support\Facades\Bus;
@@ -20,8 +21,8 @@ it('queues a role sync for a linked Discord account', function () {
     Bus::fake([SyncDiscordRoleJob::class]);
 
     $this->actingAs($manager)
-        ->post(route('manage.accounts.discord.sync', $account))
-        ->assertRedirect(route('manage.accounts.show', $account))
+        ->post(route(RoutesWebAdmin::MANAGE_ACCOUNTS_DISCORD_SYNC, $account))
+        ->assertRedirect(route(RoutesWebAdmin::MANAGE_ACCOUNTS_SHOW, $account))
         ->assertSessionHas('success', 'A Discord role sync has been queued.');
 
     Bus::assertDispatched(
@@ -37,8 +38,8 @@ it('does not queue a role sync when no Discord account is linked', function () {
     Bus::fake([SyncDiscordRoleJob::class]);
 
     $this->actingAs($manager)
-        ->post(route('manage.accounts.discord.sync', $account))
-        ->assertRedirect(route('manage.accounts.show', $account))
+        ->post(route(RoutesWebAdmin::MANAGE_ACCOUNTS_DISCORD_SYNC, $account))
+        ->assertRedirect(route(RoutesWebAdmin::MANAGE_ACCOUNTS_SHOW, $account))
         ->assertSessionHas('error', 'Link a Discord account before requesting a role sync.');
 
     Bus::assertNotDispatched(SyncDiscordRoleJob::class);
@@ -51,7 +52,7 @@ it('forbids forcing a Discord role sync without account edit permission', functi
     Bus::fake([SyncDiscordRoleJob::class]);
 
     $this->actingAs($manager)
-        ->post(route('manage.accounts.discord.sync', $account))
+        ->post(route(RoutesWebAdmin::MANAGE_ACCOUNTS_DISCORD_SYNC, $account))
         ->assertForbidden();
 
     Bus::assertNotDispatched(SyncDiscordRoleJob::class);
@@ -69,8 +70,8 @@ it('force disconnects a Discord account and queues role cleanup', function () {
     Bus::fake([SyncDiscordRoleJob::class]);
 
     $this->actingAs($manager)
-        ->delete(route('manage.accounts.discord.destroy', $account))
-        ->assertRedirect(route('manage.accounts.show', $account))
+        ->delete(route(RoutesWebAdmin::MANAGE_ACCOUNTS_DISCORD_DESTROY, $account))
+        ->assertRedirect(route(RoutesWebAdmin::MANAGE_ACCOUNTS_SHOW, $account))
         ->assertSessionHas('success', 'Discord account disconnected successfully.');
 
     $this->assertDatabaseMissing('external_accounts', ['id' => $externalAccount->id]);
@@ -92,7 +93,7 @@ it('forbids disconnecting a Discord account without account edit permission', fu
     Bus::fake([SyncDiscordRoleJob::class]);
 
     $this->actingAs($manager)
-        ->delete(route('manage.accounts.discord.destroy', $account))
+        ->delete(route(RoutesWebAdmin::MANAGE_ACCOUNTS_DISCORD_DESTROY, $account))
         ->assertForbidden();
 
     $this->assertModelExists($externalAccount);

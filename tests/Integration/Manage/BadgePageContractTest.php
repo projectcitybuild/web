@@ -1,6 +1,7 @@
 <?php
 
 use App\Domains\Permissions\WebManagePermission;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\Account;
 use App\Models\Badge;
 use Illuminate\Testing\Fluent\AssertableJson as Assert;
@@ -20,7 +21,7 @@ it('serializes badge list and edit pages through the badge DTO', function () {
     $account->badges()->attach($badge);
 
     $this->actingAs($manager)
-        ->get(route('manage.badges.edit', $badge))
+        ->get(route(RoutesWebAdmin::MANAGE_BADGES_EDIT, $badge))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('Badges/BadgeEdit')
@@ -31,7 +32,7 @@ it('serializes badge list and edit pages through the badge DTO', function () {
 
     $version = $this->actingAs($manager)
         ->withHeader('X-Inertia', 'true')
-        ->get(route('manage.badges.index'))
+        ->get(route(RoutesWebAdmin::MANAGE_BADGES_INDEX))
         ->headers->get('X-Inertia-Version');
 
     $this->withHeaders([
@@ -40,7 +41,7 @@ it('serializes badge list and edit pages through the badge DTO', function () {
         'X-Inertia-Partial-Component' => 'Badges/BadgeList',
         'X-Inertia-Partial-Data' => 'badges',
     ])
-        ->get(route('manage.badges.index'))
+        ->get(route(RoutesWebAdmin::MANAGE_BADGES_INDEX))
         ->assertOk()
         ->assertJsonPath('props.badges.data.0.id', $badge->id)
         ->assertJsonPath('props.badges.data.0.display_name', 'Contract Badge')
@@ -59,7 +60,7 @@ it('lists only accounts assigned a badge', function () {
     Account::factory()->create(['username' => 'OtherAccount']);
 
     $this->actingAs($manager)
-        ->get(route('manage.badges.accounts', $badge))
+        ->get(route(RoutesWebAdmin::MANAGE_BADGES_ACCOUNTS, $badge))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('Badges/BadgeAccountList')

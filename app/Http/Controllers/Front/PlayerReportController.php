@@ -6,6 +6,7 @@ use App\Domains\PlayerReports\Data\PlayerReportVisibility;
 use App\Domains\PlayerReports\Notifications\PlayerReportCreatedNotification;
 use App\Http\Controllers\WebController;
 use App\Http\Requests\StorePlayerReportRequest;
+use App\Http\Routes\RoutesWebFront;
 use App\Models\Account;
 use App\Models\PlayerReport;
 use Illuminate\Http\RedirectResponse;
@@ -74,7 +75,7 @@ final class PlayerReportController extends WebController
 
         $report->notify(new PlayerReportCreatedNotification($report));
 
-        return to_route('report')
+        return to_route(RoutesWebFront::REPORT)
             ->with([
                 'success' => 'Your report has been submitted. Thank you for taking the time to contact us.',
                 'report_id' => $report->id,

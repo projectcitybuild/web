@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Routes\RoutesWebFront;
 use App\Models\Account;
 use App\Models\Badge;
 use App\Models\MinecraftPlayer;
@@ -55,7 +56,7 @@ test('public player profile shows session days, roles, visible badges, stats, ac
         'ends_at' => '2026-05-09 17:10:00',
     ]);
 
-    $response = $this->get(route('front.profile.show', $player->uuid));
+    $response = $this->get(route(RoutesWebFront::FRONT_PROFILE_SHOW, $player->uuid));
 
     $response->assertOk()
         ->assertSee('ExamplePlayer')
@@ -83,7 +84,7 @@ test('public player profile is available without a linked account', function () 
         'alias' => 'UnlinkedPlayer',
     ]);
 
-    $this->get(route('front.profile.show', $player->uuid))
+    $this->get(route(RoutesWebFront::FRONT_PROFILE_SHOW, $player->uuid))
         ->assertOk()
         ->assertSee('UnlinkedPlayer')
         ->assertSee('Guest')
@@ -100,12 +101,12 @@ test('public player profile uses the older linked account creation date for age'
         'created_at' => '2018-01-01 12:00:00',
     ]);
 
-    $this->get(route('front.profile.show', $player->uuid))
+    $this->get(route(RoutesWebFront::FRONT_PROFILE_SHOW, $player->uuid))
         ->assertOk()
         ->assertSee('Since January 1, 2010');
 });
 
 test('public player profile returns not found for an unknown UUID', function () {
-    $this->get(route('front.profile.show', '00000000000000000000000000000000'))
+    $this->get(route(RoutesWebFront::FRONT_PROFILE_SHOW, '00000000000000000000000000000000'))
         ->assertNotFound();
 });

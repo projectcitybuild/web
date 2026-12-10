@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Routes\RoutesWebFront;
 use App\Models\Account;
 use App\Models\AccountActivation;
 use Illuminate\Routing\Middleware\ValidateSignature;
@@ -10,8 +11,8 @@ describe('message page', function () {
         $account = Account::factory()->create();
 
         $this->actingAs($account)
-            ->get(route('front.activate'))
-            ->assertRedirectToRoute('front.account.profile');
+            ->get(route(RoutesWebFront::FRONT_ACTIVATE))
+            ->assertRedirectToRoute(RoutesWebFront::FRONT_ACCOUNT_PROFILE);
     });
 
     it('shows page if not activated', function () {
@@ -20,7 +21,7 @@ describe('message page', function () {
             ->create();
 
         $this->actingAs($account)
-            ->get(route('front.activate'))
+            ->get(route(RoutesWebFront::FRONT_ACTIVATE))
             ->assertSuccessful();
     });
 });
@@ -35,20 +36,20 @@ describe('account activation', function () {
     it('redirects to login if not logged in', function () {
         $this->assertGuest();
         $this->withoutMiddleware(ValidateSignature::class)
-            ->get(route('front.activate.verify', ['token' => 'foobar']))
-            ->assertRedirectToRoute('front.login');
+            ->get(route(RoutesWebFront::FRONT_ACTIVATE_VERIFY, ['token' => 'foobar']))
+            ->assertRedirectToRoute(RoutesWebFront::FRONT_LOGIN);
     });
 
     it('throws exception if signed url is invalid', function () {
         $this->actingAs($this->account)
-            ->get(route('front.activate.verify', ['token' => 'foobar']))
+            ->get(route(RoutesWebFront::FRONT_ACTIVATE_VERIFY, ['token' => 'foobar']))
             ->assertForbidden();
     });
 
     it('throws exception if no token found', function () {
         $this->withoutMiddleware(ValidateSignature::class)
             ->actingAs($this->account)
-            ->get(route('front.activate.verify', ['token' => 'invalid']))
+            ->get(route(RoutesWebFront::FRONT_ACTIVATE_VERIFY, ['token' => 'invalid']))
             ->assertNotFound();
     });
 
@@ -59,8 +60,8 @@ describe('account activation', function () {
 
         $this->withoutMiddleware(ValidateSignature::class)
             ->actingAs($account)
-            ->get(route('front.activate.verify', ['token' => $activation->token]))
-            ->assertRedirectToRoute('front.account.profile');
+            ->get(route(RoutesWebFront::FRONT_ACTIVATE_VERIFY, ['token' => $activation->token]))
+            ->assertRedirectToRoute(RoutesWebFront::FRONT_ACCOUNT_PROFILE);
     });
 
     it('activates the account', function () {
@@ -72,7 +73,7 @@ describe('account activation', function () {
 
         $this->withoutMiddleware(ValidateSignature::class)
             ->actingAs($this->account)
-            ->get(route('front.activate.verify', ['token' => $activation->token]));
+            ->get(route(RoutesWebFront::FRONT_ACTIVATE_VERIFY, ['token' => $activation->token]));
 
         $this->account->refresh();
 
@@ -86,7 +87,7 @@ describe('account activation', function () {
 
         $this->withoutMiddleware(ValidateSignature::class)
             ->actingAs($this->account)
-            ->get(route('front.activate.verify', ['token' => $activation->token]));
+            ->get(route(RoutesWebFront::FRONT_ACTIVATE_VERIFY, ['token' => $activation->token]));
 
         expect(AccountActivation::where('id', $activation->id)->first())
             ->toBeNull();
@@ -104,7 +105,7 @@ describe('account activation', function () {
 
         $this->withoutMiddleware(ValidateSignature::class)
             ->actingAs($account)
-            ->get(route('front.activate.verify', ['token' => $activation->token]))
+            ->get(route(RoutesWebFront::FRONT_ACTIVATE_VERIFY, ['token' => $activation->token]))
             ->assertRedirect('/my/path');
 
         Session::remove('url.intended');

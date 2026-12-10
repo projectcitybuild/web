@@ -8,6 +8,7 @@ use App\Domains\Permissions\WebManagePermission;
 use App\Http\Controllers\Admin\RendersAdminApp;
 use App\Http\Controllers\WebController;
 use App\Http\Data\MinecraftConfigPageData;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\MinecraftConfig;
 use Illuminate\Http\Request;
 use Inertia\Response;
@@ -49,7 +50,7 @@ class MinecraftConfigController extends WebController
 
         MinecraftConfigUpdated::dispatch($config);
 
-        return to_route('manage.minecraft.config.create', $config)
+        return to_route(RoutesWebAdmin::MANAGE_MINECRAFT_CONFIG_CREATE, $config)
             ->with(['success' => 'Config successfully updated']);
     }
 }

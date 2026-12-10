@@ -9,6 +9,7 @@ use App\Domains\Login\UseCases\LoginAccount;
 use App\Http\Controllers\WebController;
 use App\Http\Middleware\MfaAuthenticated;
 use App\Http\Requests\LoginRequest;
+use App\Http\Routes\RoutesWebFront;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\ValidationException;
@@ -49,6 +50,6 @@ final class LoginController extends WebController
             $authenticationRecorder->markAuthenticated('web', $account);
         }
 
-        return redirect()->intended(route('front.account.profile'));
+        return redirect()->intended(route(RoutesWebFront::FRONT_ACCOUNT_PROFILE));
     }
 }

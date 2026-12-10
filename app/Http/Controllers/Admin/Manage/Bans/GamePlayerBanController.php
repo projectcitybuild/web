@@ -20,6 +20,7 @@ use App\Http\Filters\DateFilter;
 use App\Http\Filters\LikeFilter;
 use App\Http\Filters\PlayerBanHasExpiryFilter;
 use App\Http\Filters\PlayerBanStatusFilter;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\GamePlayerBan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -126,7 +127,7 @@ class GamePlayerBanController extends WebController
             ),
         );
 
-        return to_route('manage.player-bans.index')
+        return to_route(RoutesWebAdmin::MANAGE_PLAYER_BANS_INDEX)
             ->with(['success' => 'Ban created successfully.']);
     }
 
@@ -178,7 +179,7 @@ class GamePlayerBanController extends WebController
             ),
         );
 
-        return to_route('manage.player-bans.index')
+        return to_route(RoutesWebAdmin::MANAGE_PLAYER_BANS_INDEX)
             ->with(['success' => 'Ban updated successfully.']);
     }
 
@@ -188,7 +189,7 @@ class GamePlayerBanController extends WebController
 
         $this->playerBanService->delete(id: $playerBan->id);
 
-        return to_route('manage.player-bans.index')
+        return to_route(RoutesWebAdmin::MANAGE_PLAYER_BANS_INDEX)
             ->with(['success' => 'Ban deleted successfully.']);
     }
 }

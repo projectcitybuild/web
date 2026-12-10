@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\Account;
 use App\Models\Audit;
 use App\Models\MinecraftPlayer;
@@ -19,7 +20,7 @@ it('renders audit records in the auditing application', function () {
     $server = Server::factory()->create(['name' => 'Audited Server']);
     $audit = $server->audits()->where('event', 'created')->firstOrFail();
 
-    $this->get(route('auditing.index', [
+    $this->get(route(RoutesWebAdmin::AUDITING_INDEX, [
         'auditable_type' => $audit->auditable_type,
         'audit_event' => 'created',
     ]))
@@ -31,7 +32,7 @@ it('renders audit records in the auditing application', function () {
             ->where('audits.data.0.id', $audit->id)
             ->where('audits.data.0.action', 'Server created')
             ->where('audits.data.0.subject', 'Server #'.$server->id)
-            ->where('audits.data.0.showUrl', route('auditing.activity.audit.show', $audit))
+            ->where('audits.data.0.showUrl', route(RoutesWebAdmin::AUDITING_ACTIVITY_AUDIT_SHOW, $audit))
         );
 });
 
@@ -56,7 +57,7 @@ it('renders player operator elevations with duration details', function () {
         'ended_at' => now()->addHour(),
     ]);
 
-    $this->get(route('auditing.op-elevations.index'))
+    $this->get(route(RoutesWebAdmin::AUDITING_OP_ELEVATIONS_INDEX))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('OpElevations/OpElevationList')
@@ -78,7 +79,7 @@ it('shows audit changes to administrators', function () {
     $server = Server::factory()->create(['name' => 'Audited Server']);
     $audit = $server->audits()->where('event', 'created')->firstOrFail();
 
-    $this->get(route('auditing.activity.audit.show', $audit))
+    $this->get(route(RoutesWebAdmin::AUDITING_ACTIVITY_AUDIT_SHOW, $audit))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('Activity/AuditShow')
@@ -101,7 +102,7 @@ it('renders array audit entries to administrators', function () {
         'new_values' => ['role_names' => ['member', 'admin']],
     ]);
 
-    $this->get(route('auditing.activity.audit.show', $audit))
+    $this->get(route(RoutesWebAdmin::AUDITING_ACTIVITY_AUDIT_SHOW, $audit))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('Activity/AuditShow')
@@ -126,15 +127,15 @@ it('forbids non-admins from accessing the auditing area', function () {
     ]);
 
     $this->actingAs(Account::factory()->create())
-        ->get(route('auditing.index'))
+        ->get(route(RoutesWebAdmin::AUDITING_INDEX))
         ->assertForbidden();
 
     $this->actingAs(Account::factory()->create())
-        ->get(route('auditing.activity.audit.show', $audit))
+        ->get(route(RoutesWebAdmin::AUDITING_ACTIVITY_AUDIT_SHOW, $audit))
         ->assertForbidden();
 
     $this->actingAs(Account::factory()->create())
-        ->get(route('auditing.op-elevations.index'))
+        ->get(route(RoutesWebAdmin::AUDITING_OP_ELEVATIONS_INDEX))
         ->assertForbidden();
 });
 
@@ -147,7 +148,7 @@ it('includes recent audit records in the management overview', function () {
     $server = Server::factory()->create(['name' => 'Recent Audited Server']);
     $audit = $server->audits()->where('event', 'created')->firstOrFail();
 
-    $this->get(route('manage.index'))
+    $this->get(route(RoutesWebAdmin::MANAGE_INDEX))
         ->assertInertia(fn (Assert $page) => $page
             ->component('Home')
             ->where('recentActivities.0', [
@@ -160,6 +161,6 @@ it('includes recent audit records in the management overview', function () {
                 'createdAt' => $audit->created_at->toIso8601String(),
                 'when' => '0s ago',
             ])
-            ->where('activityUrl', route('auditing.index'))
+            ->where('activityUrl', route(RoutesWebAdmin::AUDITING_INDEX))
         );
 });

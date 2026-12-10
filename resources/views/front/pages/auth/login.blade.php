@@ -8,7 +8,7 @@
 
 @section('content')
     <form
-        method="post" action="{{ route('front.login.submit') }}"
+        method="post" action="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_LOGIN_SUBMIT) }}"
         class="flex flex-col"
     >
         @csrf
@@ -71,14 +71,14 @@
                 > Stay logged in
             </div>
 
-            <a href="{{ route('front.password-reset.create') }}" class="text-sm text-blue-600">Forgot your password?</a>
+            <a href="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_PASSWORD_RESET_CREATE) }}" class="text-sm text-blue-600">Forgot your password?</a>
         </div>
 
         <x-front::button type="submit" variant="filled" class="mt-12">Sign In</x-button>
 
         <div class="mt-12 m-auto">
             <span class="text-gray-500">
-                Don't have an account? <a href="{{ route('front.register') }}" class="text-blue-600 font-bold">Register for free</a>
+                Don't have an account? <a href="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_REGISTER) }}" class="text-blue-600 font-bold">Register for free</a>
             </span>
         </div>
     </form>

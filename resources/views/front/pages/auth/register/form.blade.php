@@ -6,7 +6,7 @@
 @section('content')
     <form
         method="post"
-        action="{{ route('front.register.submit') }}"
+        action="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_REGISTER_SUBMIT) }}"
         id="form"
         class="flex flex-col"
     >
@@ -83,8 +83,8 @@
             >
             <span class="text-xs">
                 I agree to the
-                <a href="{{ route('terms') }}" class="text-blue-600" target="_blank" rel="noopener noreferrer">terms and conditions</a> and
-                <a href="{{ route('privacy') }}" class="text-blue-600" target="_blank" rel="noopener noreferrer">privacy policy</a>
+                <a href="{{ route(\App\Http\Routes\RoutesWebRedirects::TERMS) }}" class="text-blue-600" target="_blank" rel="noopener noreferrer">terms and conditions</a> and
+                <a href="{{ route(\App\Http\Routes\RoutesWebRedirects::PRIVACY) }}" class="text-blue-600" target="_blank" rel="noopener noreferrer">privacy policy</a>
             </span>
         </div>
         @error('terms')
@@ -106,7 +106,7 @@
 
         <div class="mt-12 m-auto">
             <span class="text-gray-500">
-                Already have an account? <a href="{{ route('front.login') }}" class="text-blue-600 font-bold">Sign in</a>
+                Already have an account? <a href="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_LOGIN) }}" class="text-blue-600 font-bold">Sign in</a>
             </span>
         </div>
     </form>

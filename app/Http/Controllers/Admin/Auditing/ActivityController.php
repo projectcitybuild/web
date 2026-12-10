@@ -16,6 +16,7 @@ use App\Http\Data\AdminAuditDetailData;
 use App\Http\Data\AdminAuditListEntryData;
 use App\Http\Data\AdminAuditTypeData;
 use App\Http\Data\AdminAuditValueData;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\Audit;
 use BackedEnum;
 use DateTimeInterface;
@@ -65,7 +66,7 @@ class ActivityController extends WebController
                     event: $audit->event,
                     subject: $subjectType.($audit->auditable_id !== null ? ' #'.$audit->auditable_id : ''),
                     createdAt: $audit->created_at->toIso8601String(),
-                    showUrl: route('auditing.activity.audit.show', $audit),
+                    showUrl: route(RoutesWebAdmin::AUDITING_ACTIVITY_AUDIT_SHOW, $audit),
                 ))->toArray();
             });
 
@@ -94,7 +95,7 @@ class ActivityController extends WebController
                 'auditable_type' => $activeAuditFilters['auditable_type'] ?? '',
                 'audit_event' => $activeAuditFilters['audit_event'] ?? '',
             ],
-            'indexUrl' => route('auditing.index'),
+            'indexUrl' => route(RoutesWebAdmin::AUDITING_INDEX),
             ...$sortState,
         ]);
     }
@@ -146,7 +147,7 @@ class ActivityController extends WebController
                 createdAt: $audit->created_at->toIso8601String(),
                 changes: $changes->all(),
             ),
-            'indexUrl' => route('auditing.index'),
+            'indexUrl' => route(RoutesWebAdmin::AUDITING_INDEX),
         ]);
     }
 

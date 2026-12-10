@@ -2,6 +2,7 @@
 
 namespace App\Http\Data;
 
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\PlayerOpElevation;
 use Spatie\LaravelData\Data;
 
@@ -28,7 +29,7 @@ class AdminPlayerOpElevationData extends Data
             endedAt: $elevation->ended_at->toIso8601String(),
             isActive: $elevation->ended_at->isFuture(),
             grantor: $elevation->creationAudit?->user?->username,
-            showUrl: route('auditing.op-elevations.show', $elevation),
+            showUrl: route(RoutesWebAdmin::AUDITING_OP_ELEVATIONS_SHOW, $elevation),
         );
     }
 }

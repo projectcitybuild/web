@@ -12,6 +12,7 @@ use App\Http\Middleware\RequireActivation;
 use App\Http\Middleware\RequireMfaEnabled;
 use App\Http\Middleware\RequirePassword;
 use App\Http\Middleware\RequireServerToken;
+use App\Http\Routes\RoutesWebFront;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -53,7 +54,7 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleInertiaRequests::class,
         ]);
         $middleware->redirectGuestsTo(
-            fn (Request $request) => route('front.login'),
+            fn (Request $request) => route(RoutesWebFront::FRONT_LOGIN),
         );
         $middleware->alias([
             'active-mfa' => ActiveMfaSession::class,

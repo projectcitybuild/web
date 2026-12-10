@@ -6,6 +6,7 @@ use App\Core\Domains\Auditing\AuditAttributes;
 use App\Core\Domains\Auditing\Contracts\LinkableAuditModel;
 use App\Core\Utilities\Traits\HasStaticTable;
 use App\Domains\Bans\Data\UnbanType;
+use App\Http\Routes\RoutesWebAdmin;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -163,7 +164,7 @@ final class GamePlayerBan extends Model implements AuditableContract, LinkableAu
 
     public function getActivitySubjectLink(): ?string
     {
-        return route('manage.player-bans.edit', $this);
+        return route(RoutesWebAdmin::MANAGE_PLAYER_BANS_EDIT, $this);
     }
 
     public function getActivitySubjectName(): ?string

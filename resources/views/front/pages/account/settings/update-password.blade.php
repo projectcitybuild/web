@@ -21,7 +21,7 @@
 
     <form
         method="post"
-        action="{{ route('front.account.settings.password.store') }}"
+        action="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_ACCOUNT_SETTINGS_PASSWORD_STORE) }}"
         class="flex max-w-xl flex-col items-start"
     >
         @csrf

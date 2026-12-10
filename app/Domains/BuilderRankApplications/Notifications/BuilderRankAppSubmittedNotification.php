@@ -9,6 +9,8 @@ use App\Core\Domains\Discord\Data\DiscordEmbedField;
 use App\Core\Domains\Discord\Data\DiscordMessage;
 use App\Core\Domains\Discord\Data\DiscordPoll;
 use App\Core\Domains\Discord\Data\DiscordPollMedia;
+use App\Http\Routes\RoutesWebAdmin;
+use App\Http\Routes\RoutesWebFront;
 use App\Models\BuilderRankApplication;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -68,7 +70,7 @@ class BuilderRankAppSubmittedNotification extends Notification implements Should
             ->line('The Architect Council will review your submission as soon as possible.')
             ->action(
                 text: 'Check Application Status',
-                url: route('front.rank-up.status', $this->builderRankApplication->id),
+                url: route(RoutesWebFront::FRONT_RANK_UP_STATUS, $this->builderRankApplication->id),
             )
             ->line('If you have any questions, please feel free to reach out to architects or staff at any time.');
     }
@@ -95,7 +97,7 @@ class BuilderRankAppSubmittedNotification extends Notification implements Should
             embeds: [
                 new DiscordEmbed(
                     title: 'Builder Rank Application',
-                    url: route('review.builder-ranks.show', $this->builderRankApplication),
+                    url: route(RoutesWebAdmin::REVIEW_BUILDER_RANKS_SHOW, $this->builderRankApplication),
                     author: new DiscordAuthor(
                         name: $this->builderRankApplication->minecraft_alias,
                     ),

@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Core\Domains\Auditing\AuditAttributes;
 use App\Core\Domains\Auditing\Contracts\LinkableAuditModel;
 use App\Core\Utilities\Traits\HasStaticTable;
+use App\Http\Routes\RoutesWebAdmin;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Auditable;
@@ -32,7 +33,7 @@ final class Server extends Model implements AuditableContract, LinkableAuditMode
 
     public function getActivitySubjectLink(): ?string
     {
-        return route('manage.servers.edit', $this);
+        return route(RoutesWebAdmin::MANAGE_SERVERS_EDIT, $this);
     }
 
     public function getActivitySubjectName(): ?string

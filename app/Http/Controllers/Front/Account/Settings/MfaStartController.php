@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Front\Account\Settings;
 
 use App\Http\Controllers\WebController;
+use App\Http\Routes\RoutesWebFront;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Str;
@@ -26,6 +27,6 @@ class MfaStartController extends WebController
         $request->user()->totp_backup_code = Crypt::encryptString($backupCode);
         $request->user()->save();
 
-        return redirect()->route('front.account.settings.mfa.setup');
+        return redirect()->route(RoutesWebFront::FRONT_ACCOUNT_SETTINGS_MFA_SETUP);
     }
 }

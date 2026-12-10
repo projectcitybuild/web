@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\RendersAdminApp;
 use App\Http\Controllers\Admin\SortsAdminLists;
 use App\Http\Controllers\WebController;
 use App\Http\Data\AdminPermissionData;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\Permission;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -57,7 +58,7 @@ class PermissionsController extends WebController
 
         Permission::create($validated);
 
-        return to_route('manage.permissions.index')
+        return to_route(RoutesWebAdmin::MANAGE_PERMISSIONS_INDEX)
             ->with(['success' => 'Permission created successfully.']);
     }
 
@@ -80,7 +81,7 @@ class PermissionsController extends WebController
 
         $permission->update($validated);
 
-        return to_route('manage.permissions.index')
+        return to_route(RoutesWebAdmin::MANAGE_PERMISSIONS_INDEX)
             ->with(['success' => 'Permission updated successfully.']);
     }
 
@@ -91,7 +92,7 @@ class PermissionsController extends WebController
         $permission->roles()->detach();
         $permission->delete();
 
-        return to_route('manage.permissions.index')
+        return to_route(RoutesWebAdmin::MANAGE_PERMISSIONS_INDEX)
             ->with(['success' => 'Permission deleted successfully.']);
     }
 }

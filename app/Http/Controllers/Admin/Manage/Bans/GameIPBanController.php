@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\RendersAdminApp;
 use App\Http\Controllers\Admin\SortsAdminLists;
 use App\Http\Controllers\WebController;
 use App\Http\Data\AdminGameIPBanData;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\GameIPBan;
 use App\Models\MinecraftPlayer;
 use Illuminate\Http\Request;
@@ -79,7 +80,7 @@ class GameIPBanController extends WebController
 
         IpAddressBanned::dispatch($ban);
 
-        return to_route('manage.ip-bans.index')
+        return to_route(RoutesWebAdmin::MANAGE_IP_BANS_INDEX)
             ->with(['success' => 'Ban created successfully']);
     }
 
@@ -108,7 +109,7 @@ class GameIPBanController extends WebController
 
         $ipBan->update($validated);
 
-        return to_route('manage.ip-bans.index')
+        return to_route(RoutesWebAdmin::MANAGE_IP_BANS_INDEX)
             ->with(['success' => 'Ban updated successfully']);
     }
 
@@ -118,7 +119,7 @@ class GameIPBanController extends WebController
 
         $ipBan->delete();
 
-        return to_route('manage.ip-bans.index')
+        return to_route(RoutesWebAdmin::MANAGE_IP_BANS_INDEX)
             ->with(['success' => 'Ban deleted successfully']);
     }
 }

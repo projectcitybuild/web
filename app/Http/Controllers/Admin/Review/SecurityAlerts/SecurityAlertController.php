@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\RendersAdminApp;
 use App\Http\Controllers\WebController;
 use App\Http\Data\AdminSecurityAlertData;
 use App\Http\Data\AdminSecurityAlertListData;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\Account;
 use App\Models\Audit;
 use App\Models\MinecraftPlayer;
@@ -356,7 +357,7 @@ final class SecurityAlertController extends WebController
 
     private function redirectToAlert(SecurityAlert $securityAlert, string $message): RedirectResponse
     {
-        return to_route('review.security-alerts.show', $securityAlert)
+        return to_route(RoutesWebAdmin::REVIEW_SECURITY_ALERTS_SHOW, $securityAlert)
             ->with(['success' => $message]);
     }
 }

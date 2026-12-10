@@ -22,29 +22,29 @@
             </header>
 
             <nav aria-label="Account sections" class="flex gap-1 overflow-x-auto border-b border-white/10">
-                <x-front::account-tab href="{{ route('front.account.profile') }}" :active="request()->routeIs('front.account.profile')">Overview</x-front::account-tab>
-                <x-front::account-tab href="{{ route('front.account.donations') }}" :active="request()->routeIs('front.account.donations')">Donations</x-front::account-tab>
-                <x-front::account-tab href="{{ route('front.account.records') }}" :active="request()->routeIs('front.account.records')">Records</x-front::account-tab>
-                <x-front::account-tab href="{{ route('front.account.settings') }}" :active="request()->routeIs('front.account.settings*')">Settings</x-front::account-tab>
+                <x-front::account-tab href="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_ACCOUNT_PROFILE) }}" :active="request()->routeIs(\App\Http\Routes\RoutesWebFront::FRONT_ACCOUNT_PROFILE->value)">Overview</x-front::account-tab>
+                <x-front::account-tab href="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_ACCOUNT_DONATIONS) }}" :active="request()->routeIs(\App\Http\Routes\RoutesWebFront::FRONT_ACCOUNT_DONATIONS->value)">Donations</x-front::account-tab>
+                <x-front::account-tab href="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_ACCOUNT_RECORDS) }}" :active="request()->routeIs(\App\Http\Routes\RoutesWebFront::FRONT_ACCOUNT_RECORDS->value)">Records</x-front::account-tab>
+                <x-front::account-tab href="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_ACCOUNT_SETTINGS) }}" :active="request()->routeIs(\App\Http\Routes\RoutesWebFront::FRONT_ACCOUNT_SETTINGS->value.'*')">Settings</x-front::account-tab>
             </nav>
 
             <div @class([
                 'grid gap-6 lg:items-start',
-                'lg:grid-cols-[15rem_minmax(0,1fr)]' => request()->routeIs('front.account.settings*'),
+                'lg:grid-cols-[15rem_minmax(0,1fr)]' => request()->routeIs(\App\Http\Routes\RoutesWebFront::FRONT_ACCOUNT_SETTINGS->value.'*'),
             ])>
-                @if (request()->routeIs('front.account.settings*'))
+                @if (request()->routeIs(\App\Http\Routes\RoutesWebFront::FRONT_ACCOUNT_SETTINGS->value.'*'))
                     <aside>
                         <nav aria-label="Account settings" class="space-y-4 rounded-2xl border border-white/10 bg-gray-900/60 p-3 shadow-xl shadow-black/10 backdrop-blur">
                             <div>
                                 <p class="px-3 pb-1 pt-1 text-[11px] font-bold uppercase tracking-[0.18em] text-gray-500">Profile</p>
-                                <x-front::account-nav-link href="{{ route('front.account.settings.username') }}" :active="request()->routeIs('front.account.settings.username*')">Username</x-front::account-nav-link>
+                                <x-front::account-nav-link href="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_ACCOUNT_SETTINGS_USERNAME) }}" :active="request()->routeIs(\App\Http\Routes\RoutesWebFront::FRONT_ACCOUNT_SETTINGS_USERNAME->value.'*')">Username</x-front::account-nav-link>
                             </div>
                             <div>
                                 <p class="px-3 pb-1 pt-1 text-[11px] font-bold uppercase tracking-[0.18em] text-gray-500">Security</p>
                                 <div class="grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-1">
-                                    <x-front::account-nav-link href="{{ route('front.account.settings.email') }}" :active="request()->routeIs('front.account.settings.email*')">Email address</x-front::account-nav-link>
-                                    <x-front::account-nav-link href="{{ route('front.account.settings.password') }}" :active="request()->routeIs('front.account.settings.password*')">Password</x-front::account-nav-link>
-                                    <x-front::account-nav-link href="{{ route('front.account.settings.mfa') }}" :active="request()->routeIs('front.account.settings.mfa*')">
+                                    <x-front::account-nav-link href="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_ACCOUNT_SETTINGS_EMAIL) }}" :active="request()->routeIs(\App\Http\Routes\RoutesWebFront::FRONT_ACCOUNT_SETTINGS_EMAIL->value.'*')">Email address</x-front::account-nav-link>
+                                    <x-front::account-nav-link href="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_ACCOUNT_SETTINGS_PASSWORD) }}" :active="request()->routeIs(\App\Http\Routes\RoutesWebFront::FRONT_ACCOUNT_SETTINGS_PASSWORD->value.'*')">Password</x-front::account-nav-link>
+                                    <x-front::account-nav-link href="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_ACCOUNT_SETTINGS_MFA) }}" :active="request()->routeIs(\App\Http\Routes\RoutesWebFront::FRONT_ACCOUNT_SETTINGS_MFA->value.'*')">
                                         <span class="flex min-w-0 items-center justify-between gap-2">
                                             <span>Two-factor auth</span>
                                             <span @class([
@@ -58,11 +58,11 @@
                             </div>
                             <div>
                                 <p class="px-3 pb-1 pt-1 text-[11px] font-bold uppercase tracking-[0.18em] text-gray-500">Integrations</p>
-                                <x-front::account-nav-link href="{{ route('front.account.settings.discord') }}" :active="request()->routeIs('front.account.settings.discord*')">Discord</x-front::account-nav-link>
+                                <x-front::account-nav-link href="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_ACCOUNT_SETTINGS_DISCORD) }}" :active="request()->routeIs(\App\Http\Routes\RoutesWebFront::FRONT_ACCOUNT_SETTINGS_DISCORD->value.'*')">Discord</x-front::account-nav-link>
                             </div>
                             <div>
                                 <p class="px-3 pb-1 pt-1 text-[11px] font-bold uppercase tracking-[0.18em] text-gray-500">Billing</p>
-                                <x-front::account-nav-link href="{{ route('front.account.settings.billing') }}" :active="request()->routeIs('front.account.settings.billing')">
+                                <x-front::account-nav-link href="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_ACCOUNT_SETTINGS_BILLING) }}" :active="request()->routeIs(\App\Http\Routes\RoutesWebFront::FRONT_ACCOUNT_SETTINGS_BILLING->value)">
                                     Payment methods
                                     <svg class="size-4 shrink-0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                         <path stroke="none" d="M0 0h24v24H0z" fill="none" />

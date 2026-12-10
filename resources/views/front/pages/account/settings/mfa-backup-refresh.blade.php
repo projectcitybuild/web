@@ -15,10 +15,10 @@
         <p class="mt-2 text-sm leading-6 text-gray-300">The old backup code will stop working and you will need to safely store the new one.</p>
     </div>
 
-    <form action="{{ route('front.account.settings.mfa.reset-backup.confirm') }}" method="post" class="mt-8 flex flex-wrap gap-3">
+    <form action="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_ACCOUNT_SETTINGS_MFA_RESET_BACKUP_CONFIRM) }}" method="post" class="mt-8 flex flex-wrap gap-3">
         @csrf
 
-        <x-front::button variant="outlined" size="md" href="{{ route('front.account.settings.mfa') }}">
+        <x-front::button variant="outlined" size="md" href="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_ACCOUNT_SETTINGS_MFA) }}">
             Cancel
         </x-button>
 

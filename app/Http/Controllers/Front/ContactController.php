@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Front;
 use App\Domains\Contact\Notifications\ContactNotification;
 use App\Http\Controllers\WebController;
 use App\Http\Requests\ContactRequest;
+use App\Http\Routes\RoutesWebFront;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 
@@ -45,7 +46,7 @@ final class ContactController extends WebController
         ]);
 
         return redirect()
-            ->route('front.contact')
+            ->route(RoutesWebFront::FRONT_CONTACT)
             ->with(['success' => 'Your inquiry has been submitted. Thank you']);
     }
 }

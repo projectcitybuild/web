@@ -6,6 +6,7 @@ use App\Core\Data\JobQueue;
 use App\Core\Domains\Discord\Data\DiscordEmbed;
 use App\Core\Domains\Discord\Data\DiscordEmbedField;
 use App\Core\Domains\Discord\Data\DiscordMessage;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\SecurityAlert;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -46,7 +47,7 @@ final class SecurityAlertResolvedNotification extends Notification implements Sh
                 new DiscordEmbed(
                     title: Str::limit('Resolved: '.$alert->title, 256),
                     description: Str::limit($alert->description, 4096),
-                    url: route('review.security-alerts.show', $alert),
+                    url: route(RoutesWebAdmin::REVIEW_SECURITY_ALERTS_SHOW, $alert),
                     color: '36A64F',
                     fields: [
                         new DiscordEmbedField('Severity', strtoupper($alert->severity->value), true),

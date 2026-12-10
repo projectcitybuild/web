@@ -12,7 +12,7 @@
                 <p class="text-xs font-bold uppercase tracking-[0.18em] text-amber-400">Build rank</p>
                 <h2 id="builder-applications-heading" class="mt-1 text-2xl font-bold text-white">Builder rank applications</h2>
             </div>
-            <a href="{{ route('front.rank-up') }}" class="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-amber-400 px-4 py-2 text-sm font-bold text-gray-950 transition-colors hover:bg-amber-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400">
+            <a href="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_RANK_UP) }}" class="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-amber-400 px-4 py-2 text-sm font-bold text-gray-950 transition-colors hover:bg-amber-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400">
                 Create application
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4" aria-hidden="true">
                     <path fill-rule="evenodd" d="M2 10a.75.75 0 0 1 .75-.75h12.59l-2.1-1.95a.75.75 0 1 1 1.02-1.1l3.5 3.25a.75.75 0 0 1 0 1.1l-3.5 3.25a.75.75 0 1 1-1.02-1.1l2.1-1.95H2.75A.75.75 0 0 1 2 10Z" clip-rule="evenodd" />
@@ -40,7 +40,7 @@
                     @foreach ($builderRankApplications as $app)
                         <tr class="transition-colors hover:bg-white/[0.03]">
                             <td class="whitespace-nowrap px-4 py-4">
-                                <a href="{{ route('front.rank-up.status', $app) }}" class="font-medium text-amber-200 hover:text-amber-100">
+                                <a href="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_RANK_UP_STATUS, $app) }}" class="font-medium text-amber-200 hover:text-amber-100">
                                     {{ $app->created_at?->utc() ?? "Unknown" }}
                                 </a>
                             </td>
@@ -61,7 +61,7 @@
                 <p class="text-xs font-bold uppercase tracking-[0.18em] text-amber-400">Account support</p>
                 <h2 id="ban-appeals-heading" class="mt-1 text-2xl font-bold text-white">Ban appeals</h2>
             </div>
-            <a href="{{ route('front.appeal') }}" class="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-white/15 px-4 py-2 text-sm font-semibold text-gray-200 transition-colors hover:border-amber-400/40 hover:bg-amber-400/5 hover:text-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400">
+            <a href="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_APPEAL) }}" class="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-white/15 px-4 py-2 text-sm font-semibold text-gray-200 transition-colors hover:border-amber-400/40 hover:bg-amber-400/5 hover:text-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400">
                 Create appeal
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4" aria-hidden="true">
                     <path fill-rule="evenodd" d="M2 10a.75.75 0 0 1 .75-.75h12.59l-2.1-1.95a.75.75 0 1 1 1.02-1.1l3.5 3.25a.75.75 0 0 1 0 1.1l-3.5 3.25a.75.75 0 1 1-1.02-1.1l2.1-1.95H2.75A.75.75 0 0 1 2 10Z" clip-rule="evenodd" />
@@ -88,7 +88,7 @@
                     @foreach ($banAppeals as $banAppeal)
                         <tr class="transition-colors hover:bg-white/[0.03]">
                             <td class="whitespace-nowrap px-4 py-4">
-                                <a href="{{ route('front.appeal.show', $banAppeal) }}" class="font-medium text-amber-200 hover:text-amber-100">
+                                <a href="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_APPEAL_SHOW, $banAppeal) }}" class="font-medium text-amber-200 hover:text-amber-100">
                                     {{ $banAppeal->created_at?->utc() ?? "Unknown" }}
                                 </a>
                             </td>

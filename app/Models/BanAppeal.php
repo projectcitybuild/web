@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Core\Domains\Auditing\Contracts\LinkableAuditModel;
 use App\Core\Utilities\Traits\HasStaticTable;
 use App\Domains\BanAppeals\Data\BanAppealStatus;
+use App\Http\Routes\RoutesWebAdmin;
+use App\Http\Routes\RoutesWebFront;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -94,9 +96,9 @@ class BanAppeal extends Model implements AuditableContract, LinkableAuditModel
 
     public function showLink(): string
     {
-        return $this->is_account_verified ?
-            route('front.appeal.show', $this) :
-            URL::signedRoute('front.appeal.show', ['banAppeal' => $this]);
+        return $this->is_account_verified
+            ? route(RoutesWebFront::FRONT_APPEAL_SHOW, $this)
+            : URL::signedRoute(RoutesWebFront::FRONT_APPEAL_SHOW, ['banAppeal' => $this]);
     }
 
     public function getDecisionTempbanDuration()
@@ -110,7 +112,7 @@ class BanAppeal extends Model implements AuditableContract, LinkableAuditModel
 
     public function getActivitySubjectLink(): ?string
     {
-        return route('review.ban-appeals.show', $this);
+        return route(RoutesWebAdmin::REVIEW_BAN_APPEALS_SHOW, ['banAppeal' => $this]);
     }
 
     public function getActivitySubjectName(): ?string

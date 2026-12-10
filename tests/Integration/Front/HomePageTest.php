@@ -4,6 +4,7 @@ use App\Domains\Instagram\InstagramAuth;
 use App\Domains\Instagram\InstagramMediaFeed;
 use App\Domains\Instagram\Jobs\RefreshInstagramAccessTokenJob;
 use App\Domains\Instagram\Jobs\RefreshInstagramMediaFeedJob;
+use App\Http\Routes\RoutesWebFront;
 use App\Models\Account;
 use App\Models\MinecraftPlayer;
 use App\Models\MinecraftPlayerSession;
@@ -117,20 +118,20 @@ test('homepage shows the latest Instagram photo posts', function () {
 
     Http::assertSentCount(4);
 
-    $response = $this->get(route('front.home'));
+    $response = $this->get(route(RoutesWebFront::FRONT_HOME));
 
     $response->assertOk()
         ->assertSeeInOrder([
-            route('front.instagram.image', ['imageKey' => hash('sha256', 'https://www.instagram.com/p/LATEST123/')]),
-            route('front.instagram.image', ['imageKey' => hash('sha256', 'https://www.instagram.com/p/CAROUSEL123/')]),
-            route('front.instagram.image', ['imageKey' => hash('sha256', 'https://www.instagram.com/p/OLDER123/')]),
+            route(RoutesWebFront::FRONT_INSTAGRAM_IMAGE, ['imageKey' => hash('sha256', 'https://www.instagram.com/p/LATEST123/')]),
+            route(RoutesWebFront::FRONT_INSTAGRAM_IMAGE, ['imageKey' => hash('sha256', 'https://www.instagram.com/p/CAROUSEL123/')]),
+            route(RoutesWebFront::FRONT_INSTAGRAM_IMAGE, ['imageKey' => hash('sha256', 'https://www.instagram.com/p/OLDER123/')]),
         ], false)
         ->assertSee('The latest city skyline', false)
         ->assertSee('View all 10 photos from this Instagram post', false)
         ->assertSee('data-image-alt="Carousel photo 2"', false)
         ->assertSee('id="instagram-carousel-app"', false)
         ->assertSee('data-instagram-carousel-template="instagram-carousel-slides-1"', false)
-        ->assertSee(route('front.instagram.image', [
+        ->assertSee(route(RoutesWebFront::FRONT_INSTAGRAM_IMAGE, [
             'imageKey' => hash('sha256', 'https://www.instagram.com/p/CAROUSEL123/#1'),
         ]), false)
         ->assertDontSee('video.mp4', false)
@@ -178,7 +179,7 @@ test('homepage shows the latest Instagram photo posts', function () {
 
     unset($watermarkedImage, $originalImage);
 
-    $imageResponse = $this->get(route('front.instagram.image', ['imageKey' => $latestImageKey]));
+    $imageResponse = $this->get(route(RoutesWebFront::FRONT_INSTAGRAM_IMAGE, ['imageKey' => $latestImageKey]));
 
     $imageResponse
         ->assertOk()
@@ -194,7 +195,7 @@ test('homepage shows the latest Instagram photo posts', function () {
 
     Storage::disk('local')->assertMissing($secondCarouselImagePath);
 
-    $this->get(route('front.instagram.image', ['imageKey' => $secondCarouselImageKey]))
+    $this->get(route(RoutesWebFront::FRONT_INSTAGRAM_IMAGE, ['imageKey' => $secondCarouselImageKey]))
         ->assertOk()
         ->assertHeader('Content-Type', 'image/jpeg')
         ->assertStreamedContent(Storage::disk('local')->get($secondCarouselImagePath));
@@ -253,7 +254,7 @@ test('homepage does not fetch Instagram when no cached posts are available', fun
     Cache::forget('instagram.cached-images.v3.v27.0.987654321');
     Http::preventStrayRequests();
 
-    $this->get(route('front.home'))
+    $this->get(route(RoutesWebFront::FRONT_HOME))
         ->assertOk()
         ->assertSee('No recent Instagram images are available.')
         ->assertDontSee('instagram-test-token');
@@ -294,7 +295,7 @@ test('homepage does not cache Instagram responses that are not JPEG images', fun
     expect(fn () => (new RefreshInstagramMediaFeedJob)->handle(app(InstagramMediaFeed::class)))
         ->toThrow(UnexpectedValueException::class);
 
-    $this->get(route('front.home'))
+    $this->get(route(RoutesWebFront::FRONT_HOME))
         ->assertOk()
         ->assertSee('No recent Instagram images are available.')
         ->assertDontSee('scontent.cdninstagram.com', false);
@@ -341,7 +342,7 @@ test('carousel image cache misses fail safely when cached credentials are invali
     ]);
     Http::preventStrayRequests();
 
-    $this->get(route('front.instagram.image', ['imageKey' => $imageKey]))
+    $this->get(route(RoutesWebFront::FRONT_INSTAGRAM_IMAGE, ['imageKey' => $imageKey]))
         ->assertNotFound();
 
     Http::assertSentCount(0);
@@ -356,7 +357,7 @@ test('Instagram image delivery uses the configured filesystem disk', function ()
     $imageContents = "\xFF\xD8\xFFcached-jpeg";
     Storage::disk('backup')->put('instagram-images/'.$imageKey.'.jpg', $imageContents);
 
-    $this->get(route('front.instagram.image', ['imageKey' => $imageKey]))
+    $this->get(route(RoutesWebFront::FRONT_INSTAGRAM_IMAGE, ['imageKey' => $imageKey]))
         ->assertOk()
         ->assertHeader('Content-Type', 'image/jpeg')
         ->assertStreamedContent($imageContents);
@@ -381,7 +382,7 @@ test('homepage shows account roles for recent players', function () {
         'ends_at' => now()->subHour()->addMinutes(10),
     ]);
 
-    $this->get(route('front.home'))
+    $this->get(route(RoutesWebFront::FRONT_HOME))
         ->assertOk()
         ->assertSee('RolePlayer')
         ->assertSee('Architect');
@@ -419,7 +420,7 @@ test('homepage shows unique players ordered by their most recent connection', fu
         'ends_at' => now()->subHours(6)->addMinutes(10),
     ]);
 
-    $response = $this->get(route('front.home'));
+    $response = $this->get(route(RoutesWebFront::FRONT_HOME));
 
     $response->assertOk()
         ->assertSeeInOrder([
@@ -442,7 +443,7 @@ test('signed-in homepage avatar uses compact dimensions', function () {
     $player = MinecraftPlayer::factory()->for($account)->create();
 
     $this->actingAs($account)
-        ->get(route('front.home'))
+        ->get(route(RoutesWebFront::FRONT_HOME))
         ->assertOk()
         ->assertSee('width="32" height="32"', false)
         ->assertSee('https://minotar.net/helm/'.$player->uuid, false);
@@ -454,7 +455,7 @@ test('homepage shows truncated version', function () {
         'app.commit' => 'abcdef0123456789abcdef0123456789abcdef01',
     ]);
 
-    $this->get(route('front.home'))
+    $this->get(route(RoutesWebFront::FRONT_HOME))
         ->assertOk()
         ->assertSee('v123456', false)
         ->assertSee('abcdef0', false)
@@ -462,7 +463,7 @@ test('homepage shows truncated version', function () {
 });
 
 test('homepage does not show unknown version', function () {
-    $this->get(route('front.home'))
+    $this->get(route(RoutesWebFront::FRONT_HOME))
         ->assertOk()
         ->assertDontSee('unknown', false);
 });

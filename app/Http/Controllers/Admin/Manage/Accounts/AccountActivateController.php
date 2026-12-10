@@ -6,6 +6,7 @@ use App\Core\Domains\Auditing\AuditEventRecorder;
 use App\Domains\Permissions\AuthorizesPermissions;
 use App\Domains\Permissions\WebManagePermission;
 use App\Http\Controllers\WebController;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\Account;
 use Illuminate\Http\RedirectResponse;
 
@@ -28,7 +29,7 @@ class AccountActivateController extends WebController
             newValues: ['activated' => true],
         );
 
-        return to_route('manage.accounts.show', $account)
+        return to_route(RoutesWebAdmin::MANAGE_ACCOUNTS_SHOW, $account)
             ->with(['success' => 'Account activated']);
     }
 
@@ -47,7 +48,7 @@ class AccountActivateController extends WebController
             newValues: ['activated' => false],
         );
 
-        return to_route('manage.accounts.show', $account)
+        return to_route(RoutesWebAdmin::MANAGE_ACCOUNTS_SHOW, $account)
             ->with(['success' => 'Account deactivated']);
     }
 }

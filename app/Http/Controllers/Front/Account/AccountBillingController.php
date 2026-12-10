@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Front\Account;
 
 use App\Http\Controllers\WebController;
+use App\Http\Routes\RoutesWebFront;
 use Illuminate\Http\Request;
 
 final class AccountBillingController extends WebController
@@ -15,6 +16,6 @@ final class AccountBillingController extends WebController
             $user->createAsStripeCustomer();
         }
 
-        return $user->redirectToBillingPortal(route('front.account.profile'));
+        return $user->redirectToBillingPortal(route(RoutesWebFront::FRONT_ACCOUNT_PROFILE));
     }
 }

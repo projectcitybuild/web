@@ -7,6 +7,7 @@ use App\Domains\Permissions\AuthorizesPermissions;
 use App\Domains\Permissions\WebManagePermission;
 use App\Http\Controllers\Admin\RendersAdminApp;
 use App\Http\Data\AdminAccountBadgeData;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\Account;
 use App\Models\Badge;
 use Illuminate\Http\Request;
@@ -45,7 +46,7 @@ class AccountBadgeController
             MinecraftPlayerUpdated::dispatch($player);
         });
 
-        return to_route('manage.accounts.show', $account)
+        return to_route(RoutesWebAdmin::MANAGE_ACCOUNTS_SHOW, $account)
             ->with(['success' => 'Badges updated successfully.']);
     }
 }

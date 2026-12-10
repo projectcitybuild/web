@@ -116,6 +116,19 @@ export const PlayerReportVisibility = {
     "administrators": "administrators",
 } as const
 
+export const RoutesWebRedirects = {
+    "terms": "terms",
+    "privacy": "privacy",
+    "wiki": "wiki",
+    "portal": "portal",
+    "staffApply": "staff-apply",
+    "rules": "rules",
+    "ranks": "ranks",
+    "staff": "staff",
+    "vote": "vote",
+    "mapArchive": "map-archive",
+} as const
+
 export const SecurityAlertResolutionReason = {
     "confirmedViolation": "confirmed_violation",
     "falsePositive": "false_positive",

@@ -16,7 +16,7 @@
 
     <form
         method="post"
-        action="{{ route('front.password-reset.update') }}"
+        action="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_PASSWORD_RESET_UPDATE) }}"
         id="form"
         class="flex flex-col"
     >

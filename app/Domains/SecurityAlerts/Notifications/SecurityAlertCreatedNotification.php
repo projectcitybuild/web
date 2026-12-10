@@ -7,6 +7,7 @@ use App\Core\Domains\Discord\Data\DiscordEmbed;
 use App\Core\Domains\Discord\Data\DiscordEmbedField;
 use App\Core\Domains\Discord\Data\DiscordMessage;
 use App\Domains\SecurityAlerts\Data\SecurityAlertSeverity;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\SecurityAlert;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -57,7 +58,7 @@ final class SecurityAlertCreatedNotification extends Notification implements Sho
                 new DiscordEmbed(
                     title: Str::limit($alert->title, 256),
                     description: Str::limit($alert->description, 4096),
-                    url: route('review.security-alerts.show', $alert),
+                    url: route(RoutesWebAdmin::REVIEW_SECURITY_ALERTS_SHOW, $alert),
                     color: match ($alert->severity) {
                         SecurityAlertSeverity::LOW => '36A64F',
                         SecurityAlertSeverity::MEDIUM => 'E0A400',

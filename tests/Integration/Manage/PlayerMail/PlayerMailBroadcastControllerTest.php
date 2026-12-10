@@ -4,6 +4,7 @@ use App\Domains\Permissions\WebManagePermission;
 use App\Domains\PlayerMail\Data\MailCategory;
 use App\Domains\PlayerMail\Data\PlayerMailBroadcastStatus;
 use App\Domains\PlayerMail\Jobs\DistributePlayerMailJob;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\Account;
 use App\Models\MinecraftPlayer;
 use App\Models\Permission;
@@ -29,7 +30,7 @@ it('queues an authorized staff announcement for the captured player audience', f
     Queue::fake([DistributePlayerMailJob::class]);
 
     $response = $this->actingAs($account)
-        ->postJson(route('manage.player-mail.broadcasts.store'), [
+        ->postJson(route(RoutesWebAdmin::MANAGE_PLAYER_MAIL_BROADCASTS_STORE), [
             'subject' => 'Server maintenance',
             'body' => 'The server will be offline Saturday.',
         ]);
@@ -65,7 +66,7 @@ it('forbids staff without the player mail permission from broadcasting', functio
     Queue::fake([DistributePlayerMailJob::class]);
 
     $this->actingAs($account)
-        ->postJson(route('manage.player-mail.broadcasts.store'), [
+        ->postJson(route(RoutesWebAdmin::MANAGE_PLAYER_MAIL_BROADCASTS_STORE), [
             'subject' => 'Unauthorized',
             'body' => 'This should not be sent.',
         ])
@@ -97,7 +98,7 @@ it('renders authorized player mail pages with the expected data', function () {
     ]);
 
     $indexResponse = $this->actingAs($account)
-        ->get(route('manage.player-mail.index', ['search' => 'notice', 'status' => 'queued']));
+        ->get(route(RoutesWebAdmin::MANAGE_PLAYER_MAIL_INDEX, ['search' => 'notice', 'status' => 'queued']));
 
     $indexResponse->assertSee('<script data-page="app" type="application/json">', false);
     $indexResponse->assertInertia(fn (Assert $page) => $page
@@ -114,14 +115,14 @@ it('renders authorized player mail pages with the expected data', function () {
         ])
     );
 
-    $this->get(route('manage.player-mail.create'))
+    $this->get(route(RoutesWebAdmin::MANAGE_PLAYER_MAIL_CREATE))
         ->assertInertia(fn (Assert $page) => $page
             ->component('PlayerMail/Create')
             ->where('recipientCount', 2)
             ->where('sender', $account->username)
         );
 
-    $this->get(route('manage.player-mail.show', [
+    $this->get(route(RoutesWebAdmin::MANAGE_PLAYER_MAIL_SHOW, [
         'broadcast' => $broadcast,
         'search' => 'notice',
         'status' => 'queued',
@@ -141,7 +142,7 @@ it('renders authorized player mail pages with the expected data', function () {
                 'completed_at' => null,
             ])
             ->where('audienceEstimate', 2)
-            ->where('backUrl', route('manage.player-mail.index', [
+            ->where('backUrl', route(RoutesWebAdmin::MANAGE_PLAYER_MAIL_INDEX, [
                 'search' => 'notice',
                 'status' => 'queued',
                 'page' => 3,
@@ -179,7 +180,7 @@ it('sorts player mail broadcasts by related subject before pagination', function
     ]);
 
     $this->actingAs($account)
-        ->get(route('manage.player-mail.index', ['sort' => 'subject', 'direction' => 'asc']))
+        ->get(route(RoutesWebAdmin::MANAGE_PLAYER_MAIL_INDEX, ['sort' => 'subject', 'direction' => 'asc']))
         ->assertInertia(fn (Assert $page) => $page
             ->component('PlayerMail/Index')
             ->where('sort', 'subject')
@@ -197,13 +198,13 @@ it('submits a confirmed manage form through the existing broadcast use case', fu
     Queue::fake([DistributePlayerMailJob::class]);
 
     $response = $this->actingAs($account)
-        ->post(route('manage.player-mail.store'), [
+        ->post(route(RoutesWebAdmin::MANAGE_PLAYER_MAIL_STORE), [
             'subject' => 'Server maintenance',
             'body' => 'The server will be offline Saturday.',
         ]);
 
     $broadcast = PlayerMailBroadcast::query()->firstOrFail();
-    $response->assertRedirect(route('manage.player-mail.show', $broadcast));
+    $response->assertRedirect(route(RoutesWebAdmin::MANAGE_PLAYER_MAIL_SHOW, $broadcast));
     $this->assertDatabaseHas('player_mails', [
         'id' => $broadcast->mail_id,
         'subject' => 'Server maintenance',
@@ -221,13 +222,13 @@ it('forbids staff without the player mail permission from viewing or submitting 
     $role->permissions()->attach(Permission::create(['name' => 'web.manage.*'])->id);
 
     $this->actingAs($account)
-        ->get(route('manage.player-mail.index'))
+        ->get(route(RoutesWebAdmin::MANAGE_PLAYER_MAIL_INDEX))
         ->assertForbidden();
 
-    $this->get(route('manage.player-mail.create'))
+    $this->get(route(RoutesWebAdmin::MANAGE_PLAYER_MAIL_CREATE))
         ->assertForbidden();
 
-    $this->post(route('manage.player-mail.store'), [
+    $this->post(route(RoutesWebAdmin::MANAGE_PLAYER_MAIL_STORE), [
         'subject' => 'Unauthorized',
         'body' => 'Must not be queued.',
     ])->assertForbidden();
@@ -246,7 +247,7 @@ it('forbids staff without the player mail permission from viewing broadcast deta
     $broadcast = PlayerMailBroadcast::factory()->create();
 
     $this->actingAs($account)
-        ->get(route('manage.player-mail.show', $broadcast))
+        ->get(route(RoutesWebAdmin::MANAGE_PLAYER_MAIL_SHOW, $broadcast))
         ->assertForbidden();
 });
 
@@ -258,7 +259,7 @@ it('rejects invalid announcement content without creating a broadcast', function
     Queue::fake([DistributePlayerMailJob::class]);
 
     $this->actingAs($account)
-        ->post(route('manage.player-mail.store'), [
+        ->post(route(RoutesWebAdmin::MANAGE_PLAYER_MAIL_STORE), [
             'subject' => str_repeat('s', 192),
             'body' => str_repeat('m', 5001),
         ])

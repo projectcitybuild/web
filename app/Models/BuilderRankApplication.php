@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Core\Domains\Auditing\Contracts\LinkableAuditModel;
 use App\Core\Utilities\Traits\HasStaticTable;
 use App\Domains\BuilderRankApplications\Data\ApplicationStatus;
+use App\Http\Routes\RoutesWebAdmin;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -88,7 +89,7 @@ final class BuilderRankApplication extends Model implements AuditableContract, L
 
     public function getActivitySubjectLink(): ?string
     {
-        return route('review.builder-ranks.show', $this);
+        return route(RoutesWebAdmin::REVIEW_BUILDER_RANKS_SHOW, $this);
     }
 
     public function getActivitySubjectName(): ?string

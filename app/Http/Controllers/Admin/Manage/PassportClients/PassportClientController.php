@@ -6,6 +6,7 @@ use App\Domains\Permissions\AuthorizesPermissions;
 use App\Domains\Permissions\WebManagePermission;
 use App\Http\Controllers\Admin\RendersAdminApp;
 use App\Http\Controllers\WebController;
+use App\Http\Routes\RoutesWebAdmin;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -64,7 +65,7 @@ final class PassportClientController extends WebController
             'client_credentials' => $clients->createClientCredentialsGrantClient($validated['name']),
         };
 
-        return to_route('manage.passport-clients.index')
+        return to_route(RoutesWebAdmin::MANAGE_PASSPORT_CLIENTS_INDEX)
             ->with([
                 'success' => $client->plainSecret === null
                     ? 'Passport client created successfully.'
@@ -123,7 +124,7 @@ final class PassportClientController extends WebController
             ),
         ])->save();
 
-        return to_route('manage.passport-clients.index')
+        return to_route(RoutesWebAdmin::MANAGE_PASSPORT_CLIENTS_INDEX)
             ->with(['success' => 'Passport client updated successfully.']);
     }
 
@@ -136,7 +137,7 @@ final class PassportClientController extends WebController
         $newSecret = $passportClient->plainSecret;
         abort_unless(is_string($newSecret), 500, 'Passport client secret could not be retrieved after regeneration.');
 
-        return to_route('manage.passport-clients.edit', $passportClient)
+        return to_route(RoutesWebAdmin::MANAGE_PASSPORT_CLIENTS_EDIT, $passportClient)
             ->with([
                 'success' => 'Passport client secret regenerated. The previous secret is no longer valid.',
                 'regenerated_client_secret' => $newSecret,
@@ -151,7 +152,7 @@ final class PassportClientController extends WebController
 
         $clients->delete($passportClient);
 
-        return to_route('manage.passport-clients.index')
+        return to_route(RoutesWebAdmin::MANAGE_PASSPORT_CLIENTS_INDEX)
             ->with(['success' => 'Passport client and its active tokens were revoked.']);
     }
 

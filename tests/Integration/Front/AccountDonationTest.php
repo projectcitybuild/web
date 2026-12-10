@@ -2,13 +2,15 @@
 
 namespace Tests\Integration\Front;
 
+use App\Http\Routes\RoutesWebFront;
+use App\Http\Routes\RoutesWebRedirects;
 use App\Models\Account;
 use Symfony\Component\DomCrawler\Crawler;
 
 it('shows an empty state when the account has no donations', function () {
     $this->actingAs(Account::factory()->create());
 
-    $this->get(route('front.account.donations'))
+    $this->get(route(RoutesWebFront::FRONT_ACCOUNT_DONATIONS))
         ->assertOk()
         ->assertSee('You have not made any donations');
 });
@@ -16,7 +18,7 @@ it('shows an empty state when the account has no donations', function () {
 it('marks the donations link as current on the donations page', function () {
     $this->actingAs(Account::factory()->create());
 
-    $response = $this->get(route('front.account.donations'))
+    $response = $this->get(route(RoutesWebFront::FRONT_ACCOUNT_DONATIONS))
         ->assertOk();
 
     $currentLinks = (new Crawler($response->getContent()))
@@ -29,11 +31,11 @@ it('marks the donations link as current on the donations page', function () {
 it('uses the public site navbar in the account area', function () {
     $this->actingAs(Account::factory()->create());
 
-    $response = $this->get(route('front.account.donations'))
+    $response = $this->get(route(RoutesWebFront::FRONT_ACCOUNT_DONATIONS))
         ->assertOk();
 
     $portalLink = (new Crawler($response->getContent()))
-        ->filterXPath('//nav[@data-sticky-navbar]//a[@href="'.route('portal').'"]');
+        ->filterXPath('//nav[@data-sticky-navbar]//a[@href="'.route(RoutesWebRedirects::PORTAL).'"]');
 
     expect($portalLink->count())->toBe(1);
 });

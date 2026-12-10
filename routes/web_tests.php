@@ -1,6 +1,7 @@
 <?php
 
 use App\Core\Domains\Environment\Environment;
+use App\Http\Routes\RoutesWebTests;
 use Illuminate\Support\Facades\Route;
 
 if (! Environment::isTest()) {
@@ -8,5 +9,5 @@ if (! Environment::isTest()) {
 }
 
 Route::get('signed', fn () => 'test')
-    ->name('test-signed')
+    ->name(RoutesWebTests::TEST_SIGNED)
     ->middleware('signed');

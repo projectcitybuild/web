@@ -7,6 +7,7 @@ use App\Core\Domains\Discord\DiscordRoleSyncDispatcher;
 use App\Core\Domains\Discord\DiscordSnowflake;
 use App\Domains\Discord\UseCases\DisconnectDiscordAccount;
 use App\Http\Controllers\WebController;
+use App\Http\Routes\RoutesWebFront;
 use App\Models\Account;
 use App\Models\ExternalAccount;
 use Illuminate\Contracts\View\View;
@@ -66,12 +67,12 @@ final class DiscordAccountController extends WebController
         $receivedState = $request->string('state')->toString();
 
         if (! is_string($expectedState) || ! hash_equals($expectedState, $receivedState)) {
-            return to_route('front.account.settings.discord')
+            return to_route(RoutesWebFront::FRONT_ACCOUNT_SETTINGS_DISCORD)
                 ->with('error', 'Discord account verification could not be completed. Please try again.');
         }
 
         if ($request->query('error') !== null) {
-            return to_route('front.account.settings.discord')
+            return to_route(RoutesWebFront::FRONT_ACCOUNT_SETTINGS_DISCORD)
                 ->with('error', 'Discord account linking was cancelled.');
         }
 
@@ -92,7 +93,7 @@ final class DiscordAccountController extends WebController
         );
 
         if ($code === '') {
-            return to_route('front.account.settings.discord')
+            return to_route(RoutesWebFront::FRONT_ACCOUNT_SETTINGS_DISCORD)
                 ->with('error', 'Discord did not provide an authorization code. Please try again.');
         }
 
@@ -128,7 +129,7 @@ final class DiscordAccountController extends WebController
                 'exception_class' => $exception::class,
             ]);
 
-            return to_route('front.account.settings.discord')
+            return to_route(RoutesWebFront::FRONT_ACCOUNT_SETTINGS_DISCORD)
                 ->with('error', 'Discord account verification failed. Please try again later.');
         }
 
@@ -146,7 +147,7 @@ final class DiscordAccountController extends WebController
                 'account_id' => $this->account($request)->getKey(),
             ]);
 
-            return to_route('front.account.settings.discord')
+            return to_route(RoutesWebFront::FRONT_ACCOUNT_SETTINGS_DISCORD)
                 ->with('error', 'Discord account verification failed. Please try again later.');
         }
 
@@ -212,13 +213,13 @@ final class DiscordAccountController extends WebController
         });
 
         if ($linkCreated === null) {
-            return to_route('front.account.settings.discord')
+            return to_route(RoutesWebFront::FRONT_ACCOUNT_SETTINGS_DISCORD)
                 ->with('error', 'This Discord account is already linked, or your account already has a different Discord account linked.');
         }
 
         $dispatcher->dispatchForDiscordUserId($discordUserId, 'linked');
 
-        return to_route('front.account.settings.discord')
+        return to_route(RoutesWebFront::FRONT_ACCOUNT_SETTINGS_DISCORD)
             ->with('success', 'Your Discord account has been linked.');
     }
 
@@ -229,7 +230,7 @@ final class DiscordAccountController extends WebController
         $account = $this->account($request);
         $discordUserId = $disconnectDiscordAccount->execute($account);
 
-        return to_route('front.account.settings.discord')
+        return to_route(RoutesWebFront::FRONT_ACCOUNT_SETTINGS_DISCORD)
             ->with('success', $discordUserId === null
                 ? 'No Discord account was linked.'
                 : 'Your Discord account has been unlinked.');
@@ -243,13 +244,13 @@ final class DiscordAccountController extends WebController
             ->value('provider_user_id');
 
         if (! is_string($discordUserId)) {
-            return to_route('front.account.settings.discord')
+            return to_route(RoutesWebFront::FRONT_ACCOUNT_SETTINGS_DISCORD)
                 ->with('error', 'Link a Discord account before requesting a role sync.');
         }
 
         $dispatcher->dispatchForDiscordUserId($discordUserId);
 
-        return to_route('front.account.settings.discord')
+        return to_route(RoutesWebFront::FRONT_ACCOUNT_SETTINGS_DISCORD)
             ->with('success', 'A Discord role sync has been queued.');
     }
 

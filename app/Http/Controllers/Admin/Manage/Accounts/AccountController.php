@@ -12,6 +12,7 @@ use App\Http\Controllers\WebController;
 use App\Http\Data\AdminAccountData;
 use App\Http\Filters\EqualFilter;
 use App\Http\Filters\LikeFilter;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\Account;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -152,7 +153,7 @@ class AccountController extends WebController
         $account->created_at = $validated['created_at'];
         $account->save();
 
-        return to_route('manage.accounts.show', $account)
+        return to_route(RoutesWebAdmin::MANAGE_ACCOUNTS_SHOW, $account)
             ->with(['success' => 'Account created successfully.']);
     }
 
@@ -199,7 +200,7 @@ class AccountController extends WebController
         $account->created_at = $createdAt;
         $account->save();
 
-        return to_route('manage.accounts.show', $account)
+        return to_route(RoutesWebAdmin::MANAGE_ACCOUNTS_SHOW, $account)
             ->with(['success' => 'Account updated successfully.']);
     }
 }

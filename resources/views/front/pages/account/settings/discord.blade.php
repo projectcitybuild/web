@@ -26,12 +26,12 @@
         </div>
 
         <div class="flex flex-wrap gap-3">
-            <form method="POST" action="{{ route('front.account.settings.discord.sync') }}">
+            <form method="POST" action="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_ACCOUNT_SETTINGS_DISCORD_SYNC) }}">
                 @csrf
                 <x-front::button type="submit" scheme="primary" size="md">Request role sync</x-front::button>
             </form>
 
-            <form method="POST" action="{{ route('front.account.settings.discord.unlink') }}">
+            <form method="POST" action="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_ACCOUNT_SETTINGS_DISCORD_UNLINK) }}">
                 @csrf
                 @method('DELETE')
                 <x-front::button type="submit" variant="outlined" size="md">Unlink Discord</x-front::button>
@@ -42,7 +42,7 @@
             <p class="font-semibold text-gray-100">No Discord account connected</p>
             <p class="mt-2 text-sm leading-6 text-gray-400">Connect your Discord account to synchronize your website roles with our Discord server.</p>
         </div>
-        <x-front::button href="{{ route('front.account.settings.discord.connect') }}" scheme="primary" size="md">
+        <x-front::button href="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_ACCOUNT_SETTINGS_DISCORD_CONNECT) }}" scheme="primary" size="md">
             Link Discord account
         </x-front::button>
     @endif

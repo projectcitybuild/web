@@ -11,7 +11,7 @@
 
     <hr class="my-6 border-white/10" />
 
-    <form action="{{ route('front.account.settings.mfa.finish') }}" method="post" class="space-y-4">
+    <form action="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_ACCOUNT_SETTINGS_MFA_FINISH) }}" method="post" class="space-y-4">
         @csrf
 
         @error('error')

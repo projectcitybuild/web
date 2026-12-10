@@ -8,6 +8,7 @@ use App\Domains\Permissions\AuthorizesPermissions;
 use App\Domains\Permissions\WebManagePermission;
 use App\Http\Controllers\Admin\RendersAdminApp;
 use App\Http\Controllers\WebController;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\Account;
 use App\Models\MinecraftPlayer;
 use Illuminate\Http\Request;
@@ -41,7 +42,7 @@ class AccountPlayerController extends WebController
         $player->account()->associate($account);
         $player->save();
 
-        return to_route('manage.accounts.show', $account)
+        return to_route(RoutesWebAdmin::MANAGE_ACCOUNTS_SHOW, $account)
             ->with(['success' => 'Player linked successfully.']);
     }
 
@@ -52,7 +53,7 @@ class AccountPlayerController extends WebController
         $player->account()->disassociate();
         $player->save();
 
-        return to_route('manage.accounts.show', $account)
+        return to_route(RoutesWebAdmin::MANAGE_ACCOUNTS_SHOW, $account)
             ->with(['success' => 'Player unlinked successfully.']);
     }
 }

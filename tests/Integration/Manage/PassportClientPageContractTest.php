@@ -1,6 +1,7 @@
 <?php
 
 use App\Domains\Permissions\WebManagePermission;
+use App\Http\Routes\RoutesWebAdmin;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -66,13 +67,13 @@ it('creates authorization clients and only exposes a new secret once', function 
     ]);
 
     $this->actingAs($manager)
-        ->post(route('manage.passport-clients.store'), [
+        ->post(route(RoutesWebAdmin::MANAGE_PASSPORT_CLIENTS_STORE), [
             'name' => 'Web Client',
             'grant_type' => 'authorization_code',
             'confidential' => true,
             'redirect_uris' => "https://client.example.test/callback\nhttps://client.example.test/return",
         ])
-        ->assertRedirect(route('manage.passport-clients.index'))
+        ->assertRedirect(route(RoutesWebAdmin::MANAGE_PASSPORT_CLIENTS_INDEX))
         ->assertSessionHas('created_client_secret');
 
     $client = Client::query()->firstOrFail();
@@ -86,7 +87,7 @@ it('creates authorization clients and only exposes a new secret once', function 
             'https://client.example.test/return',
         ]);
 
-    $this->get(route('manage.passport-clients.index'))
+    $this->get(route(RoutesWebAdmin::MANAGE_PASSPORT_CLIENTS_INDEX))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('PassportClients/PassportClientList')
@@ -98,7 +99,7 @@ it('creates authorization clients and only exposes a new secret once', function 
             )
         );
 
-    $this->get(route('manage.passport-clients.edit', $client))
+    $this->get(route(RoutesWebAdmin::MANAGE_PASSPORT_CLIENTS_EDIT, $client))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('PassportClients/PassportClientEdit')
@@ -106,15 +107,15 @@ it('creates authorization clients and only exposes a new secret once', function 
             ->missing('client.secret')
         );
 
-    $this->put(route('manage.passport-clients.update', $client), [
+    $this->put(route(RoutesWebAdmin::MANAGE_PASSPORT_CLIENTS_UPDATE, $client), [
         'name' => 'Updated Web Client',
         'redirect_uris' => 'https://updated-client.example.test/callback',
-    ])->assertRedirect(route('manage.passport-clients.index'));
+    ])->assertRedirect(route(RoutesWebAdmin::MANAGE_PASSPORT_CLIENTS_INDEX));
 
     expect($client->fresh()->name)->toBe('Updated Web Client')
         ->and($client->fresh()->redirect_uris)->toBe(['https://updated-client.example.test/callback']);
 
-    $this->get(route('manage.passport-clients.index'))
+    $this->get(route(RoutesWebAdmin::MANAGE_PASSPORT_CLIENTS_INDEX))
         ->assertInertia(fn (Assert $page) => $page
             ->where('created_client_secret', null)
         );
@@ -126,13 +127,13 @@ it('creates public authorization clients without a client secret', function () {
     ]);
 
     $this->actingAs($manager)
-        ->post(route('manage.passport-clients.store'), [
+        ->post(route(RoutesWebAdmin::MANAGE_PASSPORT_CLIENTS_STORE), [
             'name' => 'Public Web Client',
             'grant_type' => 'authorization_code',
             'confidential' => false,
             'redirect_uris' => 'https://public-client.example.test/callback',
         ])
-        ->assertRedirect(route('manage.passport-clients.index'));
+        ->assertRedirect(route(RoutesWebAdmin::MANAGE_PASSPORT_CLIENTS_INDEX));
 
     $client = Client::query()->firstOrFail();
 
@@ -149,8 +150,8 @@ it('regenerates a confidential client secret and only reveals it once', function
     $previousSecretHash = $client->secret;
 
     $this->actingAs($manager)
-        ->post(route('manage.passport-clients.regenerate-secret', $client))
-        ->assertRedirect(route('manage.passport-clients.edit', $client))
+        ->post(route(RoutesWebAdmin::MANAGE_PASSPORT_CLIENTS_REGENERATE_SECRET, $client))
+        ->assertRedirect(route(RoutesWebAdmin::MANAGE_PASSPORT_CLIENTS_EDIT, $client))
         ->assertSessionHas('regenerated_client_secret');
 
     $newSecret = $this->app['session.store']->get('regenerated_client_secret');
@@ -160,7 +161,7 @@ it('regenerates a confidential client secret and only reveals it once', function
         ->and($newSecretHash)->not->toBe($previousSecretHash)
         ->and(Hash::check($newSecret, $newSecretHash))->toBeTrue();
 
-    $this->get(route('manage.passport-clients.edit', $client))
+    $this->get(route(RoutesWebAdmin::MANAGE_PASSPORT_CLIENTS_EDIT, $client))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('PassportClients/PassportClientEdit')
@@ -168,7 +169,7 @@ it('regenerates a confidential client secret and only reveals it once', function
             ->missing('client.secret')
         );
 
-    $this->get(route('manage.passport-clients.edit', $client))
+    $this->get(route(RoutesWebAdmin::MANAGE_PASSPORT_CLIENTS_EDIT, $client))
         ->assertInertia(fn (Assert $page) => $page
             ->where('regenerated_client_secret', null)
         );
@@ -185,7 +186,7 @@ it('does not regenerate a secret for public clients', function () {
     );
 
     $this->actingAs($manager)
-        ->post(route('manage.passport-clients.regenerate-secret', $client))
+        ->post(route(RoutesWebAdmin::MANAGE_PASSPORT_CLIENTS_REGENERATE_SECRET, $client))
         ->assertNotFound();
 
     expect($client->fresh()->secret)->toBeNull();
@@ -200,11 +201,11 @@ it('creates service clients, ignores grant changes during edits, and revokes the
     ]);
 
     $this->actingAs($manager)
-        ->post(route('manage.passport-clients.store'), [
+        ->post(route(RoutesWebAdmin::MANAGE_PASSPORT_CLIENTS_STORE), [
             'name' => 'Automation Service',
             'grant_type' => 'client_credentials',
         ])
-        ->assertRedirect(route('manage.passport-clients.index'));
+        ->assertRedirect(route(RoutesWebAdmin::MANAGE_PASSPORT_CLIENTS_INDEX));
 
     $client = Client::query()->firstOrFail();
 
@@ -225,19 +226,19 @@ it('creates service clients, ignores grant changes during edits, and revokes the
         'expires_at' => now()->addDay(),
     ]);
 
-    $this->put(route('manage.passport-clients.update', $client), [
+    $this->put(route(RoutesWebAdmin::MANAGE_PASSPORT_CLIENTS_UPDATE, $client), [
         'name' => 'Updated Automation Service',
         'grant_type' => 'authorization_code',
         'confidential' => false,
         'redirect_uris' => 'https://ignored.example.test/callback',
-    ])->assertRedirect(route('manage.passport-clients.index'));
+    ])->assertRedirect(route(RoutesWebAdmin::MANAGE_PASSPORT_CLIENTS_INDEX));
 
     expect($client->fresh()->name)->toBe('Updated Automation Service')
         ->and($client->fresh()->hasGrantType('client_credentials'))->toBeTrue()
         ->and($client->fresh()->redirect_uris)->toBe([]);
 
-    $this->delete(route('manage.passport-clients.destroy', $client))
-        ->assertRedirect(route('manage.passport-clients.index'));
+    $this->delete(route(RoutesWebAdmin::MANAGE_PASSPORT_CLIENTS_DESTROY, $client))
+        ->assertRedirect(route(RoutesWebAdmin::MANAGE_PASSPORT_CLIENTS_INDEX));
 
     expect($client->fresh()->revoked)->toBeTrue()
         ->and($accessToken->fresh()->revoked)->toBeTrue()
@@ -250,15 +251,15 @@ it('validates redirect URLs and denies client edits to view-only managers', func
     ]);
 
     $this->actingAs($viewOnlyManager)
-        ->get(route('manage.passport-clients.index'))
+        ->get(route(RoutesWebAdmin::MANAGE_PASSPORT_CLIENTS_INDEX))
         ->assertOk();
 
-    $this->get(route('manage.passport-clients.create'))
+    $this->get(route(RoutesWebAdmin::MANAGE_PASSPORT_CLIENTS_CREATE))
         ->assertForbidden();
 
     $client = app(ClientRepository::class)->createClientCredentialsGrantClient('View Only Secret Client');
 
-    $this->post(route('manage.passport-clients.regenerate-secret', $client))
+    $this->post(route(RoutesWebAdmin::MANAGE_PASSPORT_CLIENTS_REGENERATE_SECRET, $client))
         ->assertForbidden();
 
     $client->delete();
@@ -268,8 +269,8 @@ it('validates redirect URLs and denies client edits to view-only managers', func
     ]);
 
     $this->actingAs($manager)
-        ->from(route('manage.passport-clients.create'))
-        ->post(route('manage.passport-clients.store'), [
+        ->from(route(RoutesWebAdmin::MANAGE_PASSPORT_CLIENTS_CREATE))
+        ->post(route(RoutesWebAdmin::MANAGE_PASSPORT_CLIENTS_STORE), [
             'name' => 'Invalid Client',
             'grant_type' => 'authorization_code',
             'confidential' => true,

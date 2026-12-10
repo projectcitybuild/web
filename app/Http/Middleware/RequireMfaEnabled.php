@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Http\Routes\RoutesWebFront;
 use Closure;
 use Illuminate\Http\Request;
 
@@ -17,7 +18,7 @@ class RequireMfaEnabled
         }
 
         return redirect()
-            ->route('front.account.settings.mfa')
+            ->route(RoutesWebFront::FRONT_ACCOUNT_SETTINGS_MFA)
             ->with('mfa_setup_required', true)
             ->with('mfa_setup_required_feature', 'the staff panel');
     }

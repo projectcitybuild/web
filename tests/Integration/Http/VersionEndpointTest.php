@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Routes\RoutesApi;
+
 it('returns configured version metadata without authentication', function () {
     config([
         'app.name' => 'Project City Build',
@@ -8,7 +10,7 @@ it('returns configured version metadata without authentication', function () {
         'sentry.environment' => 'production',
     ]);
 
-    $this->getJson(route('version'))
+    $this->getJson(route(RoutesApi::VERSION))
         ->assertOk()
         ->assertExactJson([
             'name' => 'Project City Build',

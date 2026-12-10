@@ -6,6 +6,7 @@ use Admin9\OidcServer\Services\IdTokenService;
 use Admin9\OidcServer\Services\PassportKeys;
 use App\Http\Middleware\MfaAuthenticated;
 use App\Http\Middleware\OidcSharedState;
+use App\Http\Routes\RoutesWebFront;
 use App\Models\Account;
 use Illuminate\Http\Request;
 use Lcobucci\JWT\Encoding\JoseEncoder;
@@ -201,7 +202,7 @@ it('prevents a pending MFA session from reaching OIDC authorization or approval'
     ];
 
     $this->get('/oauth/authorize?'.http_build_query($authorizationRequest))
-        ->assertRedirect(route('front.login.mfa'));
+        ->assertRedirect(route(RoutesWebFront::FRONT_LOGIN_MFA));
 
     $this->post('/oauth/authorize', $authorizationRequest)
         ->assertForbidden();

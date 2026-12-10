@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\RendersAdminApp;
 use App\Http\Controllers\WebController;
 use App\Http\Data\AdminBuilderRankApplicationData;
 use App\Http\Data\AdminRoleData;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\BuilderRankApplication;
 use App\Models\Role;
 use Illuminate\Http\Request;
@@ -88,7 +89,7 @@ class BuilderRanksController extends WebController
             promoteRoleId: $validated['promote_role'],
         );
 
-        return to_route('review.builder-ranks.show', $application)
+        return to_route(RoutesWebAdmin::REVIEW_BUILDER_RANKS_SHOW, $application)
             ->with(['success' => 'Application approved and closed']);
     }
 
@@ -108,7 +109,7 @@ class BuilderRanksController extends WebController
             denyReason: $validated['deny_reason'],
         );
 
-        return to_route('review.builder-ranks.show', $application)
+        return to_route(RoutesWebAdmin::REVIEW_BUILDER_RANKS_SHOW, $application)
             ->with(['success' => 'Application denied and closed']);
     }
 }

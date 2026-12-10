@@ -6,6 +6,7 @@ use App\Domains\Permissions\AuthorizesPermissions;
 use App\Http\Controllers\Admin\RendersAdminApp;
 use App\Http\Controllers\WebController;
 use App\Http\Data\ManageHomeRecentActivityData;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\Account;
 use App\Models\Audit;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
@@ -59,7 +60,7 @@ class HomeController extends WebController
         $props = ['recentActivities' => $recentActivities];
 
         if ($request->user()->isAdmin()) {
-            $props['activityUrl'] = route('auditing.index');
+            $props['activityUrl'] = route(RoutesWebAdmin::AUDITING_INDEX);
         }
 
         return $this->inertiaRender('Home', $props);

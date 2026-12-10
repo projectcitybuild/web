@@ -38,7 +38,7 @@
                                 class="group relative block w-full overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 cursor-pointer"
                             >
                                 <img
-                                    src="{{ route('front.instagram.image', ['imageKey' => $coverImage['imageKey']]) }}"
+                                    src="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_INSTAGRAM_IMAGE, ['imageKey' => $coverImage['imageKey']]) }}"
                                     alt="{{ $coverImage['altText'] }}"
                                     loading="lazy"
                                     decoding="async"
@@ -53,7 +53,7 @@
                                 @foreach ($image['images'] as $slide)
                                     <span
                                         data-instagram-carousel-slide
-                                        data-image-src="{{ route('front.instagram.image', ['imageKey' => $slide['imageKey']]) }}"
+                                        data-image-src="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_INSTAGRAM_IMAGE, ['imageKey' => $slide['imageKey']]) }}"
                                         data-image-alt="{{ $slide['altText'] }}"
                                     ></span>
                                 @endforeach
@@ -61,7 +61,7 @@
                         @else
                             <a href="{{ $image['permalink'] }}" target="_blank" rel="noopener noreferrer" class="block overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500">
                                 <img
-                                    src="{{ route('front.instagram.image', ['imageKey' => $coverImage['imageKey']]) }}"
+                                    src="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_INSTAGRAM_IMAGE, ['imageKey' => $coverImage['imageKey']]) }}"
                                     alt="{{ $coverImage['altText'] }}"
                                     loading="lazy"
                                     decoding="async"

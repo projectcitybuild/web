@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\RendersAdminApp;
 use App\Http\Controllers\Admin\SortsAdminLists;
 use App\Http\Controllers\WebController;
 use App\Http\Data\AdminServerData;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\Server;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -59,7 +60,7 @@ class ServerController extends WebController
 
         Server::create($validated);
 
-        return to_route('manage.servers.index')
+        return to_route(RoutesWebAdmin::MANAGE_SERVERS_INDEX)
             ->with(['success' => 'Server created successfully.']);
     }
 
@@ -85,7 +86,7 @@ class ServerController extends WebController
 
         $server->update($validated);
 
-        return to_route('manage.servers.index')
+        return to_route(RoutesWebAdmin::MANAGE_SERVERS_INDEX)
             ->with(['success' => 'Server updated successfully.']);
     }
 
@@ -95,7 +96,7 @@ class ServerController extends WebController
 
         $server->delete();
 
-        return to_route('manage.servers.index')
+        return to_route(RoutesWebAdmin::MANAGE_SERVERS_INDEX)
             ->with(['success' => 'Server deleted successfully.']);
     }
 }

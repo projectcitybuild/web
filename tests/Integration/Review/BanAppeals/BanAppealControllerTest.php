@@ -2,6 +2,7 @@
 
 use App\Core\Utilities\Redact;
 use App\Domains\Permissions\WebReviewPermission;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\Account;
 use App\Models\BanAppeal;
 use App\Models\GamePlayerBan;
@@ -27,7 +28,7 @@ it('renders loaded ban appeal data and a redacted linked account', function () {
     ]);
 
     $this->actingAs($reviewer)
-        ->get(route('review.ban-appeals.show', $banAppeal))
+        ->get(route(RoutesWebAdmin::REVIEW_BAN_APPEALS_SHOW, $banAppeal))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('BanAppeals/BanAppealShow')
@@ -59,7 +60,7 @@ it('renders a typed nested player ban and its loaded players', function () {
     $appeal = BanAppeal::factory()->create(['game_ban_id' => $ban->id]);
 
     $this->actingAs($reviewer)
-        ->get(route('review.ban-appeals.show', $appeal))
+        ->get(route(RoutesWebAdmin::REVIEW_BAN_APPEALS_SHOW, $appeal))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('BanAppeals/BanAppealShow')
@@ -89,7 +90,7 @@ it('resolves deferred ban appeal data through the page DTO', function () {
     ]);
     $version = $this->actingAs($reviewer)
         ->withHeader('X-Inertia', 'true')
-        ->get(route('review.ban-appeals.index'))
+        ->get(route(RoutesWebAdmin::REVIEW_BAN_APPEALS_INDEX))
         ->headers->get('X-Inertia-Version');
 
     $this->withHeaders([
@@ -98,7 +99,7 @@ it('resolves deferred ban appeal data through the page DTO', function () {
         'X-Inertia-Partial-Component' => 'BanAppeals/BanAppealList',
         'X-Inertia-Partial-Data' => 'banAppeals',
     ])
-        ->get(route('review.ban-appeals.index'))
+        ->get(route(RoutesWebAdmin::REVIEW_BAN_APPEALS_INDEX))
         ->assertOk()
         ->assertJsonPath('component', 'BanAppeals/BanAppealList')
         ->assertJsonPath('props.banAppeals.data.0.id', $appeal->id)

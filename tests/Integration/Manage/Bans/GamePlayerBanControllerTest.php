@@ -2,6 +2,7 @@
 
 use App\Core\Domains\MinecraftUUID\Data\MinecraftUUID;
 use App\Domains\Permissions\WebManagePermission;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\Account;
 use App\Models\GamePlayerBan;
 use App\Models\MinecraftPlayer;
@@ -47,53 +48,53 @@ it('filters player bans by player, reason, status, and dates', function () {
         ]);
 
     $this->actingAs($manager)
-        ->getJson(route('manage.player-bans.index', ['player' => 'FilterTarget']))
+        ->getJson(route(RoutesWebAdmin::MANAGE_PLAYER_BANS_INDEX, ['player' => 'FilterTarget']))
         ->assertOk()
         ->assertJsonCount(2, 'data')
         ->assertJsonFragment(['id' => $activeBan->id])
         ->assertJsonFragment(['id' => $inactiveBan->id]);
 
-    $this->getJson(route('manage.player-bans.index', ['reason' => 'Repeated chat']))
+    $this->getJson(route(RoutesWebAdmin::MANAGE_PLAYER_BANS_INDEX, ['reason' => 'Repeated chat']))
         ->assertOk()
         ->assertJsonCount(1, 'data')
         ->assertJsonPath('data.0.id', $activeBan->id);
 
-    $this->getJson(route('manage.player-bans.index', [
+    $this->getJson(route(RoutesWebAdmin::MANAGE_PLAYER_BANS_INDEX, [
         'banner_uuid' => (new MinecraftUUID($bannedByPlayer->uuid))->full(),
     ]))
         ->assertOk()
         ->assertJsonCount(1, 'data')
         ->assertJsonPath('data.0.id', $activeBan->id);
 
-    $this->getJson(route('manage.player-bans.index', ['status' => 'active']))
+    $this->getJson(route(RoutesWebAdmin::MANAGE_PLAYER_BANS_INDEX, ['status' => 'active']))
         ->assertOk()
         ->assertJsonCount(2, 'data')
         ->assertJsonFragment(['id' => $activeBan->id])
         ->assertJsonFragment(['id' => $otherBan->id]);
 
-    $this->getJson(route('manage.player-bans.index', ['status' => 'inactive']))
+    $this->getJson(route(RoutesWebAdmin::MANAGE_PLAYER_BANS_INDEX, ['status' => 'inactive']))
         ->assertOk()
         ->assertJsonCount(1, 'data')
         ->assertJsonPath('data.0.id', $inactiveBan->id);
 
-    $this->getJson(route('manage.player-bans.index', ['has_expiry' => '1']))
+    $this->getJson(route(RoutesWebAdmin::MANAGE_PLAYER_BANS_INDEX, ['has_expiry' => '1']))
         ->assertOk()
         ->assertJsonCount(2, 'data')
         ->assertJsonFragment(['id' => $activeBan->id])
         ->assertJsonFragment(['id' => $otherBan->id]);
 
-    $this->getJson(route('manage.player-bans.index', ['has_expiry' => '0']))
+    $this->getJson(route(RoutesWebAdmin::MANAGE_PLAYER_BANS_INDEX, ['has_expiry' => '0']))
         ->assertOk()
         ->assertJsonCount(1, 'data')
         ->assertJsonPath('data.0.id', $inactiveBan->id);
 
-    $this->getJson(route('manage.player-bans.index', ['created_at' => now()->toDateString()]))
+    $this->getJson(route(RoutesWebAdmin::MANAGE_PLAYER_BANS_INDEX, ['created_at' => now()->toDateString()]))
         ->assertOk()
         ->assertJsonCount(2, 'data')
         ->assertJsonFragment(['id' => $activeBan->id])
         ->assertJsonFragment(['id' => $otherBan->id]);
 
-    $this->getJson(route('manage.player-bans.index', ['expires_at' => now()->addDays(3)->toDateString()]))
+    $this->getJson(route(RoutesWebAdmin::MANAGE_PLAYER_BANS_INDEX, ['expires_at' => now()->addDays(3)->toDateString()]))
         ->assertOk()
         ->assertJsonCount(1, 'data')
         ->assertJsonPath('data.0.id', $activeBan->id);

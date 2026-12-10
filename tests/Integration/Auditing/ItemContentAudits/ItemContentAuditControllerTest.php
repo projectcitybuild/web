@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\Account;
 use App\Models\ItemContentAudit;
 use App\Models\ItemContentVersion;
@@ -100,7 +101,7 @@ it('allows administrators to search retained item content', function () {
     ]);
 
     $this->actingAs($administrator)
-        ->get(route('auditing.item-content-audits.index', [
+        ->get(route(RoutesWebAdmin::AUDITING_ITEM_CONTENT_AUDITS_INDEX, [
             'player' => 'Example',
             'from' => now()->subDays(2)->toDateString(),
             'to' => now()->toDateString(),
@@ -123,6 +124,6 @@ it('does not expose retained item content to non-administrative staff', function
     $staff = createItemContentAuditStaff();
 
     $this->actingAs($staff)
-        ->get(route('auditing.item-content-audits.index'))
+        ->get(route(RoutesWebAdmin::AUDITING_ITEM_CONTENT_AUDITS_INDEX))
         ->assertForbidden();
 });

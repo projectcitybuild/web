@@ -9,6 +9,7 @@ use App\Core\Utilities\Traits\HasStaticTable;
 use App\Domains\Players\Data\MoveMode;
 use App\Domains\Players\Data\TeleportMode;
 use App\Domains\Players\Events\PlayerCreatedEvent;
+use App\Http\Routes\RoutesWebAdmin;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -231,7 +232,7 @@ final class MinecraftPlayer extends Model implements AuditableContract, Linkable
 
     public function getActivitySubjectLink(): ?string
     {
-        return route('manage.players.show', $this);
+        return route(RoutesWebAdmin::MANAGE_PLAYERS_SHOW, $this);
     }
 
     public function getActivitySubjectName(): ?string

@@ -9,6 +9,7 @@ use App\Domains\PlayerReports\Data\PlayerReportVisibility;
 use App\Http\Controllers\Admin\RendersAdminApp;
 use App\Http\Controllers\WebController;
 use App\Http\Data\AdminPlayerReportData;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\Account;
 use App\Models\PlayerReport;
 use App\Models\PlayerReportAttachment;
@@ -88,7 +89,7 @@ final class PlayerReportController extends WebController
 
         $playerReport->delete();
 
-        return to_route('review.player-reports.index')
+        return to_route(RoutesWebAdmin::REVIEW_PLAYER_REPORTS_INDEX)
             ->with(['success' => 'Player report deleted successfully.']);
     }
 
@@ -152,7 +153,7 @@ final class PlayerReportController extends WebController
             ['assigned_by_account_id' => $request->user()->getAuthIdentifier()],
         );
 
-        return to_route('review.player-reports.show', $playerReport)
+        return to_route(RoutesWebAdmin::REVIEW_PLAYER_REPORTS_SHOW, $playerReport)
             ->with(['success' => 'Report assignments updated.']);
     }
 
@@ -175,7 +176,7 @@ final class PlayerReportController extends WebController
             $playerReport->assignees()->detach(array_values(array_diff($assignedAccountIds, $assignableAccountIds)));
         });
 
-        return to_route('review.player-reports.show', $playerReport)
+        return to_route(RoutesWebAdmin::REVIEW_PLAYER_REPORTS_SHOW, $playerReport)
             ->with(['success' => 'Report visibility updated.']);
     }
 
@@ -197,7 +198,7 @@ final class PlayerReportController extends WebController
             ],
         ]);
 
-        return to_route('review.player-reports.show', $playerReport)
+        return to_route(RoutesWebAdmin::REVIEW_PLAYER_REPORTS_SHOW, $playerReport)
             ->with(['success' => 'Report assigned to you.']);
     }
 
@@ -228,7 +229,7 @@ final class PlayerReportController extends WebController
                 ->notify($notification);
         }
 
-        return to_route('review.player-reports.show', $playerReport)
+        return to_route(RoutesWebAdmin::REVIEW_PLAYER_REPORTS_SHOW, $playerReport)
             ->with(['success' => 'Player report marked as complete.']);
     }
 

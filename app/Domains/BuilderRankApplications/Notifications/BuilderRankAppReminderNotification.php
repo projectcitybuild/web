@@ -7,6 +7,7 @@ use App\Core\Domains\Discord\Data\DiscordAuthor;
 use App\Core\Domains\Discord\Data\DiscordEmbed;
 use App\Core\Domains\Discord\Data\DiscordEmbedField;
 use App\Core\Domains\Discord\Data\DiscordMessage;
+use App\Http\Routes\RoutesWebAdmin;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
@@ -61,7 +62,7 @@ class BuilderRankAppReminderNotification extends Notification implements ShouldQ
                         ),
                         new DiscordEmbedField(
                             name: 'URL',
-                            value: route('review.builder-ranks.show', $app),
+                            value: route(RoutesWebAdmin::REVIEW_BUILDER_RANKS_SHOW, $app),
                         ),
                     ],
                 );

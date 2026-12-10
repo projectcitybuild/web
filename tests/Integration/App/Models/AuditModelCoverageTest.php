@@ -3,6 +3,7 @@
 use App\Domains\BanAppeals\Data\BanAppealStatus;
 use App\Domains\BanAppeals\UseCases\CreateBanAppeal;
 use App\Domains\BuilderRankApplications\Data\ApplicationStatus;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\Account;
 use App\Models\BuilderRankApplication;
 use App\Models\MinecraftBuild;
@@ -40,7 +41,7 @@ it('audits role permission changes through the manage endpoint', function () {
         ->put('/manage/roles/'.$role->id.'/permissions', [
             'role_permission_ids' => [$permission->id],
         ])
-        ->assertRedirect(route('manage.roles.index'));
+        ->assertRedirect(route(RoutesWebAdmin::MANAGE_ROLES_INDEX));
 
     $audit = $role->audits()->where('event', 'sync')->firstOrFail();
 

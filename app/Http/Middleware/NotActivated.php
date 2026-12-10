@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Http\Routes\RoutesWebFront;
 use Closure;
 use Illuminate\Http\Request;
 
@@ -13,7 +14,7 @@ class NotActivated
     public function handle(Request $request, Closure $next)
     {
         if ($request->user()->activated) {
-            return redirect()->route('front.account.profile');
+            return redirect()->route(RoutesWebFront::FRONT_ACCOUNT_PROFILE);
         }
         return $next($request);
     }

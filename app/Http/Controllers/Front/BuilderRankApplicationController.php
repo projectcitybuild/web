@@ -10,6 +10,7 @@ use App\Domains\Permissions\AuthorizesPermissions;
 use App\Domains\Permissions\WebReviewPermission;
 use App\Http\Controllers\WebController;
 use App\Http\Requests\BuilderRankApplicationRequest;
+use App\Http\Routes\RoutesWebFront;
 use App\Models\BuilderRankApplication;
 use Illuminate\Http\Request;
 
@@ -46,7 +47,7 @@ final class BuilderRankApplicationController extends WebController
             ->first();
 
         if ($applicationInProgress !== null) {
-            return to_route('front.rank-up.status', $applicationInProgress->id);
+            return to_route(RoutesWebFront::FRONT_RANK_UP_STATUS, $applicationInProgress->id);
         }
 
         return view('front.pages.builder-rank.builder-rank-form')
@@ -69,7 +70,7 @@ final class BuilderRankApplicationController extends WebController
                 buildDescription: $validated['build_description'],
                 additionalNotes: $validated['additional_notes'],
             );
-            return to_route('front.rank-up.status', $application->id);
+            return to_route(RoutesWebFront::FRONT_RANK_UP_STATUS, $application->id);
 
         } catch (ApplicationAlreadyInProgressException) {
             return redirect()

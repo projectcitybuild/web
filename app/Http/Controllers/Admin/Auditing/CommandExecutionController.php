@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\RendersAdminApp;
 use App\Http\Controllers\Admin\SortsAdminLists;
 use App\Http\Controllers\WebController;
 use App\Http\Data\AdminCommandExecutionData;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\CommandExecution;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -72,7 +73,7 @@ final class CommandExecutionController extends WebController
                 'actor_type' => $filters['actor_type'] ?? '',
                 'outcome' => $filters['outcome'] ?? '',
             ],
-            'indexUrl' => route('auditing.command-executions.index'),
+            'indexUrl' => route(RoutesWebAdmin::AUDITING_COMMAND_EXECUTIONS_INDEX),
             ...$sortState,
         ]);
     }

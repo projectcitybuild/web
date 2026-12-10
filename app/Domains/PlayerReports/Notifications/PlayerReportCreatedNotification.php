@@ -7,6 +7,7 @@ use App\Core\Domains\Discord\Data\DiscordAuthor;
 use App\Core\Domains\Discord\Data\DiscordEmbed;
 use App\Core\Domains\Discord\Data\DiscordEmbedField;
 use App\Core\Domains\Discord\Data\DiscordMessage;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\PlayerReport;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -45,7 +46,7 @@ final class PlayerReportCreatedNotification extends Notification implements Shou
                 new DiscordEmbed(
                     title: "Player Report #{$this->playerReport->id}",
                     description: Str::limit($this->playerReport->details, 500),
-                    url: route('review.player-reports.show', $this->playerReport),
+                    url: route(RoutesWebAdmin::REVIEW_PLAYER_REPORTS_SHOW, $this->playerReport),
                     author: new DiscordAuthor(
                         name: $this->playerReport->reporter_name,
                     ),

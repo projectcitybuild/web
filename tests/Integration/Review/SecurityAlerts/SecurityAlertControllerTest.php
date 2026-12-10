@@ -3,6 +3,7 @@
 use App\Domains\Permissions\WebReviewPermission;
 use App\Domains\SecurityAlerts\Data\SecurityAlertResolutionReason;
 use App\Domains\SecurityAlerts\Notifications\SecurityAlertResolvedNotification;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\Account;
 use App\Models\ItemContentAudit;
 use App\Models\ItemContentVersion;
@@ -40,7 +41,7 @@ it('filters and displays security alerts for authorized reviewers', function () 
     ]);
 
     $this->actingAs($reviewer)
-        ->get(route('review.security-alerts.index', ['severity' => 'critical', 'player' => 'Example']))
+        ->get(route(RoutesWebAdmin::REVIEW_SECURITY_ALERTS_INDEX, ['severity' => 'critical', 'player' => 'Example']))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('SecurityAlerts/SecurityAlertList')
@@ -51,7 +52,7 @@ it('filters and displays security alerts for authorized reviewers', function () 
         );
 
     $this->actingAs($reviewer)
-        ->get(route('review.security-alerts.show', $matchingAlert))
+        ->get(route(RoutesWebAdmin::REVIEW_SECURITY_ALERTS_SHOW, $matchingAlert))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('SecurityAlerts/SecurityAlertShow')
@@ -98,7 +99,7 @@ it('shows retained item content and the players associated with its alert', func
     ]);
 
     $this->actingAs($reviewer)
-        ->get(route('review.security-alerts.show', $alert))
+        ->get(route(RoutesWebAdmin::REVIEW_SECURITY_ALERTS_SHOW, $alert))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->where('alert.evidence.item_content.content', 'Original moderation evidence')
@@ -117,7 +118,7 @@ it('shares the count of active security alerts with reviewers', function () {
     SecurityAlert::factory()->create(['status' => 'closed']);
 
     $this->actingAs($reviewer)
-        ->get(route('review.security-alerts.index'))
+        ->get(route(RoutesWebAdmin::REVIEW_SECURITY_ALERTS_INDEX))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->where('pending_security_alerts', 2)
@@ -146,7 +147,7 @@ it('marks only internal notes authored by the reviewer in the alert history', fu
     ]);
 
     $this->actingAs($reviewer)
-        ->get(route('review.security-alerts.show', $alert))
+        ->get(route(RoutesWebAdmin::REVIEW_SECURITY_ALERTS_SHOW, $alert))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->where('alert.activities.0.id', $otherNote->id)
@@ -166,10 +167,10 @@ it('requires the update permission for staff actions', function () {
     ]);
 
     $this->actingAs($reviewer)
-        ->postJson(route('review.security-alerts.assign-self', $alert))
+        ->postJson(route(RoutesWebAdmin::REVIEW_SECURITY_ALERTS_ASSIGN_SELF, $alert))
         ->assertForbidden();
 
-    $this->deleteJson(route('review.security-alerts.notes.destroy', [$alert, $note]))
+    $this->deleteJson(route(RoutesWebAdmin::REVIEW_SECURITY_ALERTS_NOTES_DESTROY, [$alert, $note]))
         ->assertForbidden();
 
     $this->assertDatabaseMissing('security_alert_activities', [
@@ -195,8 +196,8 @@ it('allows reviewers to delete their own internal notes', function () {
     ]);
 
     $this->actingAs($reviewer)
-        ->delete(route('review.security-alerts.notes.destroy', [$alert, $note]))
-        ->assertRedirect(route('review.security-alerts.show', $alert));
+        ->delete(route(RoutesWebAdmin::REVIEW_SECURITY_ALERTS_NOTES_DESTROY, [$alert, $note]))
+        ->assertRedirect(route(RoutesWebAdmin::REVIEW_SECURITY_ALERTS_SHOW, $alert));
 
     $this->assertDatabaseMissing('security_alert_activities', [
         'id' => $note->id,
@@ -217,7 +218,7 @@ it('returns 404 when reviewers try to delete another reviewers internal note', f
     ]);
 
     $this->actingAs($reviewer)
-        ->delete(route('review.security-alerts.notes.destroy', [$alert, $note]))
+        ->delete(route(RoutesWebAdmin::REVIEW_SECURITY_ALERTS_NOTES_DESTROY, [$alert, $note]))
         ->assertNotFound();
 
     $this->assertDatabaseHas('security_alert_activities', [
@@ -239,7 +240,7 @@ it('returns 404 when reviewers try to delete an activity that is not a note', fu
     ]);
 
     $this->actingAs($reviewer)
-        ->delete(route('review.security-alerts.notes.destroy', [$alert, $activity]))
+        ->delete(route(RoutesWebAdmin::REVIEW_SECURITY_ALERTS_NOTES_DESTROY, [$alert, $activity]))
         ->assertNotFound();
 
     $this->assertDatabaseHas('security_alert_activities', [
@@ -262,7 +263,7 @@ it('returns 404 when a note belongs to a different security alert', function () 
     ]);
 
     $this->actingAs($reviewer)
-        ->delete(route('review.security-alerts.notes.destroy', [$alert, $note]))
+        ->delete(route(RoutesWebAdmin::REVIEW_SECURITY_ALERTS_NOTES_DESTROY, [$alert, $note]))
         ->assertNotFound();
 
     $this->assertDatabaseHas('security_alert_activities', [
@@ -279,8 +280,8 @@ it('records assignments, notes, closure reasons, and reopening in the investigat
     $alert = SecurityAlert::factory()->create();
 
     $this->actingAs($reviewer)
-        ->post(route('review.security-alerts.assign-self', $alert))
-        ->assertRedirect(route('review.security-alerts.show', $alert));
+        ->post(route(RoutesWebAdmin::REVIEW_SECURITY_ALERTS_ASSIGN_SELF, $alert))
+        ->assertRedirect(route(RoutesWebAdmin::REVIEW_SECURITY_ALERTS_SHOW, $alert));
     $this->assertDatabaseHas('security_alerts', [
         'id' => $alert->id,
         'assigned_to' => $reviewer->id,
@@ -291,31 +292,31 @@ it('records assignments, notes, closure reasons, and reopening in the investigat
         'action' => 'assigned',
     ]);
 
-    $this->post(route('review.security-alerts.investigate', $alert))
-        ->assertRedirect(route('review.security-alerts.show', $alert));
+    $this->post(route(RoutesWebAdmin::REVIEW_SECURITY_ALERTS_INVESTIGATE, $alert))
+        ->assertRedirect(route(RoutesWebAdmin::REVIEW_SECURITY_ALERTS_SHOW, $alert));
     $this->assertDatabaseHas('security_alerts', [
         'id' => $alert->id,
         'status' => 'investigating',
     ]);
 
-    $this->delete(route('review.security-alerts.unassign', $alert))
-        ->assertRedirect(route('review.security-alerts.show', $alert));
+    $this->delete(route(RoutesWebAdmin::REVIEW_SECURITY_ALERTS_UNASSIGN, $alert))
+        ->assertRedirect(route(RoutesWebAdmin::REVIEW_SECURITY_ALERTS_SHOW, $alert));
     $this->assertDatabaseHas('security_alerts', [
         'id' => $alert->id,
         'assigned_to' => null,
     ]);
 
-    $this->post(route('review.security-alerts.notes.store', $alert), [
+    $this->post(route(RoutesWebAdmin::REVIEW_SECURITY_ALERTS_NOTES_STORE, $alert), [
         'note' => 'Checking the original item metadata.',
-    ])->assertRedirect(route('review.security-alerts.show', $alert));
+    ])->assertRedirect(route(RoutesWebAdmin::REVIEW_SECURITY_ALERTS_SHOW, $alert));
 
-    $this->postJson(route('review.security-alerts.close', $alert), [])
+    $this->postJson(route(RoutesWebAdmin::REVIEW_SECURITY_ALERTS_CLOSE, $alert), [])
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['resolution_reason']);
 
-    $this->post(route('review.security-alerts.close', $alert), [
+    $this->post(route(RoutesWebAdmin::REVIEW_SECURITY_ALERTS_CLOSE, $alert), [
         'resolution_reason' => SecurityAlertResolutionReason::FALSE_POSITIVE->value,
-    ])->assertRedirect(route('review.security-alerts.show', $alert));
+    ])->assertRedirect(route(RoutesWebAdmin::REVIEW_SECURITY_ALERTS_SHOW, $alert));
     $this->assertDatabaseHas('security_alerts', [
         'id' => $alert->id,
         'status' => 'closed',
@@ -323,8 +324,8 @@ it('records assignments, notes, closure reasons, and reopening in the investigat
         'closed_by' => $reviewer->id,
     ]);
 
-    $this->post(route('review.security-alerts.reopen', $alert))
-        ->assertRedirect(route('review.security-alerts.show', $alert));
+    $this->post(route(RoutesWebAdmin::REVIEW_SECURITY_ALERTS_REOPEN, $alert))
+        ->assertRedirect(route(RoutesWebAdmin::REVIEW_SECURITY_ALERTS_SHOW, $alert));
     $this->assertDatabaseHas('security_alerts', [
         'id' => $alert->id,
         'status' => 'open',
@@ -357,16 +358,16 @@ it('sends a Discord notification after a security alert is resolved', function (
     $alert = SecurityAlert::factory()->create(['severity' => 'low']);
 
     $this->actingAs($reviewer)
-        ->post(route('review.security-alerts.close', $alert), [
+        ->post(route(RoutesWebAdmin::REVIEW_SECURITY_ALERTS_CLOSE, $alert), [
             'resolution_reason' => 'invalid',
         ])
         ->assertSessionHasErrors(['resolution_reason']);
 
     $this->actingAs($reviewer)
-        ->post(route('review.security-alerts.close', $alert), [
+        ->post(route(RoutesWebAdmin::REVIEW_SECURITY_ALERTS_CLOSE, $alert), [
             'resolution_reason' => SecurityAlertResolutionReason::FALSE_POSITIVE->value,
         ])
-        ->assertRedirect(route('review.security-alerts.show', $alert));
+        ->assertRedirect(route(RoutesWebAdmin::REVIEW_SECURITY_ALERTS_SHOW, $alert));
 
     $this->assertDatabaseHas('security_alerts', [
         'id' => $alert->id,

@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\RendersAdminApp;
 use App\Http\Controllers\Admin\SortsAdminLists;
 use App\Http\Controllers\WebController;
 use App\Http\Data\AdminDonationPerkData;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\DonationPerk;
 use App\Models\DonationTier;
 use Illuminate\Database\Eloquent\Builder;
@@ -100,7 +101,7 @@ class DonationPerkController extends WebController
 
         DonationPerk::create($this->validatedPerk($request));
 
-        return to_route('manage.donation-perks.index')
+        return to_route(RoutesWebAdmin::MANAGE_DONATION_PERKS_INDEX)
             ->with(['success' => 'Donation perk created successfully.']);
     }
 
@@ -125,7 +126,7 @@ class DonationPerkController extends WebController
 
         $donationPerk->update($this->validatedPerk($request));
 
-        return to_route('manage.donation-perks.edit', $donationPerk)
+        return to_route(RoutesWebAdmin::MANAGE_DONATION_PERKS_EDIT, $donationPerk)
             ->with(['success' => 'Donation perk updated successfully.']);
     }
 
@@ -135,7 +136,7 @@ class DonationPerkController extends WebController
 
         $donationPerk->delete();
 
-        return to_route('manage.donation-perks.index')
+        return to_route(RoutesWebAdmin::MANAGE_DONATION_PERKS_INDEX)
             ->with(['success' => 'Donation perk deleted successfully.']);
     }
 

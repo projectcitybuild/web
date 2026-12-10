@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Http\Routes\RoutesWebFront;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -37,7 +38,7 @@ final class OidcAuthorizationAccess
         if (! $account->activated) {
             $this->preserveAuthorizationRequest($request);
 
-            return redirect()->route('front.activate');
+            return redirect()->route(RoutesWebFront::FRONT_ACTIVATE);
         }
 
         if ($account->is_totp_enabled && $request->session()->has(MfaAuthenticated::NEEDS_MFA_KEY)) {
@@ -47,7 +48,7 @@ final class OidcAuthorizationAccess
 
             $this->preserveAuthorizationRequest($request);
 
-            return redirect()->route('front.login.mfa');
+            return redirect()->route(RoutesWebFront::FRONT_LOGIN_MFA);
         }
 
         return $next($request);

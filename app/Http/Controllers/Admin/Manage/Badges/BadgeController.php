@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\RendersAdminApp;
 use App\Http\Controllers\Admin\SortsAdminLists;
 use App\Http\Controllers\WebController;
 use App\Http\Data\AdminAccountBadgeData;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\Badge;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -76,7 +77,7 @@ class BadgeController extends WebController
             'list_hidden' => $request->request->get('list_hidden', false),
         ]);
 
-        return to_route('manage.badges.index')
+        return to_route(RoutesWebAdmin::MANAGE_BADGES_INDEX)
             ->with(['success' => 'Badge created successfully.']);
     }
 
@@ -106,7 +107,7 @@ class BadgeController extends WebController
 
         $badge->update($validated);
 
-        return to_route('manage.badges.index')
+        return to_route(RoutesWebAdmin::MANAGE_BADGES_INDEX)
             ->with(['success' => 'Badge updated successfully.']);
     }
 
@@ -116,7 +117,7 @@ class BadgeController extends WebController
 
         $badge->delete();
 
-        return to_route('manage.badges.index')
+        return to_route(RoutesWebAdmin::MANAGE_BADGES_INDEX)
             ->with(['success' => 'Badge deleted successfully.']);
     }
 }

@@ -1,6 +1,7 @@
 <?php
 
 use App\Domains\Permissions\WebManagePermission;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\Server;
 use Illuminate\Testing\Fluent\AssertableJson as Assert;
 use Tests\Support\StaffAccountFactory;
@@ -21,7 +22,7 @@ it('serializes server list and edit pages through the server DTO', function () {
     ]);
 
     $this->actingAs($manager)
-        ->get(route('manage.servers.index'))
+        ->get(route(RoutesWebAdmin::MANAGE_SERVERS_INDEX))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('Servers/ServerList')
@@ -30,7 +31,7 @@ it('serializes server list and edit pages through the server DTO', function () {
             ->where('servers.0.web_port', null)
         );
 
-    $this->get(route('manage.servers.edit', $server))
+    $this->get(route(RoutesWebAdmin::MANAGE_SERVERS_EDIT, $server))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('Servers/ServerEdit')

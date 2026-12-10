@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Front\Auth;
 use App\Domains\Registration\UseCases\CreateUnactivatedAccount;
 use App\Http\Controllers\WebController;
 use App\Http\Requests\RegisterRequest;
+use App\Http\Routes\RoutesWebFront;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -42,6 +43,6 @@ final class RegisterController extends WebController
 
         Auth::login($account);
 
-        return redirect()->route('front.activate');
+        return redirect()->route(RoutesWebFront::FRONT_ACTIVATE);
     }
 }

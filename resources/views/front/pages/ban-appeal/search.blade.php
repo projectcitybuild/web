@@ -11,7 +11,7 @@
         description="Find the ban you wish to appeal. If you cannot locate it, you can fill out the appeal form manually."
     >
         <a
-            href="{{ route('front.appeal') }}"
+            href="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_APPEAL) }}"
             class="inline-flex items-center gap-2 font-semibold text-form-accent-soft hover:text-white"
         >
             <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-5">
@@ -39,8 +39,8 @@
                                     <span class="form-record__meta">{{ $ban->created_at->format('jS \of M, Y - h:i A') }}</span>
                                 </div>
                                 <div class="flex flex-wrap gap-2 sm:ml-auto">
-                                    <a class="form-button form-button--secondary" href="{{ route('front.bans.details', $ban) }}">View details</a>
-                                    <a class="form-button" href="{{ route('front.appeal.form.prefilled', $ban) }}">
+                                    <a class="form-button form-button--secondary" href="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_BANS_DETAILS, $ban) }}">View details</a>
+                                    <a class="form-button" href="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_APPEAL_FORM_PREFILLED, $ban) }}">
                                         Select
                                         <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-5">
                                             <path fill-rule="evenodd" d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" />
@@ -57,7 +57,7 @@
         @endauth
 
         <x-front::form-panel title="All Bans">
-            <form action="{{ route('front.appeal.search') }}" method="get" class="form-search mt-5">
+            <form action="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_APPEAL_SEARCH) }}" method="get" class="form-search mt-5">
                 <x-front::form-field for="query" label="Search by player name" class="form-search__field">
                     <x-front::form-input id="query" name="query" :value="$query" placeholder="Search bans..." />
                 </x-front::form-field>
@@ -89,8 +89,8 @@
                                     <td class="data-table__cell whitespace-nowrap text-gray-300">{{ $ban->created_at->format('j M Y H:i') }}</td>
                                     <td class="data-table__cell">
                                         <div class="data-table__actions">
-                                            <a class="form-button form-button--secondary" href="{{ route('front.bans.details', $ban) }}">Details</a>
-                                            <a class="form-button" href="{{ route('front.appeal.form.prefilled', $ban) }}">Select</a>
+                                            <a class="form-button form-button--secondary" href="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_BANS_DETAILS, $ban) }}">Details</a>
+                                            <a class="form-button" href="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_APPEAL_FORM_PREFILLED, $ban) }}">Select</a>
                                         </div>
                                     </td>
                                 </tr>
@@ -115,7 +115,7 @@
 
         <p class="text-sm text-gray-300">
             Can't find your ban?
-            <a href="{{ route('front.appeal.form') }}" class="font-semibold text-form-accent-soft underline underline-offset-4 hover:text-white">Fill out the form manually</a>.
+            <a href="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_APPEAL_FORM) }}" class="font-semibold text-form-accent-soft underline underline-offset-4 hover:text-white">Fill out the form manually</a>.
         </p>
     </x-front::form-page>
 @endsection

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\Account;
 
 beforeEach(function () {
@@ -12,7 +13,7 @@ it('records account activation as a manual audit event', function () {
 
     $this->actingAs($actor)
         ->post('/manage/accounts/'.$account->id.'/activate')
-        ->assertRedirect(route('manage.accounts.show', $account));
+        ->assertRedirect(route(RoutesWebAdmin::MANAGE_ACCOUNTS_SHOW, $account));
 
     $audit = $account->audits()->where('event', 'manually activated')->firstOrFail();
 
@@ -29,7 +30,7 @@ it('records account deactivation as a manual audit event', function () {
 
     $this->actingAs($actor)
         ->delete('/manage/accounts/'.$account->id.'/activate')
-        ->assertRedirect(route('manage.accounts.show', $account));
+        ->assertRedirect(route(RoutesWebAdmin::MANAGE_ACCOUNTS_SHOW, $account));
 
     $audit = $account->audits()->where('event', 'manually deactivated')->firstOrFail();
 

@@ -6,6 +6,7 @@ use App\Domains\Activation\Exceptions\AccountAlreadyActivatedException;
 use App\Domains\Activation\UseCases\ActivateUnverifiedAccount;
 use App\Domains\Activation\UseCases\SendActivationEmail;
 use App\Http\Controllers\WebController;
+use App\Http\Routes\RoutesWebFront;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -37,7 +38,7 @@ final class ActivateAccountController extends WebController
             // Ignore
         }
         return redirect()
-            ->intended(route('front.account.profile'))
+            ->intended(route(RoutesWebFront::FRONT_ACCOUNT_PROFILE))
             ->with('success', 'Your account has been activated');
     }
 
@@ -53,11 +54,11 @@ final class ActivateAccountController extends WebController
         try {
             $sendActivationEmail->execute($account);
         } catch (AccountAlreadyActivatedException) {
-            return redirect()->intended(route('front.account.profile'));
+            return redirect()->intended(route(RoutesWebFront::FRONT_ACCOUNT_PROFILE));
         }
 
         return redirect()
-            ->route('front.activate')
+            ->route(RoutesWebFront::FRONT_ACTIVATE)
             ->with('success', 'An activation email has been sent to '.$account->email.'.');
     }
 }

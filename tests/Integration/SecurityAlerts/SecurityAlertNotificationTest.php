@@ -5,6 +5,7 @@ use App\Core\Domains\Discord\Data\DiscordMessage;
 use App\Core\Domains\Discord\DiscordWebhook;
 use App\Domains\SecurityAlerts\Notifications\SecurityAlertCreatedNotification;
 use App\Domains\SecurityAlerts\Notifications\SecurityAlertResolvedNotification;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\SecurityAlert;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Notifications\SendQueuedNotifications;
@@ -57,7 +58,7 @@ it('mentions the configured staff role', function () {
         'roles' => ['12345678901234567'],
     ]);
     expect($message->embeds[0]->description)->toBe('A suspicious item was detected.');
-    expect($message->embeds[0]->url)->toBe(route('review.security-alerts.show', $alert));
+    expect($message->embeds[0]->url)->toBe(route(RoutesWebAdmin::REVIEW_SECURITY_ALERTS_SHOW, $alert));
     expect($message->embeds[0]->fields[0]->value)->toBe('LOW');
     expect($message->embeds[0]->fields[1]->value)->toBe('ExamplePlayer');
 });

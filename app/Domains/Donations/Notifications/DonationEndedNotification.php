@@ -3,6 +3,7 @@
 namespace App\Domains\Donations\Notifications;
 
 use App\Core\Data\JobQueue;
+use App\Http\Routes\RoutesWebFront;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -52,7 +53,7 @@ class DonationEndedNotification extends Notification implements ShouldQueue
             ->subject('Your Donation has Ended')
             ->line('Your period of Donator has now ended and you\'ve been reset to your previous rank.')
             ->line('Thank you for helping support PCB - contributions from our members are the only way we can continue running! If you would like to keep supporting us, you can extend your donation here')
-            ->action('Extend your donation', route('front.donate'))
+            ->action('Extend your donation', route(RoutesWebFront::FRONT_DONATE))
             ->line('If you have any questions, please ask a member of PCB staff on our forums or Discord');
     }
 

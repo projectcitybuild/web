@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Front\Auth\Mfa;
 use Admin9\OidcServer\Contracts\AuthenticationRecorder;
 use App\Http\Controllers\WebController;
 use App\Http\Middleware\MfaAuthenticated;
+use App\Http\Routes\RoutesWebFront;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Session;
@@ -50,6 +51,6 @@ class MfaLoginGateController extends WebController
         $request->session()->regenerate(true);
         app(AuthenticationRecorder::class)->markAuthenticated('web', $request->user());
 
-        return redirect()->intended(route('front.account.profile'));
+        return redirect()->intended(route(RoutesWebFront::FRONT_ACCOUNT_PROFILE));
     }
 }

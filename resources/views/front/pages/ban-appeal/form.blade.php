@@ -18,7 +18,7 @@
     >
         <x-front::form-shell
             method="post"
-            action="{{ route('front.appeal.form.submit') }}"
+            action="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_APPEAL_FORM_SUBMIT) }}"
             id="form"
             class="mx-auto max-w-3xl"
         >

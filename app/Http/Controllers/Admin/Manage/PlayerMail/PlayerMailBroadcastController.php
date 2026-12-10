@@ -12,6 +12,7 @@ use App\Http\Controllers\WebController;
 use App\Http\Data\PlayerMailBroadcastPageData;
 use App\Http\Data\PlayerMailBroadcastSummaryData;
 use App\Http\Data\PlayerMailComposePageData;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\Account;
 use App\Models\MinecraftPlayer;
 use App\Models\PlayerMailBroadcast;
@@ -122,7 +123,7 @@ class PlayerMailBroadcastController extends WebController
             'audienceEstimate' => MinecraftPlayer::query()
                 ->where('id', '<=', $broadcast->max_player_id)
                 ->count(),
-            'backUrl' => route('manage.player-mail.index', $backFilters),
+            'backUrl' => route(RoutesWebAdmin::MANAGE_PLAYER_MAIL_INDEX, $backFilters),
         ]);
     }
 
@@ -132,7 +133,7 @@ class PlayerMailBroadcastController extends WebController
 
         $broadcast = $this->createBroadcast($request, $broadcastPlayerMail);
 
-        return to_route('manage.player-mail.show', $broadcast);
+        return to_route(RoutesWebAdmin::MANAGE_PLAYER_MAIL_SHOW, $broadcast);
     }
 
     public function store(Request $request, BroadcastPlayerMail $broadcastPlayerMail): JsonResponse

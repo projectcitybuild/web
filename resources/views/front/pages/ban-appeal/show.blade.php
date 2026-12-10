@@ -90,7 +90,7 @@
                             <span class="form-record__meta">UUID: {{ $banAppeal->gamePlayerBan->bannedPlayer->uuid }}</span>
                             <span class="form-record__meta">{{ $banAppeal->gamePlayerBan->created_at->format('jS \of M, Y - h:i A') }}</span>
                         </div>
-                        <a class="form-button form-button--secondary" href="{{ route('front.bans.details', $banAppeal->gamePlayerBan) }}">View ban</a>
+                        <a class="form-button form-button--secondary" href="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_BANS_DETAILS, $banAppeal->gamePlayerBan) }}">View ban</a>
                     </div>
                 </div>
             @endisset

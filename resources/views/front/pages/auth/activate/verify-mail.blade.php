@@ -19,10 +19,10 @@
         after a few minutes, please check your spam folder.
     </div>
 
-    <form method="post" action="{{ route('front.activate.resend', ['email' => $email]) }}" class="flex flex-row gap-2 mt-12">
+    <form method="post" action="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_ACTIVATE_RESEND, ['email' => $email]) }}" class="flex flex-row gap-2 mt-12">
         @csrf
         <x-front::button type="submit" variant="filled">Resend email</x-button>
 
-        <x-front::button variant="outlined" href="{{ route('front.logout') }}">Logout</x-button>
+        <x-front::button variant="outlined" href="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_LOGOUT) }}">Logout</x-button>
     </form>
 @endsection

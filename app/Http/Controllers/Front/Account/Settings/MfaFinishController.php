@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Front\Account\Settings;
 
 use App\Domains\Mfa\Notifications\MfaEnabledNotification;
 use App\Http\Controllers\WebController;
+use App\Http\Routes\RoutesWebFront;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Validation\ValidationException;
@@ -46,7 +47,7 @@ class MfaFinishController extends WebController
         $request->user()->notify(new MfaEnabledNotification);
 
         return redirect()
-            ->route('front.account.settings.mfa')
+            ->route(RoutesWebFront::FRONT_ACCOUNT_SETTINGS_MFA)
             ->with(['success' => '2FA has successfully been enabled on your account']);
     }
 }

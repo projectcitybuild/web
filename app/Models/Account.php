@@ -9,6 +9,7 @@ use App\Core\Domains\Auditing\AuditAttributes;
 use App\Core\Domains\Auditing\Concerns\AppendsSystemAuditTag;
 use App\Core\Domains\Auditing\Contracts\LinkableAuditModel;
 use App\Core\Utilities\Traits\HasStaticTable;
+use App\Http\Routes\RoutesWebAdmin;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -290,7 +291,7 @@ final class Account extends Authenticatable implements AuditableContract, Linkab
 
     public function getActivitySubjectLink(): ?string
     {
-        return route('manage.accounts.show', $this);
+        return route(RoutesWebAdmin::MANAGE_ACCOUNTS_SHOW, $this);
     }
 
     public function getActivitySubjectName(): ?string

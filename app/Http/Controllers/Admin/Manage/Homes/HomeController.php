@@ -14,6 +14,7 @@ use App\Http\Controllers\Admin\RendersAdminApp;
 use App\Http\Controllers\Admin\SortsAdminLists;
 use App\Http\Controllers\WebController;
 use App\Http\Data\MinecraftHomeData;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\MinecraftHome;
 use App\Models\MinecraftPlayer;
 use Illuminate\Http\RedirectResponse;
@@ -104,7 +105,7 @@ class HomeController extends WebController
             ]);
         }
 
-        return to_route('manage.homes.index')
+        return to_route(RoutesWebAdmin::MANAGE_HOMES_INDEX)
             ->with(['success' => 'Home created successfully.']);
     }
 
@@ -148,7 +149,7 @@ class HomeController extends WebController
             ]);
         }
 
-        return to_route('manage.homes.index')
+        return to_route(RoutesWebAdmin::MANAGE_HOMES_INDEX)
             ->with(['success' => 'Home updated successfully.']);
     }
 
@@ -158,7 +159,7 @@ class HomeController extends WebController
 
         $home->delete();
 
-        return to_route('manage.homes.index')
+        return to_route(RoutesWebAdmin::MANAGE_HOMES_INDEX)
             ->with(['success' => 'Home '.$home->name.' deleted successfully.']);
     }
 }

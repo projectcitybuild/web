@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Routes\RoutesWebFront;
 use App\Models\Account;
 
 it('ends session', function () {
@@ -7,7 +8,7 @@ it('ends session', function () {
 
     $this->actingAs($account);
     $this->assertAuthenticatedAs($account);
-    $this->get(route('front.logout'));
+    $this->get(route(RoutesWebFront::FRONT_LOGOUT));
     $this->assertGuest();
 });
 
@@ -15,6 +16,6 @@ it('redirects to login page', function () {
     $account = Account::factory()->create();
 
     $this->actingAs($account)
-        ->get(route('front.logout'))
-        ->assertRedirectToRoute('front.login');
+        ->get(route(RoutesWebFront::FRONT_LOGOUT))
+        ->assertRedirectToRoute(RoutesWebFront::FRONT_LOGIN);
 });

@@ -23,7 +23,7 @@
 
     <form
         method="post"
-        action="{{ route('front.account.settings.email') }}"
+        action="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_ACCOUNT_SETTINGS_EMAIL) }}"
         class="mt-6 flex max-w-xl flex-col items-start"
     >
         @csrf

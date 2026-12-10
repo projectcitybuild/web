@@ -8,6 +8,7 @@ use App\Domains\Permissions\AuthorizesPermissions;
 use App\Domains\Permissions\WebManagePermission;
 use App\Http\Controllers\Admin\RendersAdminApp;
 use App\Http\Controllers\WebController;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\DiscordRoleMapping;
 use App\Models\Role;
 use Illuminate\Http\RedirectResponse;
@@ -89,7 +90,7 @@ final class DiscordRoleMappingController extends WebController
 
         $dispatcher->dispatchForAllLinkedAccounts();
 
-        return to_route('manage.discord-role-mappings.index')
+        return to_route(RoutesWebAdmin::MANAGE_DISCORD_ROLE_MAPPINGS_INDEX)
             ->with(['success' => 'Discord role mapping created successfully.']);
     }
 
@@ -115,7 +116,7 @@ final class DiscordRoleMappingController extends WebController
             $dispatcher->dispatchForAllLinkedAccounts();
         }
 
-        return to_route('manage.discord-role-mappings.index')
+        return to_route(RoutesWebAdmin::MANAGE_DISCORD_ROLE_MAPPINGS_INDEX)
             ->with(['success' => 'Discord role mapping updated successfully.']);
     }
 
@@ -130,7 +131,7 @@ final class DiscordRoleMappingController extends WebController
         $discordRoleMapping->delete();
         $dispatcher->dispatchForAllLinkedAccounts();
 
-        return to_route('manage.discord-role-mappings.index')
+        return to_route(RoutesWebAdmin::MANAGE_DISCORD_ROLE_MAPPINGS_INDEX)
             ->with(['success' => 'Discord role mapping deleted successfully.']);
     }
 }

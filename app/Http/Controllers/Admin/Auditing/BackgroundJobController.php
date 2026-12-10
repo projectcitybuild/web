@@ -11,6 +11,7 @@ use App\Domains\BackgroundJobs\ScheduledTaskRegistry;
 use App\Http\Controllers\Admin\RendersAdminApp;
 use App\Http\Controllers\Admin\SortsAdminLists;
 use App\Http\Controllers\WebController;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\BackgroundJobRun;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -127,7 +128,7 @@ final class BackgroundJobController extends WebController
                 'queued_at' => $run->queued_at?->toISOString(),
                 'completed_at' => $run->completed_at?->toISOString(),
                 'created_at' => $run->created_at->toISOString(),
-                'show_url' => route('auditing.background-jobs.show', $run),
+                'show_url' => route(RoutesWebAdmin::AUDITING_BACKGROUND_JOBS_SHOW, $run),
             ]);
 
         return $this->inertiaRender('BackgroundJobs/RunList', [
@@ -154,7 +155,7 @@ final class BackgroundJobController extends WebController
                 'status' => $filters['status'] ?? '',
                 'queue' => $filters['queue'] ?? '',
             ],
-            'indexUrl' => route('auditing.background-jobs.runs'),
+            'indexUrl' => route(RoutesWebAdmin::AUDITING_BACKGROUND_JOBS_RUNS),
             ...$sortState,
         ]);
     }

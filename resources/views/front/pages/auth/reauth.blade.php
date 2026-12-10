@@ -4,7 +4,7 @@
 @section('meta_description', 'Confirm your identity to continue managing your Project City Build account.')
 
 @section('content')
-    <form action="{{ route('front.password.confirm.submit') }}" method="post" class="flex flex-col">
+    <form action="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_PASSWORD_CONFIRM_SUBMIT) }}" method="post" class="flex flex-col">
         @csrf
 
         <h1 class="text-4xl font-bold text-gray-900 mt-2">Reauthenticate</h1>

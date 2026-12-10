@@ -1,6 +1,7 @@
 <?php
 
 use App\Domains\Permissions\WebManagePermission;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\MinecraftHome;
 use App\Models\MinecraftPlayer;
 use Illuminate\Testing\Fluent\AssertableJson as Assert;
@@ -29,7 +30,7 @@ it('serializes home list and edit pages through the home DTO', function () {
 
     $version = $this->actingAs($manager)
         ->withHeader('X-Inertia', 'true')
-        ->get(route('manage.homes.index'))
+        ->get(route(RoutesWebAdmin::MANAGE_HOMES_INDEX))
         ->headers->get('X-Inertia-Version');
 
     $this->withHeaders([
@@ -38,7 +39,7 @@ it('serializes home list and edit pages through the home DTO', function () {
         'X-Inertia-Partial-Component' => 'Homes/HomeList',
         'X-Inertia-Partial-Data' => 'homes',
     ])
-        ->get(route('manage.homes.index'))
+        ->get(route(RoutesWebAdmin::MANAGE_HOMES_INDEX))
         ->assertOk()
         ->assertJsonPath('props.homes.data.0.id', $home->id)
         ->assertJsonPath('props.homes.data.0.player.id', $player->id);

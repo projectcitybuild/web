@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\Account;
 use App\Models\Role;
 
@@ -16,7 +17,7 @@ it('audits account role changes through the manage endpoint', function () {
         ->put('/manage/accounts/'.$account->id.'/roles', [
             'account_role_ids' => [$role->id],
         ])
-        ->assertRedirect(route('manage.accounts.show', $account));
+        ->assertRedirect(route(RoutesWebAdmin::MANAGE_ACCOUNTS_SHOW, $account));
 
     $audit = $account->audits()->where('event', 'sync')->firstOrFail();
 

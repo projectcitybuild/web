@@ -5,6 +5,7 @@ use Admin9\OidcServer\Authentication\ReauthenticationChallenge;
 use Admin9\OidcServer\Contracts\AuthenticationRecorder;
 use Admin9\OidcServer\Contracts\ReauthenticationService;
 use App\Http\Middleware\MfaAuthenticated;
+use App\Http\Routes\RoutesWebFront;
 use App\Models\Account;
 use Illuminate\Support\Facades\Crypt;
 use PragmaRX\Google2FA\Google2FA;
@@ -38,7 +39,7 @@ it('records a completed password-only reauthentication for its OIDC challenge', 
         ));
     $this->app->instance(AuthenticationRecorder::class, $recorder);
 
-    $this->post(route('front.oidc.reauth.submit'), [
+    $this->post(route(RoutesWebFront::FRONT_OIDC_REAUTH_SUBMIT), [
         'transaction' => $challenge->transactionId,
         'challenge' => $challenge->token,
         'email' => $account->email,
@@ -67,7 +68,7 @@ it('does not complete OIDC reauthentication until TOTP succeeds', function () us
         ));
     $this->app->instance(AuthenticationRecorder::class, $recorder);
 
-    $this->post(route('front.oidc.reauth.submit'), [
+    $this->post(route(RoutesWebFront::FRONT_OIDC_REAUTH_SUBMIT), [
         'transaction' => $challenge->transactionId,
         'challenge' => $challenge->token,
         'email' => $account->email,
@@ -77,7 +78,7 @@ it('does not complete OIDC reauthentication until TOTP succeeds', function () us
 
     $code = app(Google2FA::class)->getCurrentOtp(Crypt::decryptString($account->totp_secret));
 
-    $this->post(route('front.oidc.reauth.submit'), [
+    $this->post(route(RoutesWebFront::FRONT_OIDC_REAUTH_SUBMIT), [
         'transaction' => $challenge->transactionId,
         'challenge' => $challenge->token,
         'code' => $code,

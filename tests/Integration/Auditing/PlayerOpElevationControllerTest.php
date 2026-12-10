@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\Account;
 use App\Models\CommandExecution;
 use App\Models\MinecraftPlayer;
@@ -49,7 +50,7 @@ it('renders grantor details and a paginated command history', function () {
 
     CommandExecution::query()->insert($commands);
 
-    $this->get(route('auditing.op-elevations.show', $elevation))
+    $this->get(route(RoutesWebAdmin::AUDITING_OP_ELEVATIONS_SHOW, $elevation))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('OpElevations/OpElevationShow')
@@ -70,6 +71,6 @@ it('forbids non-administrators from viewing elevation command histories', functi
     $elevation = PlayerOpElevation::factory()->create();
 
     $this->actingAs(Account::factory()->create())
-        ->get(route('auditing.op-elevations.show', $elevation))
+        ->get(route(RoutesWebAdmin::AUDITING_OP_ELEVATIONS_SHOW, $elevation))
         ->assertForbidden();
 });

@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\RendersAdminApp;
 use App\Http\Controllers\Admin\SortsAdminLists;
 use App\Http\Controllers\WebController;
 use App\Http\Data\AdminPlayerWarningData;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\MinecraftPlayer;
 use App\Models\PlayerWarning;
 use Illuminate\Http\Request;
@@ -87,7 +88,7 @@ class PlayerWarningController extends WebController
 
         PlayerWarning::create($validated);
 
-        return to_route('manage.warnings.index')
+        return to_route(RoutesWebAdmin::MANAGE_WARNINGS_INDEX)
             ->with(['success' => 'Warning created successfully.']);
     }
 
@@ -126,7 +127,7 @@ class PlayerWarningController extends WebController
 
         $warning->update($validated);
 
-        return to_route('manage.warnings.index')
+        return to_route(RoutesWebAdmin::MANAGE_WARNINGS_INDEX)
             ->with(['success' => 'Warning updated successfully.']);
     }
 
@@ -136,7 +137,7 @@ class PlayerWarningController extends WebController
 
         $warning->delete();
 
-        return to_route('manage.warnings.index')
+        return to_route(RoutesWebAdmin::MANAGE_WARNINGS_INDEX)
             ->with(['success' => 'Warning deleted successfully.']);
     }
 }

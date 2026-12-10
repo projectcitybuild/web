@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\RendersAdminApp;
 use App\Http\Controllers\Admin\SortsAdminLists;
 use App\Http\Controllers\WebController;
 use App\Http\Data\AdminDonationData;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\Donation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -82,7 +83,7 @@ class DonationController extends WebController
 
         Cache::forget(GetAnnualDonationStats::CACHE_KEY);
 
-        return to_route('manage.donations.index')
+        return to_route(RoutesWebAdmin::MANAGE_DONATIONS_INDEX)
             ->with(['success' => 'Donation created successfully.']);
     }
 
@@ -110,7 +111,7 @@ class DonationController extends WebController
 
         Cache::forget(GetAnnualDonationStats::CACHE_KEY);
 
-        return to_route('manage.donations.show', $donation)
+        return to_route(RoutesWebAdmin::MANAGE_DONATIONS_SHOW, $donation)
             ->with(['success' => 'Donation updated successfully.']);
     }
 
@@ -122,7 +123,7 @@ class DonationController extends WebController
 
         Cache::forget(GetAnnualDonationStats::CACHE_KEY);
 
-        return to_route('manage.donations.index')
+        return to_route(RoutesWebAdmin::MANAGE_DONATIONS_INDEX)
             ->with(['success' => 'Donation deleted successfully.']);
     }
 }

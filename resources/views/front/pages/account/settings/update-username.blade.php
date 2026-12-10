@@ -21,7 +21,7 @@
 
     <form
         method="post"
-        action="{{ route('front.account.settings.username') }}"
+        action="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_ACCOUNT_SETTINGS_USERNAME) }}"
         class="mt-6 flex max-w-xl flex-col items-start"
     >
         @csrf

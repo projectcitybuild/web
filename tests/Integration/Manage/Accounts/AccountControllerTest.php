@@ -2,6 +2,7 @@
 
 use App\Core\Utilities\Redact;
 use App\Domains\Permissions\WebManagePermission;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\Account;
 use App\Models\ExternalAccount;
 use App\Models\MinecraftPlayer;
@@ -19,12 +20,12 @@ it('filters accounts by whether they have a player', function () {
     MinecraftPlayer::factory()->create(['account_id' => $accountWithPlayer->id]);
 
     $this->actingAs($manager)
-        ->getJson(route('manage.accounts.index', ['has_player' => '1']))
+        ->getJson(route(RoutesWebAdmin::MANAGE_ACCOUNTS_INDEX, ['has_player' => '1']))
         ->assertOk()
         ->assertJsonCount(2, 'data')
         ->assertJsonFragment(['id' => $accountWithPlayer->id]);
 
-    $this->getJson(route('manage.accounts.index', ['has_player' => '0']))
+    $this->getJson(route(RoutesWebAdmin::MANAGE_ACCOUNTS_INDEX, ['has_player' => '0']))
         ->assertOk()
         ->assertJsonCount(1, 'data')
         ->assertJsonPath('data.0.id', $accountWithoutPlayer->id);
@@ -36,12 +37,12 @@ it('sorts the account list by an allowed column and direction', function () {
     $zulu = Account::factory()->create(['username' => 'Sort Zulu']);
 
     $this->actingAs($manager)
-        ->getJson(route('manage.accounts.index', ['username' => 'Sort', 'sort' => 'username', 'direction' => 'asc']))
+        ->getJson(route(RoutesWebAdmin::MANAGE_ACCOUNTS_INDEX, ['username' => 'Sort', 'sort' => 'username', 'direction' => 'asc']))
         ->assertOk()
         ->assertJsonPath('data.0.id', $alpha->id)
         ->assertJsonPath('data.1.id', $zulu->id);
 
-    $this->getJson(route('manage.accounts.index', ['username' => 'Sort', 'sort' => 'username', 'direction' => 'desc']))
+    $this->getJson(route(RoutesWebAdmin::MANAGE_ACCOUNTS_INDEX, ['username' => 'Sort', 'sort' => 'username', 'direction' => 'desc']))
         ->assertOk()
         ->assertJsonPath('data.0.id', $zulu->id)
         ->assertJsonPath('data.1.id', $alpha->id);
@@ -55,12 +56,12 @@ it('preserves filters and sorting in account pagination URLs', function () {
 
     $query = ['username' => 'Paginate', 'sort' => 'username', 'direction' => 'asc'];
     $this->actingAs($manager)
-        ->getJson(route('manage.accounts.index', $query))
+        ->getJson(route(RoutesWebAdmin::MANAGE_ACCOUNTS_INDEX, $query))
         ->assertOk()
         ->assertJsonPath('total', 51)
-        ->assertJsonPath('next_page_url', route('manage.accounts.index', [...$query, 'page' => 2]));
+        ->assertJsonPath('next_page_url', route(RoutesWebAdmin::MANAGE_ACCOUNTS_INDEX, [...$query, 'page' => 2]));
 
-    $this->getJson(route('manage.accounts.index', [...$query, 'page' => 2]))
+    $this->getJson(route(RoutesWebAdmin::MANAGE_ACCOUNTS_INDEX, [...$query, 'page' => 2]))
         ->assertOk()
         ->assertJsonPath('data.0.username', 'Paginate 050');
 });
@@ -77,15 +78,15 @@ it('uses default sorting for missing or invalid sort directions', function () {
     ]);
 
     $this->actingAs($manager)
-        ->getJson(route('manage.accounts.index', ['username' => 'Sort', 'sort' => 'username', 'direction' => 'sideways']))
+        ->getJson(route(RoutesWebAdmin::MANAGE_ACCOUNTS_INDEX, ['username' => 'Sort', 'sort' => 'username', 'direction' => 'sideways']))
         ->assertOk()
         ->assertJsonPath('data.0.id', $zulu->id);
 
-    $this->getJson(route('manage.accounts.index', ['username' => 'Sort', 'sort' => 'username']))
+    $this->getJson(route(RoutesWebAdmin::MANAGE_ACCOUNTS_INDEX, ['username' => 'Sort', 'sort' => 'username']))
         ->assertOk()
         ->assertJsonPath('data.0.id', $zulu->id);
 
-    $this->getJson(route('manage.accounts.index', ['username' => 'Sort', 'sort' => 'unknown', 'direction' => 'asc']))
+    $this->getJson(route(RoutesWebAdmin::MANAGE_ACCOUNTS_INDEX, ['username' => 'Sort', 'sort' => 'unknown', 'direction' => 'asc']))
         ->assertOk()
         ->assertJsonPath('data.0.id', $zulu->id);
 });
@@ -104,7 +105,7 @@ it('does not sort accounts by redacted email addresses', function () {
     ]);
 
     $this->actingAs($manager)
-        ->getJson(route('manage.accounts.index', ['username' => 'Sort', 'sort' => 'email', 'direction' => 'asc']))
+        ->getJson(route(RoutesWebAdmin::MANAGE_ACCOUNTS_INDEX, ['username' => 'Sort', 'sort' => 'email', 'direction' => 'asc']))
         ->assertOk()
         ->assertJsonPath('data.0.id', $latest->id);
 });
@@ -116,7 +117,7 @@ it('redacts account email for managers without email permission', function () {
     $account = Account::factory()->create(['email' => 'private@example.com']);
 
     $this->actingAs($manager)
-        ->get(route('manage.accounts.show', $account))
+        ->get(route(RoutesWebAdmin::MANAGE_ACCOUNTS_SHOW, $account))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('Accounts/AccountShow')
@@ -141,7 +142,7 @@ it('shows account email to managers with email permission', function () {
     $account = Account::factory()->create(['email' => 'private@example.com']);
 
     $this->actingAs($manager)
-        ->get(route('manage.accounts.show', $account))
+        ->get(route(RoutesWebAdmin::MANAGE_ACCOUNTS_SHOW, $account))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('Accounts/AccountShow')
@@ -165,7 +166,7 @@ it('shows a linked Discord account in account details', function () {
     ]);
 
     $this->actingAs($manager)
-        ->get(route('manage.accounts.show', $account))
+        ->get(route(RoutesWebAdmin::MANAGE_ACCOUNTS_SHOW, $account))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('Accounts/AccountShow')
@@ -184,7 +185,7 @@ it('serializes loaded account relations as typed objects', function () {
     $player = MinecraftPlayer::factory()->create(['account_id' => $account->id]);
 
     $this->actingAs($manager)
-        ->get(route('manage.accounts.show', $account))
+        ->get(route(RoutesWebAdmin::MANAGE_ACCOUNTS_SHOW, $account))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('Accounts/AccountShow')
@@ -202,7 +203,7 @@ it('renders account edit data through the account DTO', function () {
     $account = Account::factory()->create(['email' => 'edit@example.com']);
 
     $this->actingAs($manager)
-        ->get(route('manage.accounts.edit', $account))
+        ->get(route(RoutesWebAdmin::MANAGE_ACCOUNTS_EDIT, $account))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('Accounts/AccountEdit')
@@ -217,13 +218,13 @@ it('updates an account creation date without changing a blank password', functio
     $account = Account::factory()->create(['password' => 'existing-password-hash']);
 
     $this->actingAs($manager)
-        ->put(route('manage.accounts.update', $account), [
+        ->put(route(RoutesWebAdmin::MANAGE_ACCOUNTS_UPDATE, $account), [
             'email' => $account->email,
             'username' => $account->username,
             'password' => null,
             'created_at' => '2025-01-02T03:04:05.000Z',
         ])
-        ->assertRedirect(route('manage.accounts.show', $account));
+        ->assertRedirect(route(RoutesWebAdmin::MANAGE_ACCOUNTS_SHOW, $account));
 
     $updatedAccount = $account->fresh();
 
@@ -235,7 +236,7 @@ it('creates an account with the submitted creation date', function () {
     $manager = $this->createStaffAccountWithPermissions([WebManagePermission::ACCOUNTS_EDIT->value]);
 
     $response = $this->actingAs($manager)
-        ->post(route('manage.accounts.store'), [
+        ->post(route(RoutesWebAdmin::MANAGE_ACCOUNTS_STORE), [
             'email' => 'created@example.test',
             'username' => 'created-account',
             'password' => 'Safe-Passphrase-309!',
@@ -244,6 +245,6 @@ it('creates an account with the submitted creation date', function () {
 
     $account = Account::where('email', 'created@example.test')->firstOrFail();
 
-    $response->assertRedirect(route('manage.accounts.show', $account));
+    $response->assertRedirect(route(RoutesWebAdmin::MANAGE_ACCOUNTS_SHOW, $account));
     expect($account->created_at->format('Y-m-d H:i:s'))->toBe('2025-01-02 03:04:05');
 });

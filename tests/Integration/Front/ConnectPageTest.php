@@ -1,7 +1,9 @@
 <?php
 
+use App\Http\Routes\RoutesWebFront;
+
 test('connect page explains how to join the Java Edition server', function () {
-    $this->get(route('front.connect'))
+    $this->get(route(RoutesWebFront::FRONT_CONNECT))
         ->assertOk()
         ->assertSee('Minecraft: Java Edition')
         ->assertSee('pcbmc.co')
@@ -10,9 +12,9 @@ test('connect page explains how to join the Java Edition server', function () {
 });
 
 test('homepage sends the server CTA to the connection guide', function () {
-    $this->get(route('front.home'))
+    $this->get(route(RoutesWebFront::FRONT_HOME))
         ->assertOk()
-        ->assertSee('href="'.route('front.connect').'"', false)
+        ->assertSee('href="'.route(RoutesWebFront::FRONT_CONNECT).'"', false)
         ->assertSee('Connect to')
         ->assertSee('pcbmc.co');
 });

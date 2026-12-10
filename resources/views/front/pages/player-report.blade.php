@@ -65,7 +65,7 @@
 
             <x-front::form-shell
                 method="post"
-                action="{{ route('report.submit') }}"
+                action="{{ route(\App\Http\Routes\RoutesWebFront::REPORT_SUBMIT) }}"
                 enctype="multipart/form-data"
                 data-player-report-form
                 data-has-errors="{{ $errors->any() ? '1' : '0' }}"

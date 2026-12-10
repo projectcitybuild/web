@@ -3,6 +3,7 @@
 namespace App\Domains\Donations\Notifications;
 
 use App\Core\Data\JobQueue;
+use App\Http\Routes\RoutesWebFront;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -61,7 +62,7 @@ class DonationPerkStartedNotification extends Notification implements ShouldQueu
             ->greeting('Thank you for donating!')
             ->line('Your period of donor perks has now begun and will expire on '.$this->expiryDate->toFormattedDateString())
             ->line('(If you paid via a subscription, your perks will be renewed prior to the above expiry date)')
-            ->action('View Your Donations', route('front.account.donations'))
+            ->action('View Your Donations', route(RoutesWebFront::FRONT_ACCOUNT_DONATIONS))
             ->line('If you have any questions, please reach out to a member of staff');
     }
 

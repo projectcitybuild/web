@@ -4,6 +4,7 @@ namespace App\Domains\Donations\UseCases;
 
 use App\Core\Domains\Payment\Checkout;
 use App\Core\Domains\Payment\Data\Stripe\StripePrice;
+use App\Http\Routes\RoutesWebFront;
 use App\Models\Account;
 use App\Models\StripeProduct;
 use Laravel\Cashier\Checkout as CashierCheckout;
@@ -32,8 +33,8 @@ final class BeginDonationCheckout
         $donationTier = $product->donationTier;
         throw_if($donationTier === null, 'Cannot checkout a StripeProduct with an unassigned donation tier');
 
-        $successUrl = route('front.donate.success');
-        $cancelUrl = route('front.donate');
+        $successUrl = route(RoutesWebFront::FRONT_DONATE_SUCCESS);
+        $cancelUrl = route(RoutesWebFront::FRONT_DONATE);
 
         if ($price->paymentType->isSubscription()) {
             return $this->checkout->subscription(

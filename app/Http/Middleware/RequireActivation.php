@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Http\Routes\RoutesWebFront;
 use Closure;
 use Illuminate\Http\Request;
 
@@ -17,6 +18,6 @@ class RequireActivation
         if ($account->activated) {
             return $next($request);
         }
-        return redirect()->route('front.activate');
+        return redirect()->route(RoutesWebFront::FRONT_ACTIVATE);
     }
 }

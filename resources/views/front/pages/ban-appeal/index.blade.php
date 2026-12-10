@@ -25,7 +25,7 @@
                 <p class="mt-3 grow leading-7 text-gray-300">
                     Auto-fill some appeal details by selecting a ban. If logged in, you will also see active bans linked to your account.
                 </p>
-                <a class="form-button mt-8 w-fit" href="{{ route('front.appeal.search') }}">
+                <a class="form-button mt-8 w-fit" href="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_APPEAL_SEARCH) }}">
                     Browse bans
                     <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-5">
                         <path fill-rule="evenodd" d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" />
@@ -43,7 +43,7 @@
                 <p class="mt-3 grow leading-7 text-gray-300">
                     No login is required, but you will need to provide the ban details manually.
                 </p>
-                <a class="form-button mt-8 w-fit" href="{{ route('front.appeal.form') }}">
+                <a class="form-button mt-8 w-fit" href="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_APPEAL_FORM) }}">
                     Write an appeal
                     <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-5">
                         <path fill-rule="evenodd" d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" />

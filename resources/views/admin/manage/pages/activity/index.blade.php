@@ -36,7 +36,7 @@
                 @endif
             </td>
             <td>
-                <a href="{{ route('auditing.activity.audit.show', $audit) }}">Show</a>
+                <a href="{{ route(\App\Http\Routes\RoutesWebAdmin::AUDITING_ACTIVITY_AUDIT_SHOW, $audit) }}">Show</a>
             </td>
         </tr>
     @endforeach

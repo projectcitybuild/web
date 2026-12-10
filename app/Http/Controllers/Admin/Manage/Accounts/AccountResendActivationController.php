@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin\Manage\Accounts;
 use App\Domains\Activation\UseCases\SendActivationEmail;
 use App\Domains\Permissions\AuthorizesPermissions;
 use App\Domains\Permissions\WebManagePermission;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\Account;
 
 class AccountResendActivationController
@@ -17,7 +18,7 @@ class AccountResendActivationController
 
         $sendActivationEmail->execute($account);
 
-        return to_route('manage.accounts.show', $account)
+        return to_route(RoutesWebAdmin::MANAGE_ACCOUNTS_SHOW, $account)
             ->with(['success' => 'Activation email sent to '.$account->email]);
     }
 }

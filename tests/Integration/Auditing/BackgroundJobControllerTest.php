@@ -5,6 +5,7 @@ use App\Core\Domains\Scheduling\Jobs\RunScheduledTask;
 use App\Domains\BackgroundJobs\Data\BackgroundJobRunStatus;
 use App\Domains\BackgroundJobs\ScheduledTaskRegistry;
 use App\Domains\HealthCheck\Jobs\QueueWorkerHeartbeatJob;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\BackgroundJobRun;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -56,7 +57,7 @@ it('aggregates completed jobs into throughput buckets and queue totals', functio
     ]);
 
     $this->actingAs($account)
-        ->get(route('auditing.background-jobs.index', ['range' => '24h']))
+        ->get(route(RoutesWebAdmin::AUDITING_BACKGROUND_JOBS_INDEX, ['range' => '24h']))
         ->assertInertia(fn (Assert $page) => $page
             ->component('BackgroundJobs/Throughput')
             ->where('range', '24h')
@@ -87,7 +88,7 @@ it('returns empty metrics for a valid range with no completed jobs', function ()
     $account = $this->adminAccount();
 
     $this->actingAs($account)
-        ->get(route('auditing.background-jobs.index', ['range' => '1h']))
+        ->get(route(RoutesWebAdmin::AUDITING_BACKGROUND_JOBS_INDEX, ['range' => '1h']))
         ->assertInertia(fn (Assert $page) => $page
             ->component('BackgroundJobs/Throughput')
             ->where('dashboard.summary.succeeded', 0)
@@ -115,7 +116,7 @@ it('groups queue key prefixes under their logical queues', function () {
     ]);
 
     $this->actingAs($account)
-        ->get(route('auditing.background-jobs.index', ['range' => '24h']))
+        ->get(route(RoutesWebAdmin::AUDITING_BACKGROUND_JOBS_INDEX, ['range' => '24h']))
         ->assertInertia(fn (Assert $page) => $page
             ->where('dashboard.queueBreakdown.2.queue', JobQueue::DEFAULT->value)
             ->where('dashboard.queueBreakdown.2.label', 'Default')
@@ -133,7 +134,7 @@ it('lists scheduled tasks with their frequency and next run countdown', function
     $this->travelTo('2026-11-23 12:01:00');
 
     $this->actingAs($account)
-        ->get(route('auditing.background-jobs.index'))
+        ->get(route(RoutesWebAdmin::AUDITING_BACKGROUND_JOBS_INDEX))
         ->assertInertia(fn (Assert $page) => $page
             ->where('scheduledTasks', fn (Collection $tasks): bool => $tasks->contains(
                 fn (array $task): bool => $task['name'] === 'Check queue worker health'
@@ -158,7 +159,7 @@ it('queues a scheduled task for execution by a queue worker', function () {
     Queue::fake([RunScheduledTask::class]);
 
     $this->actingAs($account)
-        ->post(route('auditing.background-jobs.scheduled-tasks.queue', $task['id']))
+        ->post(route(RoutesWebAdmin::AUDITING_BACKGROUND_JOBS_SCHEDULED_TASKS_QUEUE, $task['id']))
         ->assertRedirect()
         ->assertSessionHas('success', 'Scheduled task queued: Queue test task');
 
@@ -179,7 +180,7 @@ it('rejects unknown scheduled task identifiers without queueing work', function 
     Queue::fake([RunScheduledTask::class]);
 
     $this->actingAs($account)
-        ->post(route('auditing.background-jobs.scheduled-tasks.queue', str_repeat('0', 64)))
+        ->post(route(RoutesWebAdmin::AUDITING_BACKGROUND_JOBS_SCHEDULED_TASKS_QUEUE, str_repeat('0', 64)))
         ->assertNotFound();
 
     Queue::assertNothingPushed();
@@ -195,7 +196,7 @@ it('runs a scheduled task immediately when an administrator requests it', functi
         ->firstWhere('name', 'background-jobs-run-test');
 
     $this->actingAs($account)
-        ->post(route('auditing.background-jobs.scheduled-tasks.run', $task['id']))
+        ->post(route(RoutesWebAdmin::AUDITING_BACKGROUND_JOBS_SCHEDULED_TASKS_RUN, $task['id']))
         ->assertRedirect();
 
     expect($runs)->toBe(1);
@@ -212,10 +213,10 @@ it('forbids staff from queueing or running scheduled tasks', function () {
     Queue::fake([RunScheduledTask::class]);
 
     $this->actingAs($account)
-        ->post(route('auditing.background-jobs.scheduled-tasks.queue', $task['id']))
+        ->post(route(RoutesWebAdmin::AUDITING_BACKGROUND_JOBS_SCHEDULED_TASKS_QUEUE, $task['id']))
         ->assertForbidden();
 
-    $this->post(route('auditing.background-jobs.scheduled-tasks.run', $task['id']))
+    $this->post(route(RoutesWebAdmin::AUDITING_BACKGROUND_JOBS_SCHEDULED_TASKS_RUN, $task['id']))
         ->assertForbidden();
 
     Queue::assertNothingPushed();
@@ -226,7 +227,7 @@ it('rejects unsupported throughput ranges', function () {
     $account = $this->adminAccount();
 
     $this->actingAs($account)
-        ->get(route('auditing.background-jobs.index', ['range' => '365d']))
+        ->get(route(RoutesWebAdmin::AUDITING_BACKGROUND_JOBS_INDEX, ['range' => '365d']))
         ->assertSessionHasErrors('range');
 });
 
@@ -249,7 +250,7 @@ it('filters and sorts the background job run list', function () {
     ]);
 
     $this->actingAs($account)
-        ->get(route('auditing.background-jobs.runs', [
+        ->get(route(RoutesWebAdmin::AUDITING_BACKGROUND_JOBS_RUNS, [
             'search' => 'Sync',
             'status' => 'failed',
             'queue' => 'sync',
@@ -274,10 +275,10 @@ it('forbids staff from viewing background job audits', function () {
     $account = $this->staffAccount();
 
     $this->actingAs($account)
-        ->get(route('auditing.background-jobs.index'))
+        ->get(route(RoutesWebAdmin::AUDITING_BACKGROUND_JOBS_INDEX))
         ->assertForbidden();
 
-    $this->get(route('auditing.background-jobs.runs'))
+    $this->get(route(RoutesWebAdmin::AUDITING_BACKGROUND_JOBS_RUNS))
         ->assertForbidden();
 });
 
@@ -291,7 +292,7 @@ it('renders safe details for an authorized job run', function () {
     ]);
 
     $this->actingAs($account)
-        ->get(route('auditing.background-jobs.show', $run))
+        ->get(route(RoutesWebAdmin::AUDITING_BACKGROUND_JOBS_SHOW, $run))
         ->assertInertia(fn (Assert $page) => $page
             ->component('BackgroundJobs/Show')
             ->where('run.id', $run->id)
@@ -325,10 +326,10 @@ it('requeues an available failed job and resets its tracked run', function () {
     app('queue.failer')->log('database', 'default', $payload, new RuntimeException('Job failure'));
 
     $this->actingAs($account)
-        ->get(route('auditing.background-jobs.show', $run))
+        ->get(route(RoutesWebAdmin::AUDITING_BACKGROUND_JOBS_SHOW, $run))
         ->assertInertia(fn (Assert $page) => $page->where('can_retry', true));
 
-    $this->post(route('auditing.background-jobs.retry', $run))
+    $this->post(route(RoutesWebAdmin::AUDITING_BACKGROUND_JOBS_RETRY, $run))
         ->assertRedirect()
         ->assertSessionHas('success', 'Failed job queued for retry: '.BackgroundJobRetryTestJob::class);
 
@@ -349,10 +350,10 @@ it('does not expose requeue for failed runs without an available failed queue re
     ]);
 
     $this->actingAs($account)
-        ->get(route('auditing.background-jobs.show', $run))
+        ->get(route(RoutesWebAdmin::AUDITING_BACKGROUND_JOBS_SHOW, $run))
         ->assertInertia(fn (Assert $page) => $page->where('can_retry', false));
 
-    $this->post(route('auditing.background-jobs.retry', $run))
+    $this->post(route(RoutesWebAdmin::AUDITING_BACKGROUND_JOBS_RETRY, $run))
         ->assertNotFound();
 
     $this->assertDatabaseCount('jobs', 0);
@@ -373,7 +374,7 @@ it('rejects requeueing runs that are no longer failed', function () {
     );
 
     $this->actingAs($account)
-        ->post(route('auditing.background-jobs.retry', $run))
+        ->post(route(RoutesWebAdmin::AUDITING_BACKGROUND_JOBS_RETRY, $run))
         ->assertConflict();
 
     $this->assertDatabaseCount('jobs', 0);
@@ -388,7 +389,7 @@ it('forbids staff from requeueing failed jobs', function () {
     ]);
 
     $this->actingAs($account)
-        ->post(route('auditing.background-jobs.retry', $run))
+        ->post(route(RoutesWebAdmin::AUDITING_BACKGROUND_JOBS_RETRY, $run))
         ->assertForbidden();
 
     $this->assertDatabaseCount('jobs', 0);

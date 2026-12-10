@@ -18,11 +18,11 @@
         </p>
     </div>
 
-    <form action="{{ route('front.account.settings.mfa.disable.confirm') }}" method="post" class="mt-8 flex flex-wrap gap-3">
+    <form action="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_ACCOUNT_SETTINGS_MFA_DISABLE_CONFIRM) }}" method="post" class="mt-8 flex flex-wrap gap-3">
         @csrf
         @method('DELETE')
 
-        <x-front::button variant="outlined" href="{{ route('front.account.settings.mfa') }}">
+        <x-front::button variant="outlined" href="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_ACCOUNT_SETTINGS_MFA) }}">
             Cancel
         </x-button>
 

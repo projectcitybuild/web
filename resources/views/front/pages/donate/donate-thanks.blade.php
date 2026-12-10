@@ -21,11 +21,11 @@
             </p>
 
             <div class="flex flex-row gap-2 mt-12">
-                <x-button href="{{ route('front.home') }}">
+                <x-button href="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_HOME) }}">
                     Go Home
                 </x-button>
 
-                <x-button variant="outlined" href="{{ route('front.account.donations') }}" class="text-gray-900 border-gray-900">
+                <x-button variant="outlined" href="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_ACCOUNT_DONATIONS) }}" class="text-gray-900 border-gray-900">
                     See your donations
                 </x-button>
             </div>

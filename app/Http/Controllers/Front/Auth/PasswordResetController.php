@@ -7,6 +7,7 @@ use App\Domains\PasswordReset\UseCases\SendPasswordResetEmail;
 use App\Http\Controllers\WebController;
 use App\Http\Requests\ResetPasswordRequest;
 use App\Http\Requests\SendPasswordEmailRequest;
+use App\Http\Routes\RoutesWebFront;
 use App\Models\PasswordReset;
 use Illuminate\Http\Request;
 
@@ -40,14 +41,14 @@ final class PasswordResetController extends WebController
 
         if ($token === null) {
             return redirect()
-                ->route('front.password-reset.create')
+                ->route(RoutesWebFront::FRONT_PASSWORD_RESET_CREATE)
                 ->withErrors('error', 'Invalid URL. Please try again');
         }
 
         $passwordReset = PasswordReset::where('token', $token)->first();
         if ($passwordReset === null) {
             return redirect()
-                ->route('front.password-reset.create')
+                ->route(RoutesWebFront::FRONT_PASSWORD_RESET_CREATE)
                 ->withErrors('error', 'URL is invalid or has expired. Please try again');
         }
 
@@ -68,7 +69,7 @@ final class PasswordResetController extends WebController
         );
 
         return redirect()
-            ->route('front.login')
+            ->route(RoutesWebFront::FRONT_LOGIN)
             ->with('success', 'Your password has been reset. Please login');
     }
 }

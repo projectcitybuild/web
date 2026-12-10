@@ -3,11 +3,12 @@
 use Admin9\OidcServer\Authentication\AuthenticationRecord;
 use Admin9\OidcServer\Contracts\AuthenticationRecorder;
 use App\Http\Middleware\MfaAuthenticated;
+use App\Http\Routes\RoutesWebFront;
 use App\Models\Account;
 
 beforeEach(function () {
-    $this->formEndpoint = route('front.login');
-    $this->submitEndpoint = route('front.login.submit');
+    $this->formEndpoint = route(RoutesWebFront::FRONT_LOGIN);
+    $this->submitEndpoint = route(RoutesWebFront::FRONT_LOGIN_SUBMIT);
 
     $this->account = Account::factory()
         ->passwordHashed('secret')
@@ -22,7 +23,7 @@ beforeEach(function () {
 it('redirects to account settings if logged in', function () {
     $this->actingAs($this->account)
         ->get($this->formEndpoint)
-        ->assertRedirectToRoute('front.account.profile');
+        ->assertRedirectToRoute(RoutesWebFront::FRONT_ACCOUNT_PROFILE);
 });
 
 describe('validation errors', function () {
@@ -72,18 +73,18 @@ describe('successful login', function () {
     });
 
     it('redirects to original destination', function () {
-        $this->get(route('front.account.settings.billing'))
+        $this->get(route(RoutesWebFront::FRONT_ACCOUNT_SETTINGS_BILLING))
             ->assertRedirect($this->formEndpoint);
 
-        $this->post(route('front.login.submit'), $this->validCredentials)
-            ->assertRedirect(route('front.account.settings.billing'));
+        $this->post(route(RoutesWebFront::FRONT_LOGIN_SUBMIT), $this->validCredentials)
+            ->assertRedirect(route(RoutesWebFront::FRONT_ACCOUNT_SETTINGS_BILLING));
     });
 
     it('continues Discord linking after login', function () {
         config()->set('services.discord.client_id', 'discord-client');
         config()->set('services.discord.client_secret', 'discord-secret');
-        config()->set('services.discord.redirect_uri', route('front.account.settings.discord.callback'));
-        $connectUrl = route('front.account.settings.discord.connect');
+        config()->set('services.discord.redirect_uri', route(RoutesWebFront::FRONT_ACCOUNT_SETTINGS_DISCORD_CALLBACK));
+        $connectUrl = route(RoutesWebFront::FRONT_ACCOUNT_SETTINGS_DISCORD_CONNECT);
 
         $this->get($connectUrl)
             ->assertRedirect($this->formEndpoint);
@@ -100,14 +101,14 @@ describe('successful login', function () {
 
         expect($query)
             ->toHaveKey('client_id', 'discord-client')
-            ->toHaveKey('redirect_uri', route('front.account.settings.discord.callback'))
+            ->toHaveKey('redirect_uri', route(RoutesWebFront::FRONT_ACCOUNT_SETTINGS_DISCORD_CALLBACK))
             ->toHaveKey('scope', 'identify')
             ->toHaveKey('state');
     });
 
     it('redirects to account profile if no original destination', function () {
-        $this->post(route('front.login.submit'), $this->validCredentials)
-            ->assertRedirect(route('front.account.profile'));
+        $this->post(route(RoutesWebFront::FRONT_LOGIN_SUBMIT), $this->validCredentials)
+            ->assertRedirect(route(RoutesWebFront::FRONT_ACCOUNT_PROFILE));
     });
 
     it('updates last login timestamp', function () {

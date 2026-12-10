@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Front;
 
 use App\Http\Controllers\WebController;
+use App\Http\Routes\RoutesWebFront;
 use App\Models\GamePlayerBan;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -91,8 +92,8 @@ final class BanlistController extends WebController
             'avatar_url' => $uuid === null ? null : "https://minotar.net/helm/{$uuid}/16",
             'reason' => $ban->reason,
             'created_at' => $ban->created_at?->toIso8601String(),
-            'appeal_url' => route('front.appeal.form.prefilled', $ban),
-            'details_url' => route('front.bans.details', $ban),
+            'appeal_url' => route(RoutesWebFront::FRONT_APPEAL_FORM_PREFILLED, $ban),
+            'details_url' => route(RoutesWebFront::FRONT_BANS_DETAILS, $ban),
         ];
     }
 }

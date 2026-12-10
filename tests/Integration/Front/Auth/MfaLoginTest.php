@@ -6,6 +6,7 @@ use Admin9\OidcServer\Authentication\AuthenticationRecord;
 use Admin9\OidcServer\Contracts\AuthenticationRecorder;
 use App\Domains\Mfa\Google2FAFake;
 use App\Http\Middleware\MfaAuthenticated;
+use App\Http\Routes\RoutesWebFront;
 use App\Models\Account;
 use Illuminate\Support\Facades\Crypt;
 use Mockery;
@@ -28,7 +29,7 @@ it('removes the MFA flag after a valid code', function () {
         ));
     $this->app->instance(AuthenticationRecorder::class, $recorder);
 
-    $this->post(route('front.login.mfa.submit'), ['code' => $validCode])
+    $this->post(route(RoutesWebFront::FRONT_LOGIN_MFA_SUBMIT), ['code' => $validCode])
         ->assertSessionHasNoErrors()
         ->assertRedirect();
 });
@@ -54,7 +55,7 @@ it('accepts the bypass code without decrypting the TOTP secret', function () {
         ));
     $this->app->instance(AuthenticationRecorder::class, $recorder);
 
-    $this->post(route('front.login.mfa.submit'), ['code' => '0000'])
+    $this->post(route(RoutesWebFront::FRONT_LOGIN_MFA_SUBMIT), ['code' => '0000'])
         ->assertSessionMissing(MfaAuthenticated::NEEDS_MFA_KEY)
         ->assertRedirect();
 });
@@ -64,7 +65,7 @@ it('rejects an incorrect MFA code', function () {
     $this->actingAs($mfaAccount)
         ->flagNeedsMfa();
 
-    $this->post(route('front.login.mfa.submit'), ['code' => '000000'])
+    $this->post(route(RoutesWebFront::FRONT_LOGIN_MFA_SUBMIT), ['code' => '000000'])
         ->assertSessionHasErrors(['code']);
 });
 
@@ -73,7 +74,7 @@ it('requires an MFA code', function () {
     $this->actingAs($mfaAccount)
         ->flagNeedsMfa();
 
-    $this->post(route('front.login.mfa.submit'), [])
+    $this->post(route(RoutesWebFront::FRONT_LOGIN_MFA_SUBMIT), [])
         ->assertSessionHasErrors(['code']);
 });
 
@@ -82,6 +83,6 @@ it('rejects a malformed MFA code', function () {
     $this->actingAs($mfaAccount)
         ->flagNeedsMfa();
 
-    $this->post(route('front.login.mfa.submit'), ['backup_code' => 'abcdefg'])
+    $this->post(route(RoutesWebFront::FRONT_LOGIN_MFA_SUBMIT), ['backup_code' => 'abcdefg'])
         ->assertSessionHasErrors(['code']);
 });

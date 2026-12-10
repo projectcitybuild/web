@@ -7,25 +7,25 @@
             <h6 class="mb-4 text-sm font-semibold uppercase text-white">Server</h6>
             <ul class="space-y-3">
               <li>
-                <a href="{{ route('rules') }}" class="text-gray-400 hover:text-amber-400">
+                <a href="{{ route(\App\Http\Routes\RoutesWebRedirects::RULES) }}" class="text-gray-400 hover:text-amber-400">
                     Rules & Guidelines
                 </a>
               </li>
 
               <li>
-                <a href="{{ route('ranks') }}" class="text-gray-400 hover:text-amber-400">
+                <a href="{{ route(\App\Http\Routes\RoutesWebRedirects::RANKS) }}" class="text-gray-400 hover:text-amber-400">
                     Ranks
                 </a>
               </li>
 
               <li>
-                <a href="{{ route('staff') }}" class="text-gray-400 hover:text-amber-400">
+                <a href="{{ route(\App\Http\Routes\RoutesWebRedirects::STAFF) }}" class="text-gray-400 hover:text-amber-400">
                     List of Staff
                 </a>
               </li>
 
               <li>
-                <a href="{{ route('front.maps') }}" class="text-gray-400 hover:text-amber-400">
+                <a href="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_MAPS) }}" class="text-gray-400 hover:text-amber-400">
                     Live Maps
                 </a>
               </li>
@@ -36,22 +36,22 @@
             <h6 class="mb-4 text-sm font-semibold uppercase text-white">Community</h6>
             <ul class="space-y-3">
               <li>
-                <a href="{{ route('portal') }}" class="text-gray-400 hover:text-amber-400">
+                <a href="{{ route(\App\Http\Routes\RoutesWebRedirects::PORTAL) }}" class="text-gray-400 hover:text-amber-400">
                     Portal
                 </a>
               </li>
               <li>
-                <a href="{{ route('vote') }}" class="text-gray-400 hover:text-amber-400">
+                <a href="{{ route(\App\Http\Routes\RoutesWebRedirects::VOTE) }}" class="text-gray-400 hover:text-amber-400">
                     Vote For Our Server
                 </a>
               </li>
               <li>
-                <a href="{{ route('front.donate') }}" class="text-gray-400 hover:text-amber-400">
+                <a href="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_DONATE) }}" class="text-gray-400 hover:text-amber-400">
                     Donate
                 </a>
               </li>
               <li>
-                <a href="{{ route('front.banlist') }}" class="text-gray-400 hover:text-amber-400">
+                <a href="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_BANLIST) }}" class="text-gray-400 hover:text-amber-400">
                     Banned Players
                 </a>
               </li>
@@ -62,27 +62,27 @@
             <h6 class="mb-4 text-sm font-semibold uppercase text-white">Forms</h6>
             <ul class="space-y-3">
               <li>
-                <a href="{{ route('report') }}" class="text-gray-400 hover:text-amber-400">
+                <a href="{{ route(\App\Http\Routes\RoutesWebFront::REPORT) }}" class="text-gray-400 hover:text-amber-400">
                     Report a Player
                 </a>
               </li>
               <li>
-                <a href="{{ route('front.appeal') }}" class="text-gray-400 hover:text-amber-400">
+                <a href="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_APPEAL) }}" class="text-gray-400 hover:text-amber-400">
                     Appeal a Ban
                 </a>
               </li>
               <li>
-                <a href="{{ route('front.rank-up') }}" class="text-gray-400 hover:text-amber-400">
+                <a href="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_RANK_UP) }}" class="text-gray-400 hover:text-amber-400">
                     Apply for Build Rank
                 </a>
               </li>
               <li>
-                <a href="{{ route('staff-apply') }}" class="text-gray-400 hover:text-amber-400">
+                <a href="{{ route(\App\Http\Routes\RoutesWebRedirects::STAFF_APPLY) }}" class="text-gray-400 hover:text-amber-400">
                     Apply for Staff
                 </a>
               </li>
               <li>
-                <a href="{{ route('front.contact') }}" class="text-gray-400 hover:text-amber-400">
+                <a href="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_CONTACT) }}" class="text-gray-400 hover:text-amber-400">
                     Contact Us
                 </a>
               </li>
@@ -93,7 +93,7 @@
             <h6 class="mb-4 text-sm font-semibold uppercase text-white">Archives</h6>
             <ul class="space-y-3">
                 <li>
-                <a href="{{ route('wiki') }}" class="text-gray-400 hover:text-amber-400">
+                <a href="{{ route(\App\Http\Routes\RoutesWebRedirects::WIKI) }}" class="text-gray-400 hover:text-amber-400">
                     Map Archive
                 </a>
               </li>
@@ -103,7 +103,7 @@
                 </a>
               </li>
               <li>
-                <a href="{{ route('wiki') }}" class="text-gray-400 hover:text-amber-400">
+                <a href="{{ route(\App\Http\Routes\RoutesWebRedirects::WIKI) }}" class="text-gray-400 hover:text-amber-400">
                     Community Wiki
                 </a>
               </li>
@@ -120,8 +120,8 @@
     <div class="py-6 md:py-8">
       <div class="gap-4 space-y-5 xl:flex xl:items-center xl:justify-between xl:space-y-0">
         <ul class="flex flex-wrap items-center gap-4 text-sm text-white xl:justify-center">
-          <li><a href="{{ route('terms') }}" title="" class="font-medium hover:text-amber-400 hover:underline">Terms of Use</a></li>
-          <li><a href="{{ route('privacy') }}" title="" class="font-medium hover:text-amber-400 hover:underline">Privacy Policy</a></li>
+          <li><a href="{{ route(\App\Http\Routes\RoutesWebRedirects::TERMS) }}" title="" class="font-medium hover:text-amber-400 hover:underline">Terms of Use</a></li>
+          <li><a href="{{ route(\App\Http\Routes\RoutesWebRedirects::PRIVACY) }}" title="" class="font-medium hover:text-amber-400 hover:underline">Privacy Policy</a></li>
         </ul>
 
         <div class="flex space-x-4">

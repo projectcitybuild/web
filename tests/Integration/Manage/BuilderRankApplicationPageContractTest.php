@@ -3,6 +3,7 @@
 use App\Domains\BuilderRankApplications\Data\ApplicationStatus;
 use App\Domains\Permissions\WebReviewPermission;
 use App\Http\Data\AdminBuilderRankApplicationData;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\Account;
 use App\Models\BuilderRankApplication;
 use App\Models\MinecraftPlayer;
@@ -31,7 +32,7 @@ it('serializes builder rank review pages through application and role DTOs', fun
     $buildRole = Role::factory()->architect()->create();
 
     $this->actingAs($reviewer)
-        ->get(route('review.builder-ranks.show', $application))
+        ->get(route(RoutesWebAdmin::REVIEW_BUILDER_RANKS_SHOW, $application))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('BuilderRankApplications/BuilderRankApplicationShow')

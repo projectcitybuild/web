@@ -12,7 +12,7 @@
             </p>
 
             <div data-home-reveal data-home-reveal-delay="240" class="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-end">
-                <a href="{{ route('front.connect') }}" aria-label="Connect to pcbmc.co" class="inline-flex min-h-12 items-center justify-center gap-1 rounded-lg bg-amber-400 px-5 py-3 text-sm font-bold text-gray-950 shadow-lg shadow-black/20 transition-colors hover:bg-amber-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300">
+                <a href="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_CONNECT) }}" aria-label="Connect to pcbmc.co" class="inline-flex min-h-12 items-center justify-center gap-1 rounded-lg bg-amber-400 px-5 py-3 text-sm font-bold text-gray-950 shadow-lg shadow-black/20 transition-colors hover:bg-amber-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300">
                     <span>Connect to</span>
                     <span class="underline underline-offset-4">pcbmc.co</span>
                     <span aria-hidden="true">→</span>

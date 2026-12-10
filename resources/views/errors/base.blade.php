@@ -10,7 +10,7 @@
 
         <div class="mx-auto w-full max-w-5xl">
             <header class="mb-6 flex items-center justify-between gap-4 px-1">
-                <a href="{{ route('front.home') }}" class="inline-flex items-center gap-3 text-white transition-opacity hover:opacity-80">
+                <a href="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_HOME) }}" class="inline-flex items-center gap-3 text-white transition-opacity hover:opacity-80">
                     <span aria-hidden="true" class="flex size-10 items-center justify-center rounded-xl border border-amber-400/30 bg-amber-400/10 text-amber-300">
                         <svg class="size-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                             <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/>
@@ -54,7 +54,7 @@
 
                         <div class="mt-8">
                             <x-button
-                                href="{{ route('front.home') }}"
+                                href="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_HOME) }}"
                                 scheme="primary"
                                 class="transition duration-200 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
                             >

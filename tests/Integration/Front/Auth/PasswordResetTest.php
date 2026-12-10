@@ -3,14 +3,15 @@
 use App\Core\Utilities\SecureTokenGenerator;
 use App\Domains\PasswordReset\Notifications\AccountPasswordResetCompleteNotification;
 use App\Domains\PasswordReset\Notifications\AccountPasswordResetNotification;
+use App\Http\Routes\RoutesWebFront;
 use App\Models\Account;
 use App\Models\PasswordReset;
 use Illuminate\Support\Facades\Notification;
 use Mockery\MockInterface;
 
 beforeEach(function () {
-    $this->requestEndpoint = route('front.password-reset.store');
-    $this->setPasswordEndpoint = route('front.password-reset.update');
+    $this->requestEndpoint = route(RoutesWebFront::FRONT_PASSWORD_RESET_STORE);
+    $this->setPasswordEndpoint = route(RoutesWebFront::FRONT_PASSWORD_RESET_UPDATE);
 
     $this->account = Account::factory()->create();
 
@@ -92,7 +93,7 @@ describe('set new password', function () {
             'password' => 'new_password_1234',
             'password_confirm' => 'new_password_1234',
         ])
-            ->assertRedirectToRoute('front.login')
+            ->assertRedirectToRoute(RoutesWebFront::FRONT_LOGIN)
             ->assertSessionHas('success');
     });
 });

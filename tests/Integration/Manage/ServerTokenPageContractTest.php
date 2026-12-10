@@ -1,6 +1,7 @@
 <?php
 
 use App\Domains\Permissions\WebManagePermission;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\ServerToken;
 use Illuminate\Testing\Fluent\AssertableJson as Assert;
 use Tests\Support\StaffAccountFactory;
@@ -21,7 +22,7 @@ it('serializes server token list and edit pages through the server token DTO', f
     ]);
 
     $this->actingAs($manager)
-        ->get(route('manage.server-tokens.index'))
+        ->get(route(RoutesWebAdmin::MANAGE_SERVER_TOKENS_INDEX))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('ServerTokens/ServerTokensList')
@@ -30,7 +31,7 @@ it('serializes server token list and edit pages through the server token DTO', f
             ->where('tokens.0.allowed_ips', '192.0.2.1')
         );
 
-    $this->get(route('manage.server-tokens.edit', $token))
+    $this->get(route(RoutesWebAdmin::MANAGE_SERVER_TOKENS_EDIT, $token))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('ServerTokens/ServerTokenEdit')

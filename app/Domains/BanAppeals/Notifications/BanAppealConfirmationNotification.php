@@ -9,6 +9,7 @@ use App\Core\Domains\Discord\Data\DiscordEmbedField;
 use App\Core\Domains\Discord\Data\DiscordMessage;
 use App\Core\Domains\Discord\Data\DiscordPoll;
 use App\Core\Domains\Discord\Data\DiscordPollMedia;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\BanAppeal;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -90,7 +91,7 @@ class BanAppealConfirmationNotification extends Notification implements ShouldQu
                 new DiscordEmbed(
                     title: 'Ban Appeal',
                     description: Str::limit($this->banAppeal->explanation, 500),
-                    url: route('review.ban-appeals.show', $this->banAppeal),
+                    url: route(RoutesWebAdmin::REVIEW_BAN_APPEALS_SHOW, $this->banAppeal),
                     author: new DiscordAuthor(
                         name: $this->banAppeal->gamePlayerBan?->bannedPlayer->alias ?? 'No Alias',
                     ),

@@ -28,6 +28,7 @@ use App\Http\Controllers\Api\v3\Server\MinecraftVoteController;
 use App\Http\Controllers\Api\v3\Warps\MinecraftWarpController;
 use App\Http\Controllers\Api\v3\Warps\MinecraftWarpNameController;
 use App\Http\Middleware\EnsureDiscordIntegrationClient;
+use App\Http\Routes\RoutesApi;
 use Illuminate\Support\Facades\Route;
 
 Route::domain(config('app.api_url'))->group(function () {
@@ -38,16 +39,16 @@ Route::domain(config('app.api_url'))->group(function () {
         'version' => config('app.version'),
         'commit' => config('app.commit'),
         'environment' => config('app.env'),
-    ]))->name('version');
+    ]))->name(RoutesApi::VERSION);
 
-    Route::prefix('v3')->name('v3.')->group(function () {
+    Route::prefix('v3')->name(RoutesApi::V3)->group(function () {
         Route::prefix('discord')
             ->middleware(EnsureDiscordIntegrationClient::using('discord.roles.sync'))
-            ->name('discord.')
+            ->name(RoutesApi::DISCORD)
             ->group(function () {
                 Route::get('users/{discordUserId}/roles', [DiscordRoleSyncController::class, 'show'])
                     ->where('discordUserId', '[0-9]{17,20}')
-                    ->name('users.roles');
+                    ->name(RoutesApi::USERS_ROLES);
             });
 
         Route::prefix('server')
@@ -126,26 +127,26 @@ Route::domain(config('app.api_url'))->group(function () {
 
             Route::prefix('mail')
                 ->middleware('require-server-token')
-                ->name('players.mail.')
+                ->name(RoutesApi::PLAYERS_MAIL)
                 ->group(function () {
-                    Route::get('/', [MinecraftPlayerMailController::class, 'index'])->name('index');
+                    Route::get('/', [MinecraftPlayerMailController::class, 'index'])->name(RoutesApi::INDEX);
                     Route::post('/', [MinecraftPlayerMailController::class, 'store'])
                         ->middleware('throttle:player-mail-send')
-                        ->name('store');
+                        ->name(RoutesApi::STORE);
                     Route::get('unread-count', [MinecraftPlayerMailController::class, 'unreadCount'])
-                        ->name('unread-count');
+                        ->name(RoutesApi::UNREAD_COUNT);
                     Route::get('{mailId}', [MinecraftPlayerMailController::class, 'show'])
                         ->whereNumber('mailId')
-                        ->name('show');
+                        ->name(RoutesApi::SHOW);
                     Route::patch('{mailId}/read', [MinecraftPlayerMailController::class, 'markRead'])
                         ->whereNumber('mailId')
-                        ->name('read');
+                        ->name(RoutesApi::READ);
                     Route::patch('{mailId}/unread', [MinecraftPlayerMailController::class, 'markUnread'])
                         ->whereNumber('mailId')
-                        ->name('unread');
+                        ->name(RoutesApi::UNREAD);
                     Route::delete('{mailId}', [MinecraftPlayerMailController::class, 'destroy'])
                         ->whereNumber('mailId')
-                        ->name('destroy');
+                        ->name(RoutesApi::DESTROY);
                 });
 
             Route::prefix('homes')->group(function () {

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Front\Auth;
 
 use App\Domains\Login\UseCases\LogoutAccount;
 use App\Http\Controllers\WebController;
+use App\Http\Routes\RoutesWebFront;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -21,6 +22,6 @@ final class LogoutController extends WebController
         // https://laravel.com/docs/9.x/authentication#logging-out
         $request->session()->regenerateToken();
 
-        return redirect()->route('front.login');
+        return redirect()->route(RoutesWebFront::FRONT_LOGIN);
     }
 }

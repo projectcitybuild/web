@@ -4,7 +4,7 @@
 @section('meta_description', 'Confirm your identity to continue with your Project City Build account.')
 
 @section('content')
-    <form method="post" action="{{ route('front.oidc.reauth.submit') }}" class="flex flex-col">
+    <form method="post" action="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_OIDC_REAUTH_SUBMIT) }}" class="flex flex-col">
         @csrf
         <input type="hidden" name="transaction" value="{{ request('transaction') }}">
         <input type="hidden" name="challenge" value="{{ request('challenge') }}">

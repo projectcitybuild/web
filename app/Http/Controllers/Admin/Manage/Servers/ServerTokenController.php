@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\RendersAdminApp;
 use App\Http\Controllers\Admin\SortsAdminLists;
 use App\Http\Controllers\WebController;
 use App\Http\Data\AdminServerTokenData;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\Server;
 use App\Models\ServerToken;
 use Illuminate\Http\Request;
@@ -69,7 +70,7 @@ class ServerTokenController extends WebController
 
         ServerToken::create($validated);
 
-        return to_route('manage.server-tokens.index')
+        return to_route(RoutesWebAdmin::MANAGE_SERVER_TOKENS_INDEX)
             ->with(['success' => 'Server token created successfully.']);
     }
 
@@ -101,7 +102,7 @@ class ServerTokenController extends WebController
 
         $serverToken->update($validated);
 
-        return to_route('manage.server-tokens.index')
+        return to_route(RoutesWebAdmin::MANAGE_SERVER_TOKENS_INDEX)
             ->with(['success' => 'Server token updated successfully.']);
     }
 
@@ -111,7 +112,7 @@ class ServerTokenController extends WebController
 
         $serverToken->delete();
 
-        return to_route('manage.server-tokens.index')
+        return to_route(RoutesWebAdmin::MANAGE_SERVER_TOKENS_INDEX)
             ->with(['success' => 'Server token deleted successfully.']);
     }
 }

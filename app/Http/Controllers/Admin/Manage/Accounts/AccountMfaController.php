@@ -6,6 +6,7 @@ use App\Domains\Mfa\Notifications\MfaDisabledNotification;
 use App\Domains\Permissions\AuthorizesPermissions;
 use App\Domains\Permissions\WebManagePermission;
 use App\Http\Controllers\WebController;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\Account;
 
 class AccountMfaController extends WebController
@@ -20,7 +21,7 @@ class AccountMfaController extends WebController
         $account->save();
         $account->notify(new MfaDisabledNotification);
 
-        return to_route('manage.accounts.show', $account)
+        return to_route(RoutesWebAdmin::MANAGE_ACCOUNTS_SHOW, $account)
             ->with(['success' => 'Account 2FA deactivated']);
     }
 }

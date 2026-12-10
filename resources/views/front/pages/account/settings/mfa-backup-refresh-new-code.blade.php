@@ -19,7 +19,7 @@
         You <strong>must</strong> store this code. It is the only way to regain access to your account if you lose your 2FA device.
     </div>
 
-    <x-front::button href="{{ route('front.account.settings.mfa') }}" scheme="primary" size="md" class="mt-6">
+    <x-front::button href="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_ACCOUNT_SETTINGS_MFA) }}" scheme="primary" size="md" class="mt-6">
         Finish
     </x-button>
 @endsection

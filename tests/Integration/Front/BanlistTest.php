@@ -2,6 +2,7 @@
 
 namespace Tests\Integration\Front;
 
+use App\Http\Routes\RoutesWebFront;
 use App\Models\Account;
 use App\Models\GamePlayerBan;
 use App\Models\MinecraftPlayer;
@@ -12,7 +13,7 @@ it('shows active bans on the list', function () {
         ->bannedBy(MinecraftPlayer::factory()->for(Account::factory()))
         ->create();
 
-    $this->get(route('front.banlist'))
+    $this->get(route(RoutesWebFront::FRONT_BANLIST))
         ->assertSee($ban->reason);
 });
 
@@ -23,7 +24,7 @@ it('hides inactive bans from the list', function () {
         ->inactive()
         ->create();
 
-    $this->get(route('front.banlist'))
+    $this->get(route(RoutesWebFront::FRONT_BANLIST))
         ->assertDontSee($ban->reason);
 });
 
@@ -38,11 +39,11 @@ it('searches active bans by player name and partial UUID', function () {
         ->bannedPlayer($player)
         ->create(['reason' => 'Searchable ban']);
 
-    $this->get(route('front.banlist', ['query' => 'Player']))
+    $this->get(route(RoutesWebFront::FRONT_BANLIST, ['query' => 'Player']))
         ->assertOk()
         ->assertSee($ban->reason);
 
-    $this->get(route('front.banlist', ['query' => '12345678']))
+    $this->get(route(RoutesWebFront::FRONT_BANLIST, ['query' => '12345678']))
         ->assertOk()
         ->assertSee($ban->reason);
 });
@@ -58,7 +59,7 @@ it('returns paginated ban data for live searches', function () {
         ->bannedPlayer($player)
         ->create(['reason' => 'Searchable ban']);
 
-    $this->getJson(route('front.banlist', ['query' => '12345678']))
+    $this->getJson(route(RoutesWebFront::FRONT_BANLIST, ['query' => '12345678']))
         ->assertOk()
         ->assertJsonPath('data.0.name', 'Player')
         ->assertJsonPath('data.0.uuid', '12345678-1234-1234-1234-123456789abc')
@@ -75,12 +76,12 @@ it('sorts active bans by player name in the requested direction', function () {
     GamePlayerBan::factory()->bannedPlayer($zulu)->create();
     GamePlayerBan::factory()->bannedPlayer($alpha)->create();
 
-    $this->getJson(route('front.banlist', ['sort' => 'name', 'direction' => 'asc']))
+    $this->getJson(route(RoutesWebFront::FRONT_BANLIST, ['sort' => 'name', 'direction' => 'asc']))
         ->assertOk()
         ->assertJsonPath('data.0.name', 'Alpha')
         ->assertJsonPath('data.1.name', 'Zulu');
 
-    $this->getJson(route('front.banlist', ['sort' => 'name', 'direction' => 'desc']))
+    $this->getJson(route(RoutesWebFront::FRONT_BANLIST, ['sort' => 'name', 'direction' => 'desc']))
         ->assertOk()
         ->assertJsonPath('data.0.name', 'Zulu')
         ->assertJsonPath('data.1.name', 'Alpha');
@@ -100,7 +101,7 @@ it('keeps the requested sort when filtering active bans', function () {
     GamePlayerBan::factory()->bannedPlayer($alpha)->create();
     GamePlayerBan::factory()->bannedPlayer($unmatched)->create();
 
-    $this->getJson(route('front.banlist', [
+    $this->getJson(route(RoutesWebFront::FRONT_BANLIST, [
         'query' => 'Filtered',
         'sort' => 'name',
         'direction' => 'asc',
@@ -122,19 +123,19 @@ it('sorts active bans by reason and ban date on the server', function () {
         ->bannedPlayer($player)
         ->create(['reason' => 'Apple', 'created_at' => now()->subDay()]);
 
-    $this->getJson(route('front.banlist', ['sort' => 'reason', 'direction' => 'asc']))
+    $this->getJson(route(RoutesWebFront::FRONT_BANLIST, ['sort' => 'reason', 'direction' => 'asc']))
         ->assertOk()
         ->assertJsonPath('data.0.reason', 'Apple')
         ->assertJsonPath('data.1.reason', 'Zebra');
 
-    $this->getJson(route('front.banlist', ['sort' => 'created_at', 'direction' => 'asc']))
+    $this->getJson(route(RoutesWebFront::FRONT_BANLIST, ['sort' => 'created_at', 'direction' => 'asc']))
         ->assertOk()
         ->assertJsonPath('data.0.reason', 'Apple')
         ->assertJsonPath('data.1.reason', 'Zebra');
 });
 
 it('rejects unsupported ban sort columns', function () {
-    $this->getJson(route('front.banlist', ['sort' => 'banned_player_id', 'direction' => 'asc']))
+    $this->getJson(route(RoutesWebFront::FRONT_BANLIST, ['sort' => 'banned_player_id', 'direction' => 'asc']))
         ->assertUnprocessable()
         ->assertJsonValidationErrorFor('sort');
 });

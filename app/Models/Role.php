@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Core\Domains\Auditing\AuditAttributes;
 use App\Core\Domains\Auditing\Contracts\LinkableAuditModel;
 use App\Core\Utilities\Traits\HasStaticTable;
+use App\Http\Routes\RoutesWebAdmin;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -89,7 +90,7 @@ final class Role extends Model implements AuditableContract, LinkableAuditModel
 
     public function getActivitySubjectLink(): ?string
     {
-        return route('manage.roles.index').'#role-'.$this->id;
+        return route(RoutesWebAdmin::MANAGE_ROLES_INDEX).'#role-'.$this->id;
     }
 
     public function getActivitySubjectName(): ?string

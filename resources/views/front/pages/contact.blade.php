@@ -17,7 +17,7 @@
 
         <x-front::form-shell
             method="post"
-            action="{{ route('front.contact.submit') }}"
+            action="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_CONTACT_SUBMIT) }}"
         >
             @csrf
 

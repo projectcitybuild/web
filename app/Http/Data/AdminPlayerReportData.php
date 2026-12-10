@@ -2,6 +2,7 @@
 
 namespace App\Http\Data;
 
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\Account;
 use App\Models\PlayerReport;
 use Spatie\LaravelData\Data;
@@ -68,10 +69,10 @@ final class AdminPlayerReportData extends Data
                     return [
                         'id' => $attachment->id,
                         'name' => $attachment->original_name,
-                        'url' => route('review.player-reports.attachments.download', [$report, $attachment]),
+                        'url' => route(RoutesWebAdmin::REVIEW_PLAYER_REPORTS_ATTACHMENTS_DOWNLOAD, [$report, $attachment]),
                         'mime_type' => $attachment->mime_type,
                         'preview_url' => $isPreviewableImage
-                            ? route('review.player-reports.attachments.preview', [$report, $attachment])
+                            ? route(RoutesWebAdmin::REVIEW_PLAYER_REPORTS_ATTACHMENTS_PREVIEW, [$report, $attachment])
                             : null,
                     ];
                 })

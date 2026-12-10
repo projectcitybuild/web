@@ -1,6 +1,7 @@
 <?php
 
 use App\Domains\Permissions\WebManagePermission;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\Permission;
 use Illuminate\Testing\Fluent\AssertableJson as Assert;
 use Tests\Support\StaffAccountFactory;
@@ -17,7 +18,7 @@ it('serializes permission list and edit pages through the permission DTO', funct
     $permission = Permission::create(['name' => 'web.manage.contract.permission']);
 
     $this->actingAs($manager)
-        ->get(route('manage.permissions.index'))
+        ->get(route(RoutesWebAdmin::MANAGE_PERMISSIONS_INDEX))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('Permissions/PermissionList')

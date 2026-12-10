@@ -42,14 +42,14 @@
                         </div>
 
                         <div class="flex flex-wrap gap-2">
-                            <x-front::button href="{{ route('front.profile.show', $minecraftAccount->uuid) }}" scheme="primary" size="md" class="w-full sm:w-auto transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400">
+                            <x-front::button href="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_PROFILE_SHOW, $minecraftAccount->uuid) }}" scheme="primary" size="md" class="w-full sm:w-auto transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400">
                                 Public profile
                                 <svg class="size-4" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
                                 </svg>
                             </x-front::button>
 
-                            <form action="{{ route('front.account.games.delete', $minecraftAccount) }}" method="post" class="w-full sm:w-auto" onsubmit="return window.confirm('Are you sure you want to unlink this Minecraft account?')">
+                            <form action="{{ route(\App\Http\Routes\RoutesWebFront::FRONT_ACCOUNT_GAMES_DELETE, $minecraftAccount) }}" method="post" class="w-full sm:w-auto" onsubmit="return window.confirm('Are you sure you want to unlink this Minecraft account?')">
                                 @csrf
                                 @method('delete')
                                 <x-front::button type="submit" variant="outlined" scheme="danger" size="md" class="w-full sm:w-auto transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-300">

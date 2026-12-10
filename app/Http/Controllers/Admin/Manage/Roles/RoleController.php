@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\RendersAdminApp;
 use App\Http\Controllers\Admin\SortsAdminLists;
 use App\Http\Controllers\WebController;
 use App\Http\Data\AdminRoleData;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\Account;
 use App\Models\Role;
 use Illuminate\Http\RedirectResponse;
@@ -96,7 +97,7 @@ class RoleController extends WebController
 
         Role::create($validated);
 
-        return to_route('manage.roles.index')
+        return to_route(RoutesWebAdmin::MANAGE_ROLES_INDEX)
             ->with(['success' => 'Role created successfully.']);
     }
 
@@ -130,7 +131,7 @@ class RoleController extends WebController
 
         $role->update($validated);
 
-        return to_route('manage.roles.index')
+        return to_route(RoutesWebAdmin::MANAGE_ROLES_INDEX)
             ->with(['success' => 'Role updated successfully.']);
     }
 
@@ -139,7 +140,7 @@ class RoleController extends WebController
         $this->requires(WebManagePermission::ROLES_EDIT);
 
         if ($role->discordRoleMappings()->exists()) {
-            return to_route('manage.roles.index')
+            return to_route(RoutesWebAdmin::MANAGE_ROLES_INDEX)
                 ->withErrors([
                     'role' => 'This role has a Discord mapping. Disable the mapping instead of deleting it so the bot can remove the managed Discord role.',
                 ]);
@@ -147,7 +148,7 @@ class RoleController extends WebController
 
         $role->delete();
 
-        return to_route('manage.roles.index')
+        return to_route(RoutesWebAdmin::MANAGE_ROLES_INDEX)
             ->with(['success' => 'Role deleted successfully.']);
     }
 }

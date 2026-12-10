@@ -7,6 +7,7 @@ use App\Domains\Permissions\WebManagePermission;
 use App\Http\Controllers\Admin\RendersAdminApp;
 use App\Http\Controllers\WebController;
 use App\Http\Data\AdminPermissionData;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\Permission;
 use App\Models\Role;
 use Illuminate\Http\Request;
@@ -47,7 +48,7 @@ class RolePermissionController extends WebController
             ['permissions.id', 'permissions.name'],
         );
 
-        return to_route('manage.roles.index')
+        return to_route(RoutesWebAdmin::MANAGE_ROLES_INDEX)
             ->with(['success' => 'Role permissions updated successfully.']);
     }
 }

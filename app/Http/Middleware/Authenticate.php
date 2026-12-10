@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Http\Routes\RoutesWebFront;
 use Illuminate\Auth\Middleware\Authenticate as AuthenticateMiddleware;
 use Illuminate\Http\Request;
 
@@ -15,7 +16,7 @@ class Authenticate extends AuthenticateMiddleware
     protected function redirectTo($request)
     {
         if (! $request->expectsJson()) {
-            return route('front.login');
+            return route(RoutesWebFront::FRONT_LOGIN);
         }
     }
 }

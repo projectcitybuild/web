@@ -3,6 +3,7 @@
 use App\Domains\Permissions\WebReviewPermission;
 use App\Domains\PlayerReports\Data\PlayerReportStatus;
 use App\Domains\PlayerReports\Data\PlayerReportVisibility;
+use App\Http\Routes\RoutesWebAdmin;
 use App\Models\Account;
 use App\Models\MinecraftPlayer;
 use App\Models\Permission;
@@ -39,7 +40,7 @@ it('hides administrators-only reports from regular reviewers', function () {
     ]);
 
     $this->actingAs($reviewer)
-        ->get(route('review.player-reports.index'))
+        ->get(route(RoutesWebAdmin::REVIEW_PLAYER_REPORTS_INDEX))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('PlayerReports/PlayerReportList')
@@ -48,7 +49,7 @@ it('hides administrators-only reports from regular reviewers', function () {
         );
 
     $this->actingAs($reviewer)
-        ->get(route('review.player-reports.show', $administratorsOnlyReport))
+        ->get(route(RoutesWebAdmin::REVIEW_PLAYER_REPORTS_SHOW, $administratorsOnlyReport))
         ->assertNotFound();
 
     $administrator = Account::factory()->hasFinishedTotp()->create();
@@ -59,7 +60,7 @@ it('hides administrators-only reports from regular reviewers', function () {
     $administrator->roles()->attach($administratorRole->id);
 
     $this->actingAs($administrator)
-        ->get(route('review.player-reports.show', $administratorsOnlyReport))
+        ->get(route(RoutesWebAdmin::REVIEW_PLAYER_REPORTS_SHOW, $administratorsOnlyReport))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('PlayerReports/PlayerReportShow')
@@ -83,7 +84,7 @@ it('provides avatar details for assigned accounts', function () {
     ]);
 
     $this->actingAs($reviewer)
-        ->get(route('review.player-reports.show', $report))
+        ->get(route(RoutesWebAdmin::REVIEW_PLAYER_REPORTS_SHOW, $report))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->where('report.assignees.0.id', $assignedAccount->id)
@@ -110,7 +111,7 @@ it('includes assigned user avatars in the report list', function () {
     ]);
 
     $this->actingAs($reviewer)
-        ->get(route('review.player-reports.index'))
+        ->get(route(RoutesWebAdmin::REVIEW_PLAYER_REPORTS_INDEX))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->where('reports.data.0.id', $report->id)
@@ -136,7 +137,7 @@ it('searches eligible accounts by linked player alias', function () {
     $report = PlayerReport::factory()->create();
 
     $this->actingAs($reviewer)
-        ->getJson(route('review.player-reports.assignable-accounts.search', $report).'?search=Case')
+        ->getJson(route(RoutesWebAdmin::REVIEW_PLAYER_REPORTS_ASSIGNABLE_ACCOUNTS_SEARCH, $report).'?search=Case')
         ->assertOk()
         ->assertExactJson([
             [
@@ -158,7 +159,7 @@ it('does not expose administrator-only account suggestions to staff', function (
     ]);
 
     $this->actingAs($reviewer)
-        ->getJson(route('review.player-reports.assignable-accounts.search', $report).'?search=Admin')
+        ->getJson(route(RoutesWebAdmin::REVIEW_PLAYER_REPORTS_ASSIGNABLE_ACCOUNTS_SEARCH, $report).'?search=Admin')
         ->assertNotFound();
 });
 
@@ -167,7 +168,7 @@ it('requires assignment permission to search for accounts', function () {
     $report = PlayerReport::factory()->create();
 
     $this->actingAs($reviewer)
-        ->getJson(route('review.player-reports.assignable-accounts.search', $report).'?search=Admin')
+        ->getJson(route(RoutesWebAdmin::REVIEW_PLAYER_REPORTS_ASSIGNABLE_ACCOUNTS_SEARCH, $report).'?search=Admin')
         ->assertForbidden();
 });
 
@@ -179,7 +180,7 @@ it('requires a two-character account search', function () {
     $report = PlayerReport::factory()->create();
 
     $this->actingAs($reviewer)
-        ->getJson(route('review.player-reports.assignable-accounts.search', $report).'?search=a')
+        ->getJson(route(RoutesWebAdmin::REVIEW_PLAYER_REPORTS_ASSIGNABLE_ACCOUNTS_SEARCH, $report).'?search=a')
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['search']);
 });
@@ -198,13 +199,13 @@ it('lets permitted staff assign reports and email an optional completion message
     ]);
 
     $this->actingAs($reviewer)
-        ->put(route('review.player-reports.assignees.update', $report), [
+        ->put(route(RoutesWebAdmin::REVIEW_PLAYER_REPORTS_ASSIGNEES_UPDATE, $report), [
             'assignee_ids' => [$otherStaff->id],
         ])
-        ->assertRedirect(route('review.player-reports.show', $report));
+        ->assertRedirect(route(RoutesWebAdmin::REVIEW_PLAYER_REPORTS_SHOW, $report));
 
-    $this->post(route('review.player-reports.assignees.self', $report))
-        ->assertRedirect(route('review.player-reports.show', $report));
+    $this->post(route(RoutesWebAdmin::REVIEW_PLAYER_REPORTS_ASSIGNEES_SELF, $report))
+        ->assertRedirect(route(RoutesWebAdmin::REVIEW_PLAYER_REPORTS_SHOW, $report));
 
     $this->assertDatabaseHas('player_report_assignments', [
         'player_report_id' => $report->id,
@@ -217,10 +218,10 @@ it('lets permitted staff assign reports and email an optional completion message
         'assigned_by_account_id' => $reviewer->id,
     ]);
 
-    $this->put(route('review.player-reports.complete', $report), [
+    $this->put(route(RoutesWebAdmin::REVIEW_PLAYER_REPORTS_COMPLETE, $report), [
         'completion_message' => 'We have reviewed your report and taken appropriate action.',
     ])
-        ->assertRedirect(route('review.player-reports.show', $report));
+        ->assertRedirect(route(RoutesWebAdmin::REVIEW_PLAYER_REPORTS_SHOW, $report));
 
     $this->assertDatabaseHas('player_reports', [
         'id' => $report->id,
@@ -245,7 +246,7 @@ it('rejects assigning a report to an account without a staff role', function () 
     $report = PlayerReport::factory()->create();
 
     $this->actingAs($reviewer)
-        ->put(route('review.player-reports.assignees.update', $report), [
+        ->put(route(RoutesWebAdmin::REVIEW_PLAYER_REPORTS_ASSIGNEES_UPDATE, $report), [
             'assignee_ids' => [$nonStaff->id],
         ])
         ->assertSessionHasErrors(['assignee_ids.0']);
@@ -268,7 +269,7 @@ it('restricts administrators-only reports to administrator assignees', function 
     ]);
 
     $this->actingAs($administrator)
-        ->put(route('review.player-reports.assignees.update', $report), [
+        ->put(route(RoutesWebAdmin::REVIEW_PLAYER_REPORTS_ASSIGNEES_UPDATE, $report), [
             'assignee_ids' => [$reviewer->id],
         ])
         ->assertSessionHasErrors(['assignee_ids.0']);
@@ -295,10 +296,10 @@ it('lets administrators change report visibility and removes ineligible assignee
     ]);
 
     $this->actingAs($administrator)
-        ->put(route('review.player-reports.visibility.update', $report), [
+        ->put(route(RoutesWebAdmin::REVIEW_PLAYER_REPORTS_VISIBILITY_UPDATE, $report), [
             'visibility' => PlayerReportVisibility::ADMINISTRATORS->value,
         ])
-        ->assertRedirect(route('review.player-reports.show', $report));
+        ->assertRedirect(route(RoutesWebAdmin::REVIEW_PLAYER_REPORTS_SHOW, $report));
 
     $this->assertDatabaseHas('player_reports', [
         'id' => $report->id,
@@ -313,16 +314,16 @@ it('lets administrators change report visibility and removes ineligible assignee
         'account_id' => $staffAccount->id,
     ]);
 
-    $this->put(route('review.player-reports.visibility.update', $report), [
+    $this->put(route(RoutesWebAdmin::REVIEW_PLAYER_REPORTS_VISIBILITY_UPDATE, $report), [
         'visibility' => PlayerReportVisibility::STANDARD->value,
-    ])->assertRedirect(route('review.player-reports.show', $report));
+    ])->assertRedirect(route(RoutesWebAdmin::REVIEW_PLAYER_REPORTS_SHOW, $report));
 
     $this->assertDatabaseHas('player_reports', [
         'id' => $report->id,
         'visibility' => PlayerReportVisibility::STANDARD->value,
     ]);
 
-    $this->put(route('review.player-reports.visibility.update', $report), [
+    $this->put(route(RoutesWebAdmin::REVIEW_PLAYER_REPORTS_VISIBILITY_UPDATE, $report), [
         'visibility' => 'all-staff',
     ])->assertSessionHasErrors(['visibility']);
 });
@@ -335,7 +336,7 @@ it('does not let staff change report visibility', function () {
     $report = PlayerReport::factory()->create();
 
     $this->actingAs($reviewer)
-        ->put(route('review.player-reports.visibility.update', $report), [
+        ->put(route(RoutesWebAdmin::REVIEW_PLAYER_REPORTS_VISIBILITY_UPDATE, $report), [
             'visibility' => PlayerReportVisibility::ADMINISTRATORS->value,
         ])
         ->assertForbidden();
@@ -357,10 +358,10 @@ it('completes a report without emailing when no completion message is entered', 
     ]);
 
     $this->actingAs($reviewer)
-        ->put(route('review.player-reports.complete', $report), [
+        ->put(route(RoutesWebAdmin::REVIEW_PLAYER_REPORTS_COMPLETE, $report), [
             'completion_message' => '',
         ])
-        ->assertRedirect(route('review.player-reports.show', $report));
+        ->assertRedirect(route(RoutesWebAdmin::REVIEW_PLAYER_REPORTS_SHOW, $report));
 
     $this->assertDatabaseHas('player_reports', [
         'id' => $report->id,
@@ -375,7 +376,7 @@ it('does not allow reviewers without update permission to assign reports', funct
     $report = PlayerReport::factory()->create();
 
     $this->actingAs($reviewer)
-        ->put(route('review.player-reports.assignees.update', $report), [
+        ->put(route(RoutesWebAdmin::REVIEW_PLAYER_REPORTS_ASSIGNEES_UPDATE, $report), [
             'assignee_ids' => [$reviewer->id],
         ])
         ->assertForbidden();
@@ -388,7 +389,7 @@ it('forbids staff from deleting player reports', function () {
     $report = PlayerReport::factory()->create();
 
     $this->actingAs($reviewer)
-        ->delete(route('review.player-reports.destroy', $report))
+        ->delete(route(RoutesWebAdmin::REVIEW_PLAYER_REPORTS_DESTROY, $report))
         ->assertForbidden();
 
     $this->assertDatabaseHas('player_reports', [
@@ -417,8 +418,8 @@ it('lets administrators delete reports and their evidence', function () {
     ]);
 
     $this->actingAs($administrator)
-        ->delete(route('review.player-reports.destroy', $report))
-        ->assertRedirect(route('review.player-reports.index'));
+        ->delete(route(RoutesWebAdmin::REVIEW_PLAYER_REPORTS_DESTROY, $report))
+        ->assertRedirect(route(RoutesWebAdmin::REVIEW_PLAYER_REPORTS_INDEX));
 
     $this->assertDatabaseMissing('player_reports', [
         'id' => $report->id,
@@ -454,9 +455,9 @@ it('does not serve administrators-only attachments to regular reviewers', functi
     ]);
 
     $this->actingAs($reviewer)
-        ->get(route('review.player-reports.attachments.download', [$report, $attachment]))
+        ->get(route(RoutesWebAdmin::REVIEW_PLAYER_REPORTS_ATTACHMENTS_DOWNLOAD, [$report, $attachment]))
         ->assertNotFound();
-    $this->get(route('review.player-reports.attachments.preview', [$report, $imageAttachment]))
+    $this->get(route(RoutesWebAdmin::REVIEW_PLAYER_REPORTS_ATTACHMENTS_PREVIEW, [$report, $imageAttachment]))
         ->assertNotFound();
 
     Storage::disk('player-reports')->assertExists($attachment->path);
@@ -469,14 +470,14 @@ it('does not serve administrators-only attachments to regular reviewers', functi
     $administrator->roles()->attach($administratorRole->id);
 
     $this->actingAs($administrator)
-        ->get(route('review.player-reports.attachments.download', [$report, $attachment]))
+        ->get(route(RoutesWebAdmin::REVIEW_PLAYER_REPORTS_ATTACHMENTS_DOWNLOAD, [$report, $attachment]))
         ->assertOk()
         ->assertDownload('evidence.pdf');
-    $this->get(route('review.player-reports.attachments.preview', [$report, $imageAttachment]))
+    $this->get(route(RoutesWebAdmin::REVIEW_PLAYER_REPORTS_ATTACHMENTS_PREVIEW, [$report, $imageAttachment]))
         ->assertOk()
         ->assertHeader('Content-Type', 'image/png')
         ->assertHeader('X-Content-Type-Options', 'nosniff');
-    $this->get(route('review.player-reports.attachments.preview', [$report, $attachment]))
+    $this->get(route(RoutesWebAdmin::REVIEW_PLAYER_REPORTS_ATTACHMENTS_PREVIEW, [$report, $attachment]))
         ->assertNotFound();
 });
 
