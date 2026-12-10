@@ -434,6 +434,36 @@ it('lets administrators delete reports and their evidence', function () {
     Storage::disk('player-reports')->assertMissing($attachment->path);
 });
 
+it('keeps a report and its evidence when attachments cannot be removed from storage', function () {
+    $administrator = Account::factory()->hasFinishedTotp()->create();
+    $administratorRole = Role::factory()->create([
+        'is_admin' => true,
+        'role_type' => 'staff',
+    ]);
+    $administrator->roles()->attach($administratorRole->id);
+    $report = PlayerReport::factory()->create();
+    $attachment = $report->attachments()->create([
+        'path' => 'player-reports/private-evidence.pdf',
+        'original_name' => 'private-evidence.pdf',
+        'mime_type' => 'application/pdf',
+        'file_size' => 16,
+    ]);
+    $disk = Mockery::mock();
+    $disk->shouldReceive('delete')->once()->with([$attachment->path])->andReturnFalse();
+    Storage::shouldReceive('disk')->with('player-reports')->andReturn($disk);
+
+    $this->actingAs($administrator)
+        ->delete(route(RoutesWebAdmin::REVIEW_PLAYER_REPORTS_DESTROY, $report))
+        ->assertServerError();
+
+    $this->assertDatabaseHas('player_reports', [
+        'id' => $report->id,
+    ]);
+    $this->assertDatabaseHas('player_report_attachments', [
+        'id' => $attachment->id,
+    ]);
+});
+
 it('does not serve administrators-only attachments to regular reviewers', function () {
     Storage::fake('player-reports');
     $reviewer = createPlayerReportReviewer([WebReviewPermission::PLAYER_REPORTS_VIEW]);

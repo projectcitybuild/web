@@ -212,3 +212,38 @@ it('rejects unsupported attachment types without creating a report', function ()
 
     $this->assertDatabaseCount('player_reports', 0);
 });
+
+it('discards the report and sends no notification when an attachment cannot be stored', function () {
+    Notification::fake();
+    $this->app->instance(CaptchaValidator::class, new class implements CaptchaValidator
+    {
+        public function passed(?string $token, string $ip): bool
+        {
+            return true;
+        }
+    });
+
+    $disk = Mockery::mock();
+    $disk->shouldReceive('putFileAs')->once()->andReturn(false);
+    $disk->shouldReceive('delete')->once()->with([])->andReturn(true);
+    Storage::shouldReceive('disk')->with('player-reports')->andReturn($disk);
+
+    $this->from(route(RoutesWebFront::REPORT))
+        ->post(route(RoutesWebFront::REPORT_SUBMIT), [
+            'reporter_name' => 'ReporterName',
+            'reporter_contact' => 'Discord: reporter',
+            'reported_player_name' => 'ReportedPlayer',
+            'subject' => 'Harassment',
+            'report_details' => 'The player repeatedly harassed me in chat.',
+            'visibility' => 'standard',
+            'captcha-response' => 'valid-token',
+            'details' => '',
+            'attachments' => [
+                UploadedFile::fake()->image('evidence.png'),
+            ],
+        ])
+        ->assertServerError();
+
+    $this->assertDatabaseCount('player_reports', 0);
+    Notification::assertNothingSent();
+});
