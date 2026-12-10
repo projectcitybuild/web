@@ -73,6 +73,10 @@ jobs:
           echo "IMAGE_REPO=$IMAGE_REPO" >> "$GITHUB_ENV"
           echo "image-repo=$IMAGE_REPO" >> "$GITHUB_OUTPUT"
 
+      - name: Set up Docker Buildx
+        if: inputs.build-images
+        uses: docker/setup-buildx-action@v4.4.1
+
       - name: Log in to GitHub Container Registry
         if: inputs.build-images
         env:
@@ -85,6 +89,7 @@ jobs:
           IMAGE_TAG: ${{ needs.facts.outputs.image-tag }}
         run: >-
           docker buildx build --push --file .docker/images/php/fpm.Dockerfile --target fpm
+          --cache-from type=gha,scope=fpm --cache-to type=gha,mode=max,scope=fpm
           --tag "$IMAGE_REPO:$IMAGE_TAG-fpm"
           --label "org.opencontainers.image.revision=$IMAGE_TAG" .
 
@@ -94,6 +99,7 @@ jobs:
           IMAGE_TAG: ${{ needs.facts.outputs.image-tag }}
         run: >-
           docker buildx build --push --file .docker/images/php/fpm.Dockerfile --target nginx
+          --cache-from type=gha,scope=nginx --cache-to type=gha,mode=max,scope=nginx
           --tag "$IMAGE_REPO:$IMAGE_TAG-nginx"
           --label "org.opencontainers.image.revision=$IMAGE_TAG" .
 
