@@ -94,6 +94,11 @@ export const MoveMode = {
     "fly": "fly",
 } as const
 
+export const NotificationChannel = {
+    "mail": "mail",
+    "discord": "discord",
+} as const
+
 export const PlayerBanStoreRequestEvent_type = {
     "banCreate": "ban.create",
     "banUnban": "ban.unban",
