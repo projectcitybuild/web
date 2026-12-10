@@ -20,4 +20,4 @@ runs:
         SERVICES: ${{ inputs.services }}
       run: |
         read -r -a services <<< "$SERVICES"
-        docker compose -f .devcontainer/compose.yaml up --detach --build --wait --wait-timeout 120 "${services[@]}"
+        docker compose --env-file .env -f .docker/compose.yaml -f .docker/compose.dev.yaml up --detach --build --wait --wait-timeout 120 "${services[@]}"

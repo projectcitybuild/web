@@ -8,14 +8,7 @@ updates:
     default-days: 7
   open-pull-requests-limit: 10
 - package-ecosystem: docker
-  directory: "/.docker/images/dev/cli"
-  schedule:
-    interval: daily
-  cooldown:
-    default-days: 7
-  open-pull-requests-limit: 10
-- package-ecosystem: docker
-  directory: "/.docker/images/fpm"
+  directory: "/.docker/images/php"
   schedule:
     interval: daily
   cooldown:

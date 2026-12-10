@@ -35,7 +35,7 @@ jobs:
         uses: docker/build-push-action@v7.4.0
         with:
           context: .
-          file: .docker/images/fpm/Dockerfile
+          file: .docker/images/php/fpm.Dockerfile
           target: ${{ matrix.target }}
           tags: local/pcb-web:${{ matrix.name }}
           load: true

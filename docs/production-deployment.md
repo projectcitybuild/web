@@ -2,11 +2,11 @@
 
 ## Development setup
 
-Local development uses `.devcontainer/compose.yaml` and `.devcontainer/compose.dev.yaml`. These files include the shared services from `.docker/compose.yaml` and add source-code mounts and development tools.
+Local development uses `.docker/compose.yaml` with `.docker/compose.dev.yaml` as an override. The development file adds source-code mounts and development tools.
 
-Staging and production use `.docker/deployment/compose.server.yaml`. CI builds the PHP-FPM and nginx images. These images run without source-code mounts. Caddy settings are in `.docker/images/proxy/`.
+Staging and production use `.docker/compose.yaml` with `.docker/compose.server.yaml` as an override. CI builds the PHP-FPM and nginx images. These images run without source-code mounts. Caddy settings are in `.docker/images/proxy/`.
 
-Staging runs one worker for each queue. Production adds `.docker/deployment/compose.production.yaml`, which scales the critical, interactive, and default queues to two workers each; bulk and maintenance remain at one.
+Staging runs one worker for each queue. Deployment scripts set the production worker scale to two for the critical, interactive, and default queues; bulk and maintenance remain at one.
 
 ## Server setup
 

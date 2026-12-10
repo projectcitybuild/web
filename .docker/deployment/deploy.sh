@@ -1,46 +1,29 @@
 #!/bin/sh
 set -eu
 
+script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+. "$script_dir/lib.sh"
+
 environment=${1:?Environment must be staging or production}
 image_tag=${2:?Image tag is required}
 domain=${3:?Application domain is required}
 image_repo=${4:?Image repository is required}
 deploy_path=${5:?Deploy path is required}
 
-case "$environment" in
-    staging|production) ;;
-    *) echo "Unsupported environment: $environment" >&2; exit 2 ;;
-esac
-case "$image_tag" in
-    *[!a-f0-9]*) echo "Image tag must be a lowercase hexadecimal SHA" >&2; exit 2 ;;
-esac
+validate_environment "$environment"
+validate_image_tag "$image_tag"
 case "$domain" in
     *[!A-Za-z0-9.-]*|.*|*.) echo "Invalid application domain" >&2; exit 2 ;;
 esac
-case "$image_repo" in
-    ghcr.io/*) ;;
-    *) echo "Image repository must be hosted on ghcr.io" >&2; exit 2 ;;
-esac
-case "$deploy_path" in
-    /*) ;;
-    *) echo "Deploy path must be absolute" >&2; exit 2 ;;
-esac
+validate_image_repo "$image_repo"
 
 release_root=$(dirname "$deploy_path")
 deploy_root=$(dirname "$release_root")
-release_tag=${deploy_path##*/}
-if [ "${release_root##*/}" != "$environment" ] || [ "$release_tag" != "$image_tag" ]; then
-    echo "Deploy path must be DEPLOY_PATH/$environment/$image_tag" >&2
-    exit 2
-fi
+validate_deploy_path "$environment" "$image_tag" "$deploy_path"
 proxy_root="$deploy_root/proxy"
 app_env_file="/etc/pcb-web/${environment}.env"
 proxy_env_file=/etc/pcb-web/proxy.env
-compose_base="$deploy_path/compose.yaml"
-compose_server="$deploy_path/compose.server.yaml"
-compose_production="$deploy_path/compose.production.yaml"
-proxy_compose="$deploy_path/proxy-compose.yaml"
-proxy_caddyfile="$deploy_path/Caddyfile"
+proxy_caddyfile="$deploy_path/images/proxy/Caddyfile"
 route_file="$proxy_root/sites/${environment}.caddy"
 default_route="$proxy_root/sites/00-default.caddy"
 network="pcb-${environment}"
@@ -54,16 +37,14 @@ if [ ! -f "$app_env_file" ] || [ ! -f "$proxy_env_file" ]; then
     echo "Missing host environment file(s) under /etc/pcb-web" >&2
     exit 1
 fi
-for file in "$compose_base" "$compose_server" "$proxy_compose" "$proxy_caddyfile"; do
+for file in "$deploy_path/compose.yaml" "$deploy_path/compose.server.yaml" \
+    "$deploy_path/images/proxy/compose.yaml" "$proxy_caddyfile"; do
     if [ ! -f "$file" ]; then
         echo "Missing deployment file: $file" >&2
         exit 1
     fi
 done
-if [ "$environment" = production ] && [ ! -f "$compose_production" ]; then
-    echo "Missing deployment file: $compose_production" >&2
-    exit 1
-fi
+
 
 mkdir -p "$deploy_root" "$release_root" "$proxy_root/sites"
 exec 9>"$deploy_root/.deploy.lock"
@@ -88,20 +69,10 @@ export DEPLOY_SLOT="$new_slot"
 export APP_ENV_FILE="$app_env_file"
 export IMAGE_REPO="$image_repo"
 export IMAGE_TAG="$image_tag"
-
-compose() {
-    project_name=$1
-    shift
-    if [ "$environment" = production ]; then
-        docker compose --env-file "$app_env_file" \
-            --project-name "$project_name" \
-            -f "$compose_base" -f "$compose_server" -f "$compose_production" "$@"
-    else
-        docker compose --env-file "$app_env_file" \
-            --project-name "$project_name" \
-            -f "$compose_base" -f "$compose_server" "$@"
-    fi
-}
+export QUEUE_WORKER_SCALE=1
+if [ "$environment" = production ]; then
+    export QUEUE_WORKER_SCALE=2
+fi
 
 restore_route() {
     if [ "$had_old_route" -eq 1 ]; then
@@ -109,9 +80,7 @@ restore_route() {
     else
         rm -f "$route_file"
     fi
-    if ! DEPLOY_ROOT="$deploy_root" docker compose --env-file "$proxy_env_file" \
-        --project-name pcb-proxy -f "$proxy_compose" \
-        exec -T caddy caddy reload --config /etc/caddy/Caddyfile >/dev/null 2>&1; then
+    if ! proxy_compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile >/dev/null 2>&1; then
         echo "Failed to reload the restored proxy route; preserving candidate services to avoid interrupting traffic" >&2
         rollback_failed=1
     fi
@@ -160,8 +129,7 @@ mv "$proxy_root/Caddyfile.new" "$proxy_root/Caddyfile"
 if [ ! -f "$default_route" ]; then
     printf ':8080 {\n    respond "Not found" 404\n}\n' > "$default_route"
 fi
-DEPLOY_ROOT="$deploy_root" docker compose --env-file "$proxy_env_file" \
-    --project-name pcb-proxy -f "$proxy_compose" up -d --wait --wait-timeout 90 caddy
+proxy_compose up -d --wait --wait-timeout 90 caddy
 
 echo "Waiting for MariaDB and Redis to become healthy for ${environment}"
 if ! compose "pcb-${environment}-infra" up -d --wait --wait-timeout 120 mariadb redis; then
@@ -209,9 +177,7 @@ fi
 
 switched=1
 mv "$route_file.new" "$route_file"
-DEPLOY_ROOT="$deploy_root" docker compose --env-file "$proxy_env_file" \
-    --project-name pcb-proxy -f "$proxy_compose" \
-    exec -T caddy caddy reload --config /etc/caddy/Caddyfile
+proxy_compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile
 
 if docker ps -aq --filter "label=com.docker.compose.project=${old_project}" | grep -q .; then
     compose "$old_project" stop --timeout 90

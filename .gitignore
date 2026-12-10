@@ -15,6 +15,7 @@ yarn-error.log
 
 # environment settings
 .env
+/.docker/.env
 
 # generated resources/builds
 /public/assets/css

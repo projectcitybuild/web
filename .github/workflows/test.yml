@@ -111,7 +111,7 @@ jobs:
 
       - name: Stop devcontainer
         if: always()
-        run: docker compose -f .devcontainer/compose.yaml down --volumes
+        run: docker compose --env-file .env -f .docker/compose.yaml -f .docker/compose.dev.yaml down --volumes
 
   lint:
     runs-on: ubuntu-latest
@@ -139,4 +139,4 @@ jobs:
 
       - name: Stop devcontainer
         if: always()
-        run: docker compose -f .devcontainer/compose.yaml down --volumes
+        run: docker compose --env-file .env -f .docker/compose.yaml -f .docker/compose.dev.yaml down --volumes
