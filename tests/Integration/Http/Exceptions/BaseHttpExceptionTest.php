@@ -4,14 +4,12 @@ use App\Core\Data\Exceptions\NotImplementedException;
 use Illuminate\Support\Facades\Route;
 
 beforeEach(function () {
-    $apiHost = parse_url(config('app.api_url'), PHP_URL_HOST);
-
-    Route::domain($apiHost)->get('/v3/test-base-http-exception', fn () => throw new NotImplementedException);
+    Route::domain(config('app.api_url'))->get('/v3/test-base-http-exception', fn () => throw new NotImplementedException);
     Route::get('/test-base-http-exception', fn () => throw new NotImplementedException);
 });
 
 it('renders the custom error envelope on the configured API host and path', function () {
-    $this->getJson(config('app.api_url').'/v3/test-base-http-exception')
+    $this->getJson('http://'.config('app.api_url').'/v3/test-base-http-exception')
         ->assertStatus(503)
         ->assertExactJson([
             'error' => [
