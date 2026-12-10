@@ -12,7 +12,12 @@ runs:
   steps:
     - name: Prepare environment
       shell: bash
-      run: cp .env.testing .env
+      run: |
+        cp .env.example .env
+        sed -i \
+          -e 's/^APP_ENV=.*/APP_ENV=testing/' \
+          -e 's/^DB_DATABASE=.*/DB_DATABASE=testing/' \
+          .env
 
     - name: Build and start services
       shell: bash
