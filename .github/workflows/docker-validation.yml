@@ -17,13 +17,13 @@ jobs:
           - name: shared
             files: -f .docker/compose.yaml
           - name: deployment
-            files: -f .docker/compose.yaml -f .docker/deployment/compose.server.yaml
+            files: -f .docker/compose.yaml -f .docker/compose.server.yaml
           - name: production
-            files: -f .docker/compose.yaml -f .docker/deployment/compose.server.yaml -f .docker/deployment/compose.production.yaml
+            files: -f .docker/compose.yaml -f .docker/compose.server.yaml
           - name: dev-container
-            files: -f .devcontainer/compose.yaml
+            files: -f .docker/compose.yaml -f .docker/compose.dev.yaml
           - name: proxy
-            files: -f .docker/images/proxy/proxy-compose.yaml
+            files: -f .docker/images/proxy/compose.yaml
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -48,11 +48,13 @@ jobs:
               export ENVIRONMENT=staging DEPLOY_SLOT=blue
               export IMAGE_REPO=ghcr.io/projectcitybuild/web IMAGE_TAG=ci
               export APP_ENV_FILE="$GITHUB_WORKSPACE/.env"
+              export QUEUE_WORKER_SCALE=1
               ;;
             production)
               export ENVIRONMENT=production DEPLOY_SLOT=blue
               export IMAGE_REPO=ghcr.io/projectcitybuild/web IMAGE_TAG=ci
               export APP_ENV_FILE="$GITHUB_WORKSPACE/.env"
+              export QUEUE_WORKER_SCALE=2
               ;;
             proxy) export DEPLOY_ROOT="$GITHUB_WORKSPACE/.docker/deployment" ;;
           esac
@@ -70,9 +72,10 @@ jobs:
         run: |
           for environment in staging production; do
             export ENVIRONMENT="$environment"
-            compose_files=(-f .docker/compose.yaml -f .docker/deployment/compose.server.yaml)
+            compose_files=(-f .docker/compose.yaml -f .docker/compose.server.yaml)
+            export QUEUE_WORKER_SCALE=1
             if [ "$environment" = production ]; then
-              compose_files+=(-f .docker/deployment/compose.production.yaml)
+              export QUEUE_WORKER_SCALE=2
             fi
             config=$(docker compose --env-file .env \
               "${compose_files[@]}" \
@@ -111,19 +114,19 @@ jobs:
       matrix:
         include:
           - name: production-fpm
-            file: .docker/images/fpm/Dockerfile
+            file: .docker/images/php/fpm.Dockerfile
             target: fpm
           - name: production-nginx
-            file: .docker/images/fpm/Dockerfile
+            file: .docker/images/php/fpm.Dockerfile
             target: nginx
           - name: development-fpm
-            file: .docker/images/fpm/Dockerfile
+            file: .docker/images/php/fpm.Dockerfile
             target: dev-fpm
           - name: development-nginx
-            file: .docker/images/fpm/Dockerfile
+            file: .docker/images/php/fpm.Dockerfile
             target: dev-nginx
           - name: dev-container-cli
-            file: .docker/images/dev/cli/Dockerfile
+            file: .docker/images/php/cli.Dockerfile
             target: ""
     steps:
       - uses: actions/checkout@v7.0.1
@@ -156,6 +159,7 @@ jobs:
           sh -n .docker/deployment/deploy.sh
           bash -n .docker/deployment/deploy.sh
           bash -n .docker/deployment/restart.sh
+          sh -n .docker/deployment/lib.sh
 
       - name: Test deployed SHA verification
         run: node --test scripts/verify-deployment.test.mjs
@@ -185,4 +189,4 @@ jobs:
           sudo apt-get install --no-install-recommends -y shellcheck
 
       - name: Run ShellCheck
-        run: shellcheck .docker/deployment/deploy.sh .docker/deployment/restart.sh
+        run: shellcheck .docker/deployment/deploy.sh .docker/deployment/restart.sh .docker/deployment/lib.sh

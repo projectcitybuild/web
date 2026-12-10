@@ -4,7 +4,11 @@
     "remoteUser": "user",
     "shutdownAction": "stopCompose",
     "workspaceFolder": "/workspaces/laravel",
-    "dockerComposeFile": "compose.yaml",
+    "dockerComposeFile": [
+        "../.docker/compose.yaml",
+        "../.docker/compose.dev.yaml"
+    ],
+    "initializeCommand": "ln -sfn ../.env \"${localWorkspaceFolder}/.docker/.env\"",
     "customizations": {
         "vscode": {
             "extensions": [
@@ -17,8 +21,5 @@
             ]
         }
     },
-    "mounts": [
-        "source=${localWorkspaceFolder}/.devcontainer/post_create_hook.sh,target=/workspaces/laravel/.devcontainer/post_create_hook.sh,type=bind,consistency=cached"
-    ],
     "postCreateCommand": "/workspaces/laravel/.devcontainer/post_create_hook.sh"
 }

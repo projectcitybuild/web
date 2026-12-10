@@ -1,7 +1,7 @@
 x-dev-queue-worker: &dev-queue-worker
   build:
     context: ..
-    dockerfile: .docker/images/fpm/Dockerfile
+    dockerfile: .docker/images/php/fpm.Dockerfile
     target: dev-fpm
   volumes:
     - ..:/var/www/html
@@ -11,18 +11,23 @@ services:
   cli:
     build:
       context: ..
-      dockerfile: .docker/images/dev/cli/Dockerfile
+      dockerfile: .docker/images/php/cli.Dockerfile
     working_dir: /workspaces/laravel
     volumes:
       - ..:/workspaces/laravel
     command: sleep infinity
+    depends_on:
+      mariadb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     networks:
       app: {}
 
   fpm:
     build:
       context: ..
-      dockerfile: .docker/images/fpm/Dockerfile
+      dockerfile: .docker/images/php/fpm.Dockerfile
       target: dev-fpm
     volumes:
       - ..:/var/www/html
@@ -46,7 +51,7 @@ services:
   scheduler:
     build:
       context: ..
-      dockerfile: .docker/images/fpm/Dockerfile
+      dockerfile: .docker/images/php/fpm.Dockerfile
       target: dev-fpm
     command: php artisan schedule:work
     restart: unless-stopped
@@ -57,7 +62,7 @@ services:
   nginx:
     build:
       context: ..
-      dockerfile: .docker/images/fpm/Dockerfile
+      dockerfile: .docker/images/php/fpm.Dockerfile
       target: dev-nginx
     ports:
       - "80:80"
@@ -70,7 +75,7 @@ services:
     environment:
       MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root}
     volumes:
-      - ../.docker/images/dev/mariadb/create-testing-database.sh:/docker-entrypoint-initdb.d/10-create-testing-database.sh:ro
+      - ./create-testing-database.sh:/docker-entrypoint-initdb.d/10-create-testing-database.sh:ro
 
   rustfs:
     image: rustfs/rustfs:latest

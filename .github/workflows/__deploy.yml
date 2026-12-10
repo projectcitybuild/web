@@ -84,7 +84,7 @@ jobs:
         env:
           IMAGE_TAG: ${{ needs.facts.outputs.image-tag }}
         run: >-
-          docker buildx build --push --file .docker/images/fpm/Dockerfile --target fpm
+          docker buildx build --push --file .docker/images/php/fpm.Dockerfile --target fpm
           --tag "$IMAGE_REPO:$IMAGE_TAG-fpm"
           --label "org.opencontainers.image.revision=$IMAGE_TAG" .
 
@@ -93,7 +93,7 @@ jobs:
         env:
           IMAGE_TAG: ${{ needs.facts.outputs.image-tag }}
         run: >-
-          docker buildx build --push --file .docker/images/fpm/Dockerfile --target nginx
+          docker buildx build --push --file .docker/images/php/fpm.Dockerfile --target nginx
           --tag "$IMAGE_REPO:$IMAGE_TAG-nginx"
           --label "org.opencontainers.image.revision=$IMAGE_TAG" .
 
@@ -144,22 +144,26 @@ jobs:
 
           release_path="$DEPLOY_PATH/$ENVIRONMENT/$IMAGE_TAG"
           printf '%s\n' "$release_path" | ssh "${ssh_options[@]}" "$target" \
-            "IFS= read -r release_path && mkdir -p -- \"\$release_path\""
+            "IFS= read -r release_path && mkdir -p -- \"\$release_path/images/proxy\" \"\$release_path/deployment\""
           scp "${ssh_options[@]}" \
             .docker/compose.yaml \
-            .docker/deployment/compose.server.yaml \
-            .docker/deployment/compose.production.yaml \
-            .docker/images/proxy/proxy-compose.yaml \
+            .docker/compose.server.yaml \
+            "$target:$release_path/"
+          scp "${ssh_options[@]}" \
+            .docker/images/proxy/compose.yaml \
             .docker/images/proxy/Caddyfile \
+            "$target:$release_path/images/proxy/"
+          scp "${ssh_options[@]}" \
             .docker/deployment/deploy.sh \
             .docker/deployment/restart.sh \
-            "$target:$release_path/"
+            .docker/deployment/lib.sh \
+            "$target:$release_path/deployment/"
 
           printf '%s' "$GHCR_PULL_TOKEN" | ssh "${ssh_options[@]}" "$target" \
             docker login ghcr.io --username "$GHCR_USERNAME" --password-stdin
 
           deploy_status=0
-          printf '%s\n' "$release_path/deploy.sh" "$ENVIRONMENT" "$IMAGE_TAG" "$APP_DOMAIN" "$IMAGE_REPO" "$release_path" |
+          printf '%s\n' "$release_path/deployment/deploy.sh" "$ENVIRONMENT" "$IMAGE_TAG" "$APP_DOMAIN" "$IMAGE_REPO" "$release_path" |
             ssh "${ssh_options[@]}" "$target" \
               "IFS= read -r deploy_script && IFS= read -r environment && IFS= read -r image_tag && IFS= read -r app_domain && IFS= read -r image_repo && IFS= read -r release_path && sh \"\$deploy_script\" \"\$environment\" \"\$image_tag\" \"\$app_domain\" \"\$image_repo\" \"\$release_path\"" || deploy_status=$?
           ssh "${ssh_options[@]}" "$target" docker logout ghcr.io || true

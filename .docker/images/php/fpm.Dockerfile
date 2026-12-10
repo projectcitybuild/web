@@ -22,7 +22,7 @@ RUN apk add --no-cache --virtual .build-deps $PHPIZE_DEPS curl-dev freetype-dev 
     && apk add --no-cache freetype icu-libs libjpeg-turbo libpng libzip mariadb-connector-c mariadb-client oniguruma \
     && apk del .build-deps
 
-COPY .docker/images/fpm/uploads.ini /usr/local/etc/php/conf.d/uploads.ini
+COPY .docker/images/php/uploads.ini /usr/local/etc/php/conf.d/uploads.ini
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 ENV COMPOSER_ALLOW_SUPERUSER=1

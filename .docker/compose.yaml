@@ -44,17 +44,17 @@ services:
   queue-critical:
     <<: *queue-worker
     command: php artisan queue:work redis --sleep=3 --tries=3 --timeout=90 --queue=critical
-    scale: 1
+    scale: ${QUEUE_WORKER_SCALE:-1}
 
   queue-interactive:
     <<: *queue-worker
     command: php artisan queue:work redis --sleep=3 --tries=3 --timeout=90 --queue=interactive
-    scale: 1
+    scale: ${QUEUE_WORKER_SCALE:-1}
 
   queue-default:
     <<: *queue-worker
     command: php artisan queue:work redis --sleep=3 --tries=3 --timeout=90 --queue=default
-    scale: 1
+    scale: ${QUEUE_WORKER_SCALE:-1}
 
   queue-bulk:
     <<: *queue-worker

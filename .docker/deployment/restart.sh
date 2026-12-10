@@ -1,52 +1,33 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
+script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+. "$script_dir/lib.sh"
+
 environment=${1:?Environment must be staging or production}
 image_tag=${2:?Image tag is required}
 image_repo=${3:?Image repository is required}
 deploy_path=${4:?Deploy path is required}
 
-case "$environment" in
-    staging|production) ;;
-    *) echo "Unsupported environment: $environment" >&2; exit 2 ;;
-esac
-case "$image_tag" in
-    *[!a-f0-9]*) echo "Image tag must be a lowercase hexadecimal SHA" >&2; exit 2 ;;
-esac
-case "$image_repo" in
-    ghcr.io/*) ;;
-    *) echo "Image repository must be hosted on ghcr.io" >&2; exit 2 ;;
-esac
-case "$deploy_path" in
-    /*) ;;
-    *) echo "Deploy path must be absolute" >&2; exit 2 ;;
-esac
+validate_environment "$environment"
+validate_image_tag "$image_tag"
+validate_image_repo "$image_repo"
 
 release_root=$(dirname "$deploy_path")
 deploy_root=$(dirname "$release_root")
-release_tag=${deploy_path##*/}
-if [[ ${release_root##*/} != "$environment" || $release_tag != "$image_tag" ]]; then
-    echo "Deploy path must be DEPLOY_PATH/$environment/$image_tag" >&2
-    exit 2
-fi
+validate_deploy_path "$environment" "$image_tag" "$deploy_path"
 
 app_env_file="/etc/pcb-web/${environment}.env"
-compose_base="$deploy_path/compose.yaml"
-compose_server="$deploy_path/compose.server.yaml"
-compose_production="$deploy_path/compose.production.yaml"
 route_file="$deploy_root/proxy/sites/${environment}.caddy"
 infra_project="pcb-${environment}-infra"
 
-for file in "$app_env_file" "$compose_base" "$compose_server" "$route_file"; do
+for file in "$app_env_file" "$deploy_path/compose.yaml" "$deploy_path/compose.server.yaml" "$route_file"; do
     if [[ ! -f $file ]]; then
         echo "Missing required restart file: $file" >&2
         exit 1
     fi
 done
-if [[ $environment == production && ! -f $compose_production ]]; then
-    echo "Missing required restart file: $compose_production" >&2
-    exit 1
-fi
+
 
 exec 9>"$deploy_root/.deploy.lock"
 flock -x 9
@@ -74,20 +55,10 @@ export DEPLOY_SLOT="$active_slot"
 export APP_ENV_FILE="$app_env_file"
 export IMAGE_REPO="$image_repo"
 export IMAGE_TAG="$image_tag"
-
-compose() {
-    local project_name=$1
-    shift
-    if [[ $environment == production ]]; then
-        docker compose --env-file "$app_env_file" \
-            --project-name "$project_name" \
-            -f "$compose_base" -f "$compose_server" -f "$compose_production" "$@"
-    else
-        docker compose --env-file "$app_env_file" \
-            --project-name "$project_name" \
-            -f "$compose_base" -f "$compose_server" "$@"
-    fi
-}
+export QUEUE_WORKER_SCALE=1
+if [[ $environment == production ]]; then
+    export QUEUE_WORKER_SCALE=2
+fi
 
 on_exit() {
     local status=$?

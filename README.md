@@ -32,7 +32,7 @@ The development environment uses [Dev Containers](https://containers.dev/) in co
 
 Ensure you have the following installed:
 
-* Docker Engine 20.10+ (or a current Docker Desktop release) with the Compose plugin 2.20+ (`docker compose version`). The Dev Container Compose file uses `include`, which requires Compose 2.20 or newer.
+* Docker Engine 20.10+ (or a current Docker Desktop release) with the Compose plugin 2.20+ (`docker compose version`).
 * [VSCode](https://code.visualstudio.com/)
 * The [Dev Containers](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers) extension for VSCode
 
@@ -110,18 +110,18 @@ STRIPE_SECRET=sk_test_...
 From a host terminal at the repository root, start the forwarding service:
 
 ```sh
-docker compose -f .devcontainer/compose.yaml --profile stripe up -d stripe-cli
-docker compose -f .devcontainer/compose.yaml logs -f stripe-cli
+docker compose --env-file .env -f .docker/compose.yaml -f .docker/compose.dev.yaml --profile stripe up -d stripe-cli
+docker compose --env-file .env -f .docker/compose.yaml -f .docker/compose.dev.yaml logs -f stripe-cli
 ```
 
 The log shows a `whsec_...` signing secret. Set it as `STRIPE_WEBHOOK_SECRET` in `.env` so Laravel can verify forwarded events, then recreate the app containers to apply the updated environment:
 
 ```sh
-docker compose -f .devcontainer/compose.yaml up -d --force-recreate \
+docker compose --env-file .env -f .docker/compose.yaml -f .docker/compose.dev.yaml up -d --force-recreate \
     fpm queue-critical queue-interactive queue-default queue-bulk queue-maintenance scheduler
 ```
 
-Stop forwarding with `docker compose -f .devcontainer/compose.yaml --profile stripe stop stripe-cli`. The host command is needed because the Dev Container does not mount the Docker socket.
+Stop forwarding with `docker compose --env-file .env -f .docker/compose.yaml -f .docker/compose.dev.yaml --profile stripe stop stripe-cli`. The host command is needed because the Dev Container does not mount the Docker socket.
 
 From now on you can complete a payment normally. For example, go to the donation page and complete
 a purchase with a [mock credit card](https://docs.stripe.com/testing).

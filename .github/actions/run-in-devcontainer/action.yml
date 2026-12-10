@@ -13,4 +13,4 @@ runs:
       shell: bash
       env:
         COMMAND: ${{ inputs.command }}
-      run: docker compose -f .devcontainer/compose.yaml exec -T --user 0:0 cli sh -c "$COMMAND"
+      run: docker compose --env-file .env -f .docker/compose.yaml -f .docker/compose.dev.yaml exec -T --user 0:0 cli sh -c "$COMMAND"
