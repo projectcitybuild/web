@@ -32,24 +32,32 @@ final class ItemContentModerationMonitor
             1,
             (int) config('item_content_moderation.outbox.repeated_failure_attempts', 3),
         );
+
         $pendingOld = DB::table('item_content_moderation_outbox')
             ->where('status', 'pending')
             ->where('created_at', '<=', now()->subMinutes($pendingThreshold))
             ->count();
+
         $dispatchedNotStarted = DB::table('item_content_moderation_outbox')
             ->where('status', 'processing')
             ->whereNull('processing_started_at')
             ->whereNotNull('dispatched_at')
             ->where('dispatched_at', '<=', now()->subMinutes($queueStartTimeout))
             ->count();
+
         $repeatedFailures = DB::table('item_content_moderation_outbox')
             ->whereIn('status', ['pending', 'processing', 'failed'])
             ->where('attempt_count', '>=', $repeatedFailureThreshold)
             ->count();
-        $failed = DB::table('item_content_moderation_outbox')->where('status', 'failed')->count();
+
+        $failed = DB::table('item_content_moderation_outbox')
+            ->where('status', 'failed')
+            ->count();
+
         $openAiRateLimits = DB::table('item_content_moderation_outbox')
             ->where('last_error', 'like', '%OpenAI HTTP 429%')
             ->count();
+
         $openAiTimeouts = DB::table('item_content_moderation_outbox')
             ->where('last_error', 'like', '%OpenAI timeout%')
             ->count();

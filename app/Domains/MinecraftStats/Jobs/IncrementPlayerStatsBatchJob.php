@@ -5,6 +5,7 @@ namespace App\Domains\MinecraftStats\Jobs;
 use App\Core\Domains\MinecraftUUID\Data\MinecraftUUID;
 use App\Domains\MinecraftStats\Data\PlayerStatIncrement;
 use App\Domains\ServerEvents\Services\ServerEventIdempotency;
+use App\Models\MinecraftPlayer;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 
@@ -31,13 +32,40 @@ class IncrementPlayerStatsBatchJob implements ShouldQueue
             eventId: $this->eventId,
             payload: $this->payload,
             operation: function (): array {
+                $minecraftUuids = [];
+                foreach (array_keys($this->increments) as $uuid) {
+                    $minecraftUuids[$uuid] = new MinecraftUUID($uuid);
+                }
+
+                $players = MinecraftPlayer::query()
+                    ->whereIn('uuid', array_map(fn (MinecraftUUID $uuid) => $uuid->trimmed(), $minecraftUuids))
+                    ->get()
+                    ->keyBy('uuid');
+
                 foreach ($this->increments as $uuid => $increment) {
-                    (new IncrementPlayerStatsJob(new MinecraftUUID($uuid), $increment))->handle();
+                    $minecraftUuid = $minecraftUuids[$uuid];
+                    $player = $players->get($minecraftUuid->trimmed())
+                        ?? MinecraftPlayer::firstOrCreate($minecraftUuid);
+
+                    $this->applyIncrement($player, $increment);
                 }
 
                 return [];
             },
         );
+    }
+
+    private function applyIncrement(MinecraftPlayer $player, PlayerStatIncrement $increment): void
+    {
+        // Note: increment() for built-in atomic safety
+        $player->increment('afk_time', $increment->afkTime);
+        $player->increment('blocks_placed', $increment->blocksPlaced);
+        $player->increment('blocks_destroyed', $increment->blocksDestroyed);
+        $player->increment('blocks_travelled', $increment->blocksTravelled);
+        $player->increment('deaths', $increment->deaths);
+        $player->increment('mob_kills', $increment->mobKills);
+        $player->increment('player_kills', $increment->playerKills);
+        $player->save();
     }
 
     /**
