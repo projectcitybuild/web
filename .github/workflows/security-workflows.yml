@@ -26,7 +26,7 @@ jobs:
         uses: zizmorcore/zizmor-action@v0.8.1
 
       - name: Run actionlint
-        uses: raven-actions/actionlint@v2.2.0
+        uses: raven-actions/actionlint@v2.3.0
         with:
           # actionlint doesn't support the $/ Action reference format yet
           # https://github.com/rhysd/actionlint/issues/711

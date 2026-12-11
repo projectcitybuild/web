@@ -24,7 +24,7 @@ workflows:
         - 'gitleaks/gitleaks-action@v3.0.0'
     '.github/workflows/security-workflows.yml':
         - 'actions/checkout@v7.0.1'
-        - 'raven-actions/actionlint@v2.2.0'
+        - 'raven-actions/actionlint@v2.3.0'
         - 'zizmorcore/zizmor-action@v0.8.1'
     '.github/workflows/test-openapi.yml':
         - 'actions/cache@v6.1.0'
@@ -38,6 +38,11 @@ dependencies:
     'actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae':
         ref: 'v5.0.5'
         commit: 'sha1-27d5ce7f107fe9357f9df03efb73ab90386fccae'
+        owner_id: 44036562
+        repo_id: 215566462
+    'actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9':
+        ref: 'v6.1.0'
+        commit: 'sha1-55cc8345863c7cc4c66a329aec7e433d2d1c52a9'
         owner_id: 44036562
         repo_id: 215566462
     'actions/cache@9255dc7a253b0ccc959486e2bca901246202afeb':
@@ -113,13 +118,13 @@ dependencies:
         commit: 'sha1-e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e'
         owner_id: 90395851
         repo_id: 242854909
-    'raven-actions/actionlint@v2.2.0':
-        ref: 'v2.2.0'
-        commit: 'sha1-3d39aea434753780c3b3d4a1a31c854b4dbf49d7'
+    'raven-actions/actionlint@v2.3.0':
+        ref: 'v2.3.0'
+        commit: 'sha1-b2c081142d48083ced1b35912160cab58b91b816'
         owner_id: 132849748
         repo_id: 634710241
         uses:
-            - 'actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae'
+            - 'actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9'
             - 'actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3'
     'theowenyoung/folder-hash@v3':
         ref: 'v3'
