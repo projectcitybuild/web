@@ -23,7 +23,7 @@ jobs:
           persist-credentials: false
 
       - name: Run zizmor
-        uses: zizmorcore/zizmor-action@v0.8.1
+        uses: zizmorcore/zizmor-action@v0.9.2
 
       - name: Run actionlint
         uses: raven-actions/actionlint@v2.2.0
