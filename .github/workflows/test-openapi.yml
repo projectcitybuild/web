@@ -2,10 +2,12 @@ name: OpenAPI
 
 on:
   push:
+    branches: [main]
     paths:
       - app/**
       - bootstrap/**
-      - config/scramble.php
+      - config/**
+      - database/**
       - composer.json
       - composer.lock
       - package.json
@@ -17,12 +19,14 @@ on:
       - scripts/openapi-enum-generator.mjs
       - scripts/generate-openapi-enums.test.mjs
       - routes/**
+      - .github/actions/**
       - .github/workflows/test-openapi.yml
   pull_request:
     paths:
       - app/**
       - bootstrap/**
-      - config/scramble.php
+      - config/**
+      - database/**
       - composer.json
       - composer.lock
       - package.json
@@ -34,11 +38,12 @@ on:
       - scripts/openapi-enum-generator.mjs
       - scripts/generate-openapi-enums.test.mjs
       - routes/**
+      - .github/actions/**
       - .github/workflows/test-openapi.yml
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions: {}
 
@@ -155,11 +160,6 @@ jobs:
         uses: $/.github/actions/run-in-devcontainer
         with:
           command: npm run test:openapi-enums
-
-      - name: Typecheck frontend
-        uses: $/.github/actions/run-in-devcontainer
-        with:
-          command: npm run typecheck
 
       - name: Stop devcontainer
         if: always()

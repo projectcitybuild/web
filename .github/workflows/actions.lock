@@ -11,19 +11,18 @@ workflows:
     '.github/workflows/deploy-staging.yml': []
     '.github/workflows/docker-validation.yml':
         - 'actions/checkout@v7.0.1'
+        - 'aquasecurity/trivy-action@v0.36.0'
         - 'docker/build-push-action@v7.4.0'
         - 'docker/setup-buildx-action@v4.4.1'
-    '.github/workflows/security-containers.yml':
+    '.github/workflows/security-scheduled.yml':
         - 'actions/checkout@v7.0.1'
         - 'aquasecurity/trivy-action@v0.36.0'
         - 'docker/build-push-action@v7.4.0'
         - 'docker/setup-buildx-action@v4.4.1'
-    '.github/workflows/security-dependencies.yml':
-        - 'actions/checkout@v7.0.1'
     '.github/workflows/security-secrets.yml':
         - 'actions/checkout@v7.0.1'
         - 'gitleaks/gitleaks-action@v3.0.0'
-    '.github/workflows/security-static.yml':
+    '.github/workflows/security-workflows.yml':
         - 'actions/checkout@v7.0.1'
         - 'raven-actions/actionlint@v2.2.0'
         - 'zizmorcore/zizmor-action@v0.8.1'

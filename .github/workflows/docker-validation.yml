@@ -3,27 +3,17 @@ name: Docker Validation
 on:
   pull_request:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
 jobs:
-  compose-config:
-    name: Compose config (${{ matrix.name }})
+  config-validation:
+    name: Compose and deployment config
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: shared
-            files: -f .docker/compose.yaml
-          - name: deployment
-            files: -f .docker/compose.yaml -f .docker/compose.server.yaml
-          - name: production
-            files: -f .docker/compose.yaml -f .docker/compose.server.yaml
-          - name: dev-container
-            files: -f .docker/compose.yaml -f .docker/compose.dev.yaml
-          - name: proxy
-            files: -f .docker/images/proxy/compose.yaml
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -39,30 +29,38 @@ jobs:
           mkdir -p .docker/deployment/proxy/sites
           cp .docker/images/proxy/Caddyfile .docker/deployment/proxy/Caddyfile
 
-      - name: Validate ${{ matrix.name }} Compose configuration
+      - name: Validate shared Compose configuration
+        run: docker compose --env-file .env -f .docker/compose.yaml config --quiet
+
+      - name: Validate deployment Compose configuration
         env:
-          COMPOSE_FILES: ${{ matrix.files }}
-        run: |
-          case "${{ matrix.name }}" in
-            deployment)
-              export ENVIRONMENT=staging DEPLOY_SLOT=blue
-              export IMAGE_REPO=ghcr.io/projectcitybuild/web IMAGE_TAG=ci
-              export APP_ENV_FILE="$GITHUB_WORKSPACE/.env"
-              export QUEUE_WORKER_SCALE=1
-              ;;
-            production)
-              export ENVIRONMENT=production DEPLOY_SLOT=blue
-              export IMAGE_REPO=ghcr.io/projectcitybuild/web IMAGE_TAG=ci
-              export APP_ENV_FILE="$GITHUB_WORKSPACE/.env"
-              export QUEUE_WORKER_SCALE=2
-              ;;
-            proxy) export DEPLOY_ROOT="$GITHUB_WORKSPACE/.docker/deployment" ;;
-          esac
-          # shellcheck disable=SC2086
-          docker compose --env-file .env $COMPOSE_FILES config --quiet
+          ENVIRONMENT: staging
+          DEPLOY_SLOT: blue
+          IMAGE_REPO: ghcr.io/projectcitybuild/web
+          IMAGE_TAG: ci
+          APP_ENV_FILE: ${{ github.workspace }}/.env
+          QUEUE_WORKER_SCALE: '1'
+        run: docker compose --env-file .env -f .docker/compose.yaml -f .docker/compose.server.yaml config --quiet
+
+      - name: Validate production Compose configuration
+        env:
+          ENVIRONMENT: production
+          DEPLOY_SLOT: blue
+          IMAGE_REPO: ghcr.io/projectcitybuild/web
+          IMAGE_TAG: ci
+          APP_ENV_FILE: ${{ github.workspace }}/.env
+          QUEUE_WORKER_SCALE: '2'
+        run: docker compose --env-file .env -f .docker/compose.yaml -f .docker/compose.server.yaml config --quiet
+
+      - name: Validate development container Compose configuration
+        run: docker compose --env-file .env -f .docker/compose.yaml -f .docker/compose.dev.yaml config --quiet
+
+      - name: Validate proxy Compose configuration
+        env:
+          DEPLOY_ROOT: ${{ github.workspace }}/.docker/deployment
+        run: docker compose --env-file .env -f .docker/images/proxy/compose.yaml config --quiet
 
       - name: Verify PHP service release metadata
-        if: matrix.name == 'deployment'
         env:
           IMAGE_TAG: 0123456789abcdef0123456789abcdef01234567
           APP_VERSION: ''
@@ -107,27 +105,8 @@ jobs:
           done
 
   image-build:
-    name: Image build (${{ matrix.name }})
+    name: Docker images and deployment scripts
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: production-fpm
-            file: .docker/images/php/fpm.Dockerfile
-            target: fpm
-          - name: production-nginx
-            file: .docker/images/php/fpm.Dockerfile
-            target: nginx
-          - name: development-fpm
-            file: .docker/images/php/fpm.Dockerfile
-            target: dev-fpm
-          - name: development-nginx
-            file: .docker/images/php/fpm.Dockerfile
-            target: dev-nginx
-          - name: dev-container-cli
-            file: .docker/images/php/cli.Dockerfile
-            target: ""
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -136,23 +115,81 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4.4.1
 
-      - name: Build ${{ matrix.name }} image
+      - name: Build production-fpm image
         uses: docker/build-push-action@v7.4.0
         with:
           context: .
-          file: ${{ matrix.file }}
-          target: ${{ matrix.target }}
-          tags: local/pcb-web:${{ matrix.name }}
+          file: .docker/images/php/fpm.Dockerfile
+          target: fpm
+          tags: local/pcb-web:production-fpm
           push: false
-          cache-from: type=gha,scope=${{ matrix.name }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+          load: true
+          cache-from: type=gha,scope=production-fpm
+          cache-to: type=gha,mode=max,scope=production-fpm
 
-  deployment-script:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7.0.1
+      - name: Scan production-fpm image with Trivy
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
-            persist-credentials: false
+          image-ref: local/pcb-web:production-fpm
+          format: table
+          exit-code: '1'
+          ignore-unfixed: true
+          scanners: vuln
+          severity: HIGH,CRITICAL
+
+      - name: Build production-nginx image
+        uses: docker/build-push-action@v7.4.0
+        with:
+          context: .
+          file: .docker/images/php/fpm.Dockerfile
+          target: nginx
+          tags: local/pcb-web:production-nginx
+          push: false
+          load: true
+          cache-from: type=gha,scope=production-nginx
+          cache-to: type=gha,mode=max,scope=production-nginx
+
+      - name: Scan production-nginx image with Trivy
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: local/pcb-web:production-nginx
+          format: table
+          exit-code: '1'
+          ignore-unfixed: true
+          scanners: vuln
+          severity: HIGH,CRITICAL
+
+      - name: Build development-fpm image
+        uses: docker/build-push-action@v7.4.0
+        with:
+          context: .
+          file: .docker/images/php/fpm.Dockerfile
+          target: dev-fpm
+          tags: local/pcb-web:development-fpm
+          push: false
+          cache-from: type=gha,scope=development-fpm
+          cache-to: type=gha,mode=max,scope=development-fpm
+
+      - name: Build development-nginx image
+        uses: docker/build-push-action@v7.4.0
+        with:
+          context: .
+          file: .docker/images/php/fpm.Dockerfile
+          target: dev-nginx
+          tags: local/pcb-web:development-nginx
+          push: false
+          cache-from: type=gha,scope=development-nginx
+          cache-to: type=gha,mode=max,scope=development-nginx
+
+      - name: Build dev-container-cli image
+        uses: docker/build-push-action@v7.4.0
+        with:
+          context: .
+          file: .docker/images/php/cli.Dockerfile
+          tags: local/pcb-web:dev-container-cli
+          push: false
+          cache-from: type=gha,scope=dev-container-cli
+          cache-to: type=gha,mode=max,scope=dev-container-cli
 
       - name: Validate deployment script
         run: |

@@ -1,16 +1,19 @@
 name: Unit Tests
 
 on:
+  pull_request:
   push:
+    branches: [main]
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions: {}
 
 jobs:
   unit-test:
+    name: Unit tests, typecheck and Pint
     runs-on: ubuntu-latest
     permissions:
       id-token: write
@@ -29,6 +32,11 @@ jobs:
 
       - name: Install npm dependencies
         uses: $/.github/actions/install-npm-deps
+
+      - name: Run Pint
+        uses: $/.github/actions/run-in-devcontainer
+        with:
+          command: vendor/bin/pint
 
       - name: Typecheck frontend
         uses: $/.github/actions/run-in-devcontainer
@@ -108,34 +116,6 @@ jobs:
           use_oidc: true
           files: coverage.xml
           report_type: coverage
-
-      - name: Stop devcontainer
-        if: always()
-        run: docker compose --env-file .env -f .docker/compose.yaml -f .docker/compose.dev.yaml down --volumes
-
-  lint:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          ref: ${{ github.head_ref }}
-          token: ${{ secrets.GH_ACTIONS_PAT }} # Allows workflows to trigger from the resulting commit
-          persist-credentials: false
-
-      - name: Start devcontainer
-        uses: $/.github/actions/start-devcontainer
-        with:
-          services: cli
-
-      - name: Install Composer dependencies
-        uses: $/.github/actions/install-composer-deps
-
-      - name: Run Pint
-        uses: $/.github/actions/run-in-devcontainer
-        with:
-          command: vendor/bin/pint
 
       - name: Stop devcontainer
         if: always()

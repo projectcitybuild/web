@@ -1,0 +1,94 @@
+name: Security - Weekly Scans
+
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  trivy:
+    name: Scan ${{ matrix.name }} image
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: production-fpm
+            target: fpm
+          - name: production-nginx
+            target: nginx
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4.4.1
+
+      - name: Build ${{ matrix.name }} image
+        uses: docker/build-push-action@v7.4.0
+        with:
+          context: .
+          file: .docker/images/php/fpm.Dockerfile
+          target: ${{ matrix.target }}
+          tags: local/pcb-web:${{ matrix.name }}
+          load: true
+
+      - name: Scan ${{ matrix.name }} image with Trivy
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: local/pcb-web:${{ matrix.name }}
+          format: table
+          exit-code: '1'
+          ignore-unfixed: true
+          scanners: vuln
+          severity: HIGH,CRITICAL
+
+  dependency-audit:
+    name: Composer and npm audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Start devcontainer
+        uses: $/.github/actions/start-devcontainer
+        with:
+          services: cli
+
+      - name: Audit Composer dependencies
+        uses: $/.github/actions/run-in-devcontainer
+        with:
+          command: composer audit --locked
+
+      - name: Audit npm dependencies
+        uses: $/.github/actions/run-in-devcontainer
+        with:
+          command: npm audit --package-lock-only
+
+      - name: Stop devcontainer
+        if: always()
+        run: docker compose --env-file .env -f .docker/compose.yaml -f .docker/compose.dev.yaml down --volumes
+
+  semgrep:
+    name: semgrep-oss/scan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    container:
+      image: semgrep/semgrep@sha256:cc1b68266f267878b39739373ea9985b9a78e5d64497dd875c8de100b22695ed
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run Semgrep
+        # Semgrep doesn't understand the $/ Action reference format
+        run: semgrep scan --config auto --error --exclude-rule yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag
