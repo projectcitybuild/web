@@ -71,7 +71,7 @@ export IMAGE_REPO="$image_repo"
 export IMAGE_TAG="$image_tag"
 export QUEUE_WORKER_SCALE=1
 if [ "$environment" = production ]; then
-    export QUEUE_WORKER_SCALE=2
+    export QUEUE_WORKER_SCALE=1
 fi
 
 restore_route() {
